@@ -70,7 +70,7 @@ function afBoxInner(){
   '<p class="mini"><b>自动填写卡住、超时或想自己填：</b>用页面上方固定的「打开网申填写清单（手动逐项复制）」按钮生成清单（按分类折叠、可搜索），每项单独「复制」；填完回这里点「本人已提交」。</p>';
  if(!i.skill)out+='<p class="mini">步骤：连接与设置 → LYSKILL 模块 → 导入考生版 ZIP。</p>';
  else if(!i.python)out+='<p class="mini">没有找到 Python 解释器，引擎无法运行。请先装 Python 3。</p>';
- else if(!i.playwright)out+='<p class="mini">'+(i.builtin?'内置运行环境缺少 playwright，请把 程序\\runtime 文件夹完整复制过来（或重新解压发布包）。':'「安装填表依赖」只给 Python 装 playwright 库，不下载浏览器内核（用本机 Edge/Chrome）。')+'</p>';
+ else if(!i.playwright)out+='<p class="mini">'+(i.builtin?'内置运行环境缺少 playwright，请重新运行 LYCampus-Setup.exe 覆盖安装（本机资料与登录态会保留）。':'「安装填表依赖」只给 Python 装 playwright 库，不下载浏览器内核（用本机 Edge/Chrome）。')+'</p>';
  if(!i.edge)out+='<p class="mini">没有找到 Edge 或 Chrome。网申填写用系统浏览器：先装 Microsoft Edge，再回这里点「打开登录浏览器」。<button type="button" class="tiny" onclick="chkOpen(\'https://www.microsoft.com/edge/download\')">下载 Edge</button></p>';
  out+='<div class="line gap">'+acts+'</div>';
  if(inst||busy||st)out+='<div class="notice gap">'+E(st||(inst?'安装中…':'运行中…'))+'</div>';

@@ -1,7 +1,7 @@
 {
-  "version": "0.4.28",
-  "tag": "v0.4.28",
-  "note": "平台投递新增智联校园（xiaoyuan.zhaopin.com）与应届生主站岗位列表支持，通用读取规则覆盖更多岗位卡片结构；核对单位和岗位后即可开始自动投递 / 打招呼 / 发简历。",
+  "version": "0.4.29",
+  "tag": "v0.4.29",
+  "note": "安装完成后自动把桌面快捷方式更新到刚装好的版本；修复全新安装首次打开「环境自检」误报内置 Python / playwright 未就绪；自检引导改为重新运行安装包覆盖安装。",
   "page": "https://github.com/liyang7078/LYCampus/releases",
   "setup": "https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe"
 }

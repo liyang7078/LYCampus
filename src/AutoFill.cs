@@ -245,6 +245,7 @@ partial class LY{
  }
  static int AfExec(string exe,string args,string cwd,int ms,bool stream,out string output){
   var sb=new StringBuilder();
+  try{if(!String.IsNullOrEmpty(cwd)&&!Directory.Exists(cwd))Directory.CreateDirectory(cwd);}catch{}
   var psi=new ProcessStartInfo(exe,args){UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,RedirectStandardInput=true,CreateNoWindow=true,StandardOutputEncoding=utf,StandardErrorEncoding=utf,WorkingDirectory=cwd};
   psi.EnvironmentVariables["PYTHONIOENCODING"]="utf-8";psi.EnvironmentVariables["PYTHONUTF8"]="1";
   using(var p=new Process{StartInfo=psi}){

@@ -79,6 +79,11 @@
 - 更新检测：启动后自动检测 GitHub 仓库 `liyang7078/LYCampus` 的 `version.json`（备用 jsDelivr 与 Releases API），发现新版弹窗提醒并可前往下载；「连接与设置」新增「版本与更新」卡片与「检查更新」按钮。
 - 不可用引导：缺少 lySkill 技能包 / 校招日更表等功能弹窗说明缺什么、怎么补，提供作者微信 `liyang7078` 一键复制与 GitHub 仓库链接；「连接与设置」新增「功能用不了？」自检弹窗。
 
+## 0.4.29
+- 安装器修复：安装完成后统一更新「LY求职工作台」桌面快捷方式与资料目录快捷方式到刚装好的版本；按版本目录安装（如 `--install-only --target=…\程序\0.4.29`）也会更新，自动化测试安装加 `--no-shortcut` 不触碰桌面。此前仅在双击安装面板的路径下才写快捷方式。
+- 环境自检误报修复：全新安装首次直接打开「设置 → 环境自检」时，探测内置 Python 所需的「求职材料」工作目录尚未创建，导致子进程启动失败，界面误显示「Python ? · playwright 未就绪」。现在执行子进程前自动补建目录，并分步兜底读取 Python 版本与 playwright。
+- 自检引导文案更新：运行时缺失时的引导改为「重新运行安装包覆盖安装」，不再提示「重新完整解压程序文件夹 / 重新解压发布包」。
+
 ## 0.4.28
 - 平台投递新增「智联校园」（`xiaoyuan.zhaopin.com`）支持：职位搜索 / 推荐页的岗位卡片（`div.position-card`，卡片内没有链接，jdno 在 `data-sensors-exposure-option` 的 JSON 里）按 jdno 生成详情链接 `https://xiaoyuan.zhaopin.com/job/<jdno>`，读取岗位、单位、城市、薪资与标签；详情页（标题 `.job-banner__name`、单位 `.company-info__name`）点 `div.job-apply`「立即投递」，识别投递成功 / 已投递 / 需登录 / 需选择或完善简历；详情链接被补上 refcode 等参数时按同源同路径认定同一岗位。
 - 应届生主站（`www.yingjiesheng.com`）首页与频道推荐位的岗位列表也能读取：`a.job-list-item` → `q.yingjiesheng.com/jobdetail/<id>.html`，解析 `.job-list-item-title-t`（岗位）、`.job-list-item-title-m`（薪资）、`.coname`（单位）、`.job-list-item-com-area`（城市），沿用应届生详情页投递流程。

@@ -36,7 +36,7 @@ partial class LY {
  static int NetRelease(){try{using(var k=Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full"))return k==null?0:Convert.ToInt32(k.GetValue("Release",0));}catch{return 0;}}
  static object EnvInfo(){
  string rt=AfRuntimePy(),pv="",pw="";
- if(rt!=""){string o;int c=AfExec(rt,"-c \"import sys,importlib.metadata as m;print(sys.version.split()[0]+'|'+m.version('playwright'))\"",AfWork(),30000,false,out o);if(c==0&&o.Contains("|")){var q=o.Trim().Split('|');pv=q[0];pw=q.Length>1?q[1]:"";}}
+ if(rt!=""){try{Directory.CreateDirectory(AfWork());}catch{}string o;int c=AfExec(rt,"-c \"import sys,importlib.metadata as m;print(sys.version.split()[0]+'|'+m.version('playwright'))\"",AfWork(),45000,false,out o);if(c==0&&o.Contains("|")){var q=o.Trim().Split('|');pv=q[0];pw=q.Length>1?q[1]:"";}else{string o2;int c2=AfExec(rt,"-c \"import sys;print(sys.version.split()[0])\"",AfWork(),45000,false,out o2);if(c2==0){var l=o2.Trim().Split('\n');if(l.Length>0)pv=l[0].Trim();}string o3;int c3=AfExec(rt,"-c \"import playwright;print('ok')\"",AfWork(),45000,false,out o3);if(c3==0&&o3.Contains("ok"))pw="\u5c31\u7eea";}}
  string node=Find("node"),npm=Find("npm"),nv="",mv="";
  if(node!=""){int c;nv=RunCapture(node,"-v",8000,out c).Trim();}
  if(npm!=""){int c;mv=RunCapture(npm,"-v",12000,out c).Trim();}

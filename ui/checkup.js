@@ -38,7 +38,7 @@ function chkBody(){
  let out='';
  out+=chkRow(!!d.writeable,'数据目录',(d.box||'')+(d.writeable?' · 可写':' · 不可写'),'');
  let rtOk=!!(d.runtime&&d.pyVer&&d.playwright);
- out+=chkRow(rtOk,'内置运行环境',d.runtime?('Python '+(d.pyVer||'?')+' · playwright '+(d.playwright||'未就绪')):'缺少 runtime\\python 文件夹，请重新完整安装程序',rtOk?'':'<div class="line gap">'+B('重新完整解压程序文件夹','closeD();toast(\'请把安装包重新解压覆盖程序目录，保留本机数据文件夹。\')','tiny')+'</div>');
+ out+=chkRow(rtOk,'内置运行环境',d.runtime?('Python '+(d.pyVer||'?')+' · playwright '+(d.playwright||'未就绪')):'缺少 runtime\\python 文件夹，请重新运行安装包覆盖安装',rtOk?'':'<div class="line gap">'+B('重新运行安装包覆盖安装','closeD();toast(\'请重新运行 LYCampus-Setup.exe 覆盖安装，本机资料与登录态会保留。\')','tiny')+'</div>');
  out+=chkRow(!!d.webview,'WebView2 运行时','版本 '+(d.webview||'未检测到'),'');
  let netOk=(d.net||0)>=528040;
  out+=chkRow(netOk,'.NET Framework',d.net?('Release '+d.net+(netOk?'（4.8 或更高）':'（低于 4.8）')):'未读到版本',netOk?'':'<div class="line gap">'+B('打开 .NET 4.8 下载页',"chkOpen('https://dotnet.microsoft.com/download/dotnet-framework/net48')",'tiny')+'</div>');
