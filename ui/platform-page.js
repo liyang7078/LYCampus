@@ -186,8 +186,9 @@ function platformTask(a){
  }
  // 智联招聘：列表 div.joblist-box__item；投递按钮 .collect-and-apply__btn / .job-detail-summary__apply；
  // 投递后可能有二次确认节点（附件/简历选择/第三方提示）；成功看 toast/分栏按钮/欢迎弹窗
- const ZHILIAN={
-  block(){
+const ZHILIAN={
+ block(){
+   if(location.hostname==='passport.zhaopin.com')return '请先在页面登录智联账号后再操作'
    if(/你是不是真人|真人验证|智能验证|访问验证|人机验证|请按住滑块|滑动验证|EdgeOne|Security Verification/.test(content))return '智联触发真人/安全验证，请先手动处理'
    if(find(doc,'.geetest_panel,.geetest_holder,.nc-container,#aliyunCaptcha,p.waf-nc-title').length)return '智联触发真人/安全验证，请先手动处理'
    if(toastTexts().some(dailyCapText))return '智联提示今日投递已达上限，已停止'
@@ -244,6 +245,77 @@ function platformTask(a){
    return false
   }
  }
+ // 智联校园（xiaoyuan.zhaopin.com，2026-12-23 实测）：卡片 div.position-card 没有 a 链接，
+ // jdno 在 data-sensors-exposure-option 的 JSON 里；详情页 https://xiaoyuan.zhaopin.com/job/<jdno>；
+ // 详情标题 .job-banner__name、单位 .company-info__name、投递按钮 div.job-apply（横幅 + 吸底两份）
+ const ZHILIAN_CAMPUS={
+  block(){
+   if(location.hostname==='passport.zhaopin.com'||/请使用微信.{0,8}扫一扫|微信扫码登录/.test(content))return '请先在页面登录智联账号后再投递'
+   if(/你是不是真人|真人验证|智能验证|访问验证|人机验证|请按住滑块|滑动验证|EdgeOne|Security Verification/.test(content))return '智联触发真人/安全验证，请先手动处理'
+   if(find(doc,'.geetest_panel,.geetest_holder,.nc-container,#aliyunCaptcha,p.waf-nc-title').length)return '智联触发真人/安全验证，请先手动处理'
+   if(toastTexts().some(dailyCapText))return '智联提示今日投递已达上限，已停止'
+   return ''
+  },
+  scan(){
+   const cards=[...doc.querySelectorAll('.position-card')]
+   if(!cards.length)return null
+   const list=[],seen=new Set()
+   for(const c of cards){
+    let op={};try{op=JSON.parse(c.getAttribute('data-sensors-exposure-option')||'{}')}catch{}
+    const jdno=String((op.properties&&op.properties.jdno)||'').trim()
+    let u=null
+    if(/^[A-Za-z0-9_-]{6,48}$/.test(jdno))try{u=new URL('https://xiaoyuan.zhaopin.com/job/'+jdno)}catch{}
+    if(!u){const a=c.querySelector("a[href*='/job/'],a[href*='jobdetail']");if(a)try{u=new URL(a.href,location.href)}catch{}}
+    if(!u||u.protocol!=='https:'||family(u)!==family(host)||seen.has(u.href))continue
+    const role=pick(c,'.position-card__job-name')
+    const company=pick(c,'.position-card__company__name')
+    const pay=pick(c,'.position-card__salary')
+    const city=(pick(c,'.position-card__city-name')||pick(c,'.position-card__company__work-city')).replace(/[「」『』]/g,'').trim()
+    const tags=[...c.querySelectorAll('.position-card__tags__item')].map(e=>txt(e.innerText)).filter(Boolean).slice(0,8)
+    if(!role||!company||company===role||role.length>80||company.length>80)continue
+    seen.add(u.href)
+    list.push({url:u.href,role,company,city,pay,jd:(('岗位标签：'+tags.join(' · ')+'\n'+String(c.innerText||'').trim())).slice(0,600)})
+    if(list.length>=100)break
+   }
+   return list.length?{list}:null
+  },
+  match(){
+   if(!a.role)return false
+   const h=txt((doc.querySelector('.job-banner__name')||{}).innerText||'')
+   return (h&&h.includes(txt(a.role)))||content.includes(txt(a.role))
+  },
+  already(){
+   if(find(doc,'div.job-apply,button,a,[role=button]').some(e=>/^(已投递|已申请|已投递简历|已申请该职位)$/.test(txt(e.innerText))))return '该岗位此前已投递（页面显示「已投递/已申请」），不重复投递'
+   return ''
+  },
+  buttons(greet){
+   if(greet)return []
+   const re=/^(立即投递|投递简历|立即申请|申请职位|申请该职位|投递)$/
+   const all=unique(buttons(re).concat(find(doc,'div.job-apply').filter(e=>re.test(txt(e.innerText)))))
+   if(!all.length)return []
+   const main=all.find(e=>/job-banner__deliver__btn|position-card__deliver-btn/.test(String(e.className||'')))||all[0]
+   return [main]
+  },
+  tick(){
+   const roots=find(doc,'[role=dialog],.el-dialog,.ant-modal,.zppp-wrapper,.dialog,.modal,[class*=dialog],[class*=modal]').filter(e=>{const t=txt(e.innerText);return t&&t.length<=170})
+   for(const r of roots){
+    const t=txt(r.innerText)
+    if(/选择简历|上传附件|上传简历|附件简历|完善简历|填写.{0,4}(问卷|信息|资料)/.test(t)&&!/投递成功/.test(t))return 'stop:智联校园要求选择/完善简历或补填信息，请在平台内手动投递'
+    if(/确认投递|确定投递|确认申请|是否投递|是否确认|确认要投|确定要投|是否申请/.test(t)){
+     const btns=[...r.querySelectorAll('button,a,[role=button],.btn,[class*=btn]')].filter(visible)
+     let target=btns.find(b=>/^(确定|确认|投递|申请|确认投递|确定投递|立即投递)$/.test(txt(b.innerText)))||btns.find(b=>/确定|确认|投递/.test(txt(b.innerText))&&!/取消|关闭|返回|再想想/.test(txt(b.innerText)))
+     if(target&&target.getAttribute('data-ly-clicked')!=='1'){target.setAttribute('data-ly-clicked','1');target.click();return ''}
+    }
+   }
+   return ''
+  },
+  ok(){
+   if(/投递成功|申请成功|投递完成|已投递成功|已成功投递|投递简历成功/.test(content))return true
+   if(find(doc,'div.job-apply').some(e=>/^(已投递|已申请|已投递简历)$/.test(txt(e.innerText))))return true
+   if(toastTexts().some(s=>/投递成功|投递已完成|已投递|申请成功/.test(s)))return true
+   return false
+  }
+ }
  // 应届生（q.yingjiesheng.com）：列表 div.search-list-item.job → a.search-list-href；详情 div.delivery-btn；
  // 点申请后弹 .el-dialog/.el-message-box 确认框，需点「确定」
  const YJS={
@@ -253,9 +325,8 @@ function platformTask(a){
    return ''
   },
   scan(){
-   const cards=[...doc.querySelectorAll('div.search-list-item.job')]
-   if(!cards.length)return null
    const list=[],seen=new Set()
+   const cards=[...doc.querySelectorAll('div.search-list-item.job')]
    for(const c of cards){
     if(find(c,'div.hasdelivery').length)continue
     const link=c.querySelector('a.search-list-href')||c.closest('a.search-list-href')
@@ -270,6 +341,26 @@ function platformTask(a){
     seen.add(u.href)
     list.push({url:u.href,role,company,city:'',pay,jd:(('岗位标签：'+tags.join(' · ')+'\n'+String(c.innerText||'').trim())).slice(0,600)})
     if(list.length>=100)break
+   }
+   // 应届生主站（www.yingjiesheng.com，2026-12-23 实测）：首页/频道的推荐位是 a.job-list-item，
+   // 标题 .job-list-item-title-t、薪资 .job-list-item-title-m、单位 .coname、地点 .job-list-item-com-area；
+   // 链接指向 q.yingjiesheng.com/jobdetail/<id>.html，同域，详情流程沿用本适配器。
+   if(!list.length){
+    const alt=[...doc.querySelectorAll("a.job-list-item[href*='/jobdetail/']")]
+    for(const aEl of alt){
+     let u;try{u=new URL(aEl.href,location.href)}catch{continue}
+     if(u.protocol!=='https:'||u.port||family(u)!==family(host))continue
+     const key=u.origin+u.pathname
+     if(seen.has(key))continue
+     const role=pick(aEl,'.job-list-item-title-t,.job-list-item-title .text-cut')
+     const pay=pick(aEl,'.job-list-item-title-m')
+     const company=pick(aEl,'.job-list-item-com .coname,.job-list-item-com .left')
+     const city=pick(aEl,'.job-list-item-com-area')
+     if(!role||!company||role.length>80||company.length>80)continue
+     seen.add(key)
+     list.push({url:u.href,role,city,company,pay,jd:(('岗位标签：'+city+'\n'+String(aEl.innerText||'').trim())).slice(0,600)})
+     if(list.length>=100)break
+    }
    }
    return list.length?{list}:null
   },
@@ -309,8 +400,8 @@ function platformTask(a){
   },
   ok(){return /投递成功|申请成功|投递完成/.test(content)}
  }
- const ADAPTERS={zhipin:BOSS,'51job':JOB51,liepin:LIEPIN,zhaopin:ZHILIAN,yingjiesheng:YJS}
- const ADAPTER=ADAPTERS[plat]||null
+const ADAPTERS={zhipin:BOSS,'51job':JOB51,liepin:LIEPIN,zhaopin:/^xiaoyuan\./i.test(location.hostname)?ZHILIAN_CAMPUS:ZHILIAN,yingjiesheng:YJS}
+const ADAPTER=ADAPTERS[plat]||null
  // ───────────── 猎聘新版：搜索页抽屉详情（URL 用 #lyjob=<jobId> 定位） ─────────────
  const lyId=(()=>{try{const m=String(new URL(a.url).hash||'').match(/lyjob=(\d+)/);return plat==='liepin'&&m?m[1]:''}catch{return ''}})()
  const lyCard=()=>lyId?[...doc.querySelectorAll("div[class*='job-card-pc-container']")].find(c=>{try{return String(JSON.parse(decodeURIComponent(c.getAttribute('data-tlg-ext')||'')).jobId||'')===lyId}catch{return false}}):null
@@ -416,11 +507,11 @@ function platformTask(a){
   for(let link of links){
    let u=new URL(link.href)
    if(u.protocol!=='https:'||family(u)!==family(host)||u.username||u.password||u.port||seen.has(u.href))continue
-   let box=link.closest('li,article,.job-card-wrapper,.job-card-box,.joblist-item,.joblist-box__item,.job-card,.job_item,.j_joblist,.job-item,.job-info-item,.job-card-pc-container,.job-card-body,.job-card-container')||link.parentElement
+   let box=link.closest('li,article,.job-card-wrapper,.job-card-box,.joblist-item,.joblist-box__item,.job-card,.job_item,.j_joblist,.job-item,.job-info-item,.job-card-pc-container,.job-card-body,.job-card-container,.position-card,.position-list__item,.job-list-item')||link.parentElement
    if(!box||box.innerText.length>1450)continue
    const field=s=>find(box,s)[0]?.innerText?.trim().split('\n')[0]||''
-   let role=field('.job-name,.job-title,.job-title-box,.job-title-info,.jobinfo__top,.jname,.jobinfo__name,.jobinfo__name a,.jobinfo__top a,.jobinfo__top h3,.job-title-text,.joblist-item__name,.job-name-box,h3')||link.innerText.trim().split('\n')[0]
-   let company=field('.company-name,.company-name-box,.company-title,.company-info__name,.cname,.comp-name,.company-name-text,.company-name-link,.company-name a,.company-logo-title,.companyname,.job-comp-name,.job-card-comp-name,.company,.companyinfo__name,[class*=companyName],a[href*="/gongsi/"],a[href*="/company/"]')
+   let role=field('.job-name,.job-title,.job-title-box,.job-title-info,.jobinfo__top,.jname,.jobinfo__name,.jobinfo__name a,.jobinfo__top a,.jobinfo__top h3,.job-title-text,.joblist-item__name,.job-name-box,.position-card__job-name,.job-list-item-title-t,.job-list-item-title .text-cut,h3')||link.innerText.trim().split('\n')[0]
+   let company=field('.company-name,.company-name-box,.company-title,.company-info__name,.cname,.comp-name,.company-name-text,.company-name-link,.company-name a,.company-logo-title,.companyname,.job-comp-name,.job-card-comp-name,.company,.companyinfo__name,.position-card__company__name,.coname,[class*=companyName],a[href*="/gongsi/"],a[href*="/company/"]')
    let city=field('.job-area,.job-address,.job-area-wrapper,.area,.city,.jobinfo__other-info-item,.job-location,[class*=city]')
    let pay=field('.salary,.sal,.job-salary,.jobinfo__salary,.job-salary-text,[class*=salary]')
    if(!role||!company||company.length>80||role.length>80||company===role)continue
@@ -432,12 +523,14 @@ function platformTask(a){
  let greet=a.action==='hello'
  let chatFlow=greet||(plat==='liepin'&&a.action==='apply')
  const chatPhase=plat==='zhipin'&&greet&&a.phase&&a.phase.indexOf('chat')===0
- if(!chatPhase&&(!a.role||(!lyId&&!a.company)||!content.includes(txt(a.role))||(!lyId&&!content.includes(txt(a.company)))))return {wait:true}
+ if(!chatPhase){const okMatch=ADAPTER&&ADAPTER.match?ADAPTER.match():(!!a.role&&content.includes(txt(a.role))&&(!!lyId||content.includes(txt(a.company))));if(!a.role||(!lyId&&!a.company)||!okMatch)return {wait:true}}
  let exact=location.origin===host.origin&&location.pathname===host.pathname&&location.search===host.search&&location.hash===host.hash
  // 应届生：列表链接 href 与详情页 location 对 {}|" 等字符的百分号编码不同，按解码后比较
  if(!exact&&plat==='yingjiesheng'){try{exact=host.origin===location.origin&&host.pathname===location.pathname&&decodeURIComponent(host.search)===decodeURIComponent(location.search)&&host.hash===location.hash}catch(e){}}
  // 猎聘抽屉：站点会改写 query 并清掉 hash，改用同源同路径 + 对应 jobId 抽屉已打开来认定
  if(!exact&&lyId&&location.origin===host.origin&&location.pathname===host.pathname&&lyDrawer())exact=true
+ // 智联校园：链接可能被补上 refcode / jobSourceType 等查询参数，按同源同路径认定是同一岗位
+ if(!exact&&/^xiaoyuan\./i.test(location.hostname)&&location.origin===host.origin&&location.pathname===host.pathname)exact=true
  // 方案 A 的 result 校验走会话页专用分支（下方），不走通用消息节点校验
  if(a.op==='result'&&!chatPhase){
   if(ADAPTER&&ADAPTER.tick){let tick=ADAPTER.tick();if(tick&&tick.indexOf('stop:')===0)return {ok:false,stop:tick.slice(5),hard:true}}

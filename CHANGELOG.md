@@ -79,6 +79,12 @@
 - 更新检测：启动后自动检测 GitHub 仓库 `liyang7078/LYCampus` 的 `version.json`（备用 jsDelivr 与 Releases API），发现新版弹窗提醒并可前往下载；「连接与设置」新增「版本与更新」卡片与「检查更新」按钮。
 - 不可用引导：缺少 lySkill 技能包 / 校招日更表等功能弹窗说明缺什么、怎么补，提供作者微信 `liyang7078` 一键复制与 GitHub 仓库链接；「连接与设置」新增「功能用不了？」自检弹窗。
 
+## 0.4.28
+- 平台投递新增「智联校园」（`xiaoyuan.zhaopin.com`）支持：职位搜索 / 推荐页的岗位卡片（`div.position-card`，卡片内没有链接，jdno 在 `data-sensors-exposure-option` 的 JSON 里）按 jdno 生成详情链接 `https://xiaoyuan.zhaopin.com/job/<jdno>`，读取岗位、单位、城市、薪资与标签；详情页（标题 `.job-banner__name`、单位 `.company-info__name`）点 `div.job-apply`「立即投递」，识别投递成功 / 已投递 / 需登录 / 需选择或完善简历；详情链接被补上 refcode 等参数时按同源同路径认定同一岗位。
+- 应届生主站（`www.yingjiesheng.com`）首页与频道推荐位的岗位列表也能读取：`a.job-list-item` → `q.yingjiesheng.com/jobdetail/<id>.html`，解析 `.job-list-item-title-t`（岗位）、`.job-list-item-title-m`（薪资）、`.coname`（单位）、`.job-list-item-com-area`（城市），沿用应届生详情页投递流程。
+- 通用读取规则扩充：岗位卡片容器与岗位 / 单位字段选择器补充 `position-card`、`position-list__item`、`job-list-item`、`position-card__job-name`、`position-card__company__name`、`coname` 等；读取后仍先弹出岗位列表让你核对单位和岗位，确认后再开始自动投递 / 打招呼 / 发简历。
+- 智联登录页（`passport.zhaopin.com`）会被识别为需要登录的硬阻断，不再反复重试。
+
 ## 0.4.27
 - 发布方式：GitHub Release 资产统一固定命名为 `LYCampus-Setup.exe`（不再带版本号），永久下载链接 `https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe` 始终指向最新正式版；仓库根 `version.json` 的 `setup` 改为该永久链接。`v0.4.27` 同时保留带版本号的归档资产 `LYCampus-0.4.27-Setup.exe`（同一文件、同一 SHA256）以兼容旧链接，后续版本只上传固定名一个资产。
 - 平台投递页主按钮改名：职位搜索状态下的「读取并投递」与非搜索状态的「开始投递」统一改为「开始自动投递」，点击后行为不变（仍读取当前职位列表并进入核对/投递流程）；空列表提示同步改为「点击『开始自动投递』」。

@@ -1,7 +1,7 @@
 {
-  "version": "0.4.27",
-  "tag": "v0.4.27",
-  "note": "平台投递页主按钮改名：「读取并投递」（职位搜索状态）/「开始投递」统一改为「开始自动投递」，功能不变。",
+  "version": "0.4.28",
+  "tag": "v0.4.28",
+  "note": "平台投递新增智联校园（xiaoyuan.zhaopin.com）与应届生主站岗位列表支持，通用读取规则覆盖更多岗位卡片结构；核对单位和岗位后即可开始自动投递 / 打招呼 / 发简历。",
   "page": "https://github.com/liyang7078/LYCampus/releases",
   "setup": "https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe"
 }
