@@ -248,7 +248,7 @@ function pendingRound(k){
 }
 function offerRound(rows,k,why=[],hello=false){
  reviewedBatch={rows,k,space:db}
- modal((demo()?'本地演练 · ':'')+k+' · '+(hello?'发送招呼语':'投递平台在线简历'),'<div class="warn">'+(demo()?'模拟结果仅用于演练。':hello?'将逐个点击沟通入口并发送下列文字。打开沟通本身也可能通知对方。':'将逐个点击投递按钮，使用该平台当前账号的在线简历。不会自动上传工作台中的附件。请先核对平台账号与在线简历。')+'</div>'+(hello&&!demo()?'<div class="line gap mini"><button type="button" class="tiny" id="aiGreetBtn" onclick="aiGreetings()">智能体按岗位写招呼语</button><small>只填入下方输入框，逐条核对后才会发送；改过的内容以输入框为准。</small></div>':'')+rows.map((r,i)=>'<article><label><input class="batchPick" type="checkbox" value="'+i+'" checked> '+E(r.company+' · '+r.role)+'</label>'+(hello?area('招呼语','msg'+i,r.message,2):'')+(!demo()?'<small>'+E(new URL(r.url).hostname)+'</small>':'')+'</article>').join('')+(why.length?'<details><summary>过滤 '+why.length+' 个岗位</summary>'+E(why.join('；'))+'</details>':'')+'<p>如遇登录、验证、额外确认或不明结果会停止。离开页面会停止后续操作，未处理的岗位可在首页继续。</p>',B('取消','closeD()')+P(demo()?'开始演练':hello?'确认并发送招呼':'确认并投递','executeBatch()'))
+ modal((demo()?'本地演练 · ':'')+k+' · '+(hello?'发送招呼语':'投递平台在线简历'),'<div class="warn">'+(demo()?'模拟结果仅用于演练。':hello?'将逐个点击沟通入口并发送下列文字。打开沟通本身也可能通知对方。':'将逐个点击投递按钮，使用该平台当前账号的在线简历。不会自动上传工作台中的附件。请先核对平台账号与在线简历。')+'</div>'+(hello&&!demo()&&k==='BOSS直聘'?'<div class="warn gap">注意：BOSS直聘点击「立即沟通」会先自动发送平台默认招呼语，随后再补发上方自定义招呼语，对方将看到两条消息。</div>':'')+(hello&&!demo()?'<div class="line gap mini"><button type="button" class="tiny" id="aiGreetBtn" onclick="aiGreetings()">智能体按岗位写招呼语</button><small>只填入下方输入框，逐条核对后才会发送；改过的内容以输入框为准。</small></div>':'')+rows.map((r,i)=>'<article><label><input class="batchPick" type="checkbox" value="'+i+'" checked> '+E(r.company+' · '+r.role)+'</label>'+(hello?area('招呼语','msg'+i,r.message,2):'')+(!demo()?'<small>'+E(new URL(r.url).hostname)+'</small>':'')+'</article>').join('')+(why.length?'<details><summary>过滤 '+why.length+' 个岗位</summary>'+E(why.join('；'))+'</details>':'')+'<p>如遇登录、验证、额外确认或不明结果会停止。离开页面会停止后续操作，未处理的岗位可在首页继续。</p>',B('取消','closeD()')+P(demo()?'开始演练':hello?'确认并发送招呼':'确认并投递','executeBatch()'))
 }
 function greetBad(t){
  return !t||t.length<20||t.length>500||/仅凭|现有信息|建议你|你可以提供|请提供|需要你提供|我无法|无法确认|匹配点|简历匹配|分析|要求.*但|略带|待处理|不执行|未明确|希望我|作为数据|数据处理|补充你|抱歉|对不起|作为AI|语言模型|无法完成|不能完成|不能协助/.test(t)||/^[「"“]/.test(t)
@@ -403,7 +403,7 @@ function renderSample(i){
 }
 
 function greetSettings(){
- let a=autoPrefs();modal(portalKey()+' · 招呼语',area('支持 {公司} 和 {岗位}，发送前逐条预览','hello',a.greeting,5)+'<p>该设置只用于当前方案与平台。平台上的沟通动作本身也可能通知招聘方。</p>',B('取消','closeD()')+P('保存配置','commitGreeting()'))
+ let a=autoPrefs();modal(portalKey()+' · 招呼语',area('支持 {公司} 和 {岗位}，发送前逐条预览','hello',a.greeting,5)+'<p>该设置只用于当前方案与平台。平台上的沟通动作本身也可能通知招聘方。</p>'+(portalKey()==='BOSS直聘'?'<p class="warn">注意：BOSS直聘会先发送平台默认招呼语，再补发这里设置的招呼语（对方看到两条）。</p>':''),B('取消','closeD()')+P('保存配置','commitGreeting()'))
 }
 function commitGreeting(){if(!v('hello')||v('hello').length>500)return toast('请填写 500 字以内的招呼语。');autoPrefs().greeting=v('hello');save();closeD()}
 async function readPortalJobs(andRun=false){

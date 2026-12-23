@@ -290,6 +290,8 @@ function platformTask(a){
    for(const r of roots){
     const t=txt(r.innerText)
     if(!t||t.length>140)continue
+    if(/教育经历/.test(t)&&/完善|申请/.test(t))return 'stop:应届生要求先完善教育经历，请在平台内完善后再投递'
+    if(t.includes('立即投递')&&t.includes('继续完善简历'))return 'stop:应届生弹出「立即投递/继续完善简历」选择框，请在平台内确认后核对结果'
     if(/完善简历|选择简历|填写问卷|安全验证|人机验证|请先登录/.test(t))return 'stop:应届生弹出「完善简历/选择简历/填写问卷」提示，请在平台内手动处理'
     if(/投递成功|申请成功|投递完成/.test(t))continue
     const isConfirm=/确认投递|确定投递|确认申请|是否确认|确定要投递|确认要申请/.test(t)||(/提示/.test(t)&&/确定|确认/.test(t)&&t.length<80)
@@ -432,6 +434,8 @@ function platformTask(a){
  const chatPhase=plat==='zhipin'&&greet&&a.phase&&a.phase.indexOf('chat')===0
  if(!chatPhase&&(!a.role||(!lyId&&!a.company)||!content.includes(txt(a.role))||(!lyId&&!content.includes(txt(a.company)))))return {wait:true}
  let exact=location.origin===host.origin&&location.pathname===host.pathname&&location.search===host.search&&location.hash===host.hash
+ // 应届生：列表链接 href 与详情页 location 对 {}|" 等字符的百分号编码不同，按解码后比较
+ if(!exact&&plat==='yingjiesheng'){try{exact=host.origin===location.origin&&host.pathname===location.pathname&&decodeURIComponent(host.search)===decodeURIComponent(location.search)&&host.hash===location.hash}catch(e){}}
  // 猎聘抽屉：站点会改写 query 并清掉 hash，改用同源同路径 + 对应 jobId 抽屉已打开来认定
  if(!exact&&lyId&&location.origin===host.origin&&location.pathname===host.pathname&&lyDrawer())exact=true
  // 方案 A 的 result 校验走会话页专用分支（下方），不走通用消息节点校验
