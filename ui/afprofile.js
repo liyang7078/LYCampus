@@ -4,12 +4,44 @@ const AF_DEF_BY={};for(const f of AF_DEFAULTS.fields)AF_DEF_BY[f[0]]=f;
 const AF_COMMON_SET=new Set(AF_DEFAULTS.common||[]);
 const AF_MIRROR=[['姓名','姓名'],['手机号','手机号'],['电子邮箱','邮箱'],['毕业院校','毕业院校'],['专业','专业'],['最高学历','学历'],['毕业时间','毕业时间'],['意向城市','意向城市']];
 const AF_GOALMAP={毕业时间:'grad',最高学历:'edu',专业:'major',意向城市:'city'};
-const afBandOf=k=>{const f=AF_DEF_BY[k];if(!f)return 'rest';if(f[2])return 'req';return AF_COMMON_SET.has(k)?'common':'rest'};
+
+// 0.4.26 · 选填分区：应届求职常用 / 社会招聘常用 / 低频；每区按「被问到的次数」从多到少排，每区一个保存按钮。
+const AF_SECTIONS=[
+ {id:'req',title:'必填 · 多数网申提交必须',sub:'12 项，几乎所有网申都会问；先补齐这一区。'},
+ {id:'campus',title:'应届求职常用',sub:'校园招聘高频问题，按被问到的次数从多到少排。',keys:(
+  '通讯地址 微信号 现居地址 现居详细地址 通讯详细地址 紧急联系人姓名 紧急联系人电话 与紧急联系人关系 备用电话 邮政编码 英文名 年龄 '+
+  '意向城市 意向岗位 到岗时间 是否应届 是否服从调剂 职业规划 备注 家庭成员 是否接受外派 是否申请其他单位 其他应聘单位 获知渠道 是否曾受到过惩罚/处分 获得惩罚/处分时间 惩罚/处分组织 惩罚/处分名称 惩罚/处分原因 '+
+  '实习经历 实习内容 项目经历 项目描述 校园经历 活动名称 经历描述 担任角色 学生干部经历 担任职务 获奖情况 获奖项 获奖级别 获奖时间 获奖原因 奖项类型 颁发组织 '+
+  '技能特长 自我评价 特长爱好 外语水平 外语成绩 外语种类 外语证书 雅思成绩 托福成绩 语言类型 语言掌握程度 听说能力 读写能力 '+
+  '证书 证书种类 证书名称 证书获得时间 证书描述 其他证书 计算机水平 熟练掌握的计算机语言或工具 技能类型 '+
+  '学位 入学时间 本科院校 本科专业 学制 学习形式 专业排名 专业类别 研究方向 GPA 成绩 学院 学号 导师姓名 辅导员姓名 辅导员联系方式 是否双学位 是否最高学历 是否最高学位 其他院校 其他专业 学校所在国别/地区 是否有海外留学经历 '+
+  '论文专利 论文名称 论文详情 发表时间 刊物/机构 作者顺序 实验室 '+
+  '民族 籍贯 生源地 生源地城市 出生地 身高 体重 健康状况').split(/\s+/)},
+ {id:'social',title:'社会招聘常用',sub:'社招 / 有工作经验才用到，按常用次数从多到少排。',keys:(
+  '工作年限 目前状态 现从事行业 现从事职业 现工作城市 现月薪 期望薪资 期望从事行业 期望从事职业 工作职责 工作地点 所在城市 '+
+  '企业名称 单位名称 部门 职位名称 岗位 担任职务 岗位职责/业绩 用工形式 汇报对象 所在部门人数 下属人数 '+
+  '开始时间 结束时间 至今 年份 获得时间 证明人 证明人联系方式 证明人岗位 离职/岗位变动原因 考核等级 '+
+  '是否缴纳社保 社保缴纳地 是否有全职工作经历 是否有亲属在本单位任职 婚姻状况 职称名称 职业资格证书名称 认证时间 获取时间 颁发机构 其他语种').split(/\s+/)},
+ {id:'rare',title:'其他选填 · 低频（问到再补）',sub:'个别企业才会问（房产、集体户口、参军、体检等），排在最后。'}
+];
+const AF_SEC_BY={};for(const x of AF_SECTIONS)AF_SEC_BY[x.id]=x;
+const AF_SEC_OF={};
+for(const f of AF_DEFAULTS.fields)if(f[2])AF_SEC_OF[f[0]]='req';
+for(const sid of ['campus','social'])for(const k of AF_SEC_BY[sid].keys)if(AF_DEF_BY[k]&&!AF_DEF_BY[k][2]&&!AF_SEC_OF[k])AF_SEC_OF[k]=sid;
+const AF_RARE_LAST=['参军服役经历','体检结论','是否集体户口','是否自有房产'];
+function afSecOf(k){const f=AF_DEF_BY[k];if(!f)return 'rare';if(f[2])return 'req';return AF_SEC_OF[k]||'rare'}
+const afBandOf=k=>afSecOf(k);
+function afSecFields(id){
+ let fs=AF_DEFAULTS.fields.filter(f=>afSecOf(f[0])===id);
+ if(id==='campus'||id==='social'){const idx={};AF_SEC_BY[id].keys.forEach((k,i)=>idx[k]=i);fs.sort((a,b)=>(idx[a[0]]??9999)-(idx[b[0]]??9999))}
+ if(id==='rare')fs.sort((a,b)=>{let ia=AF_RARE_LAST.indexOf(a[0]),ib=AF_RARE_LAST.indexOf(b[0]);if(ia<0&&ib<0)return 0;if(ia<0)return -1;if(ib<0)return 1;return ia-ib});
+ return fs
+}
 const afVal=k=>String((afData&&afData[k])??'').trim();
 function afStats(){let n=0,miss=0;for(const f of AF_DEFAULTS.fields){if(afVal(f[0]))n++;else if(f[2])miss++}return {n,miss}}
 function afProfile(){
  let h='';
- try{h=title('网申档案','自动查找本机档案：先看默认位置 求职材料/本机档案.json，找不到就自动扫描本机数据、桌面、文档、下载等文件夹里的档案 JSON；导入简历或填过「我的资料」后也会自动建立并补空。只保存本人事实。改完点页面底部固定条的「保存档案」。',
+ try{h=title('网申档案','自动查找本机档案：先看默认位置 求职材料/本机档案.json，找不到就自动扫描本机数据、桌面、文档、下载等文件夹里的档案 JSON；导入简历或填过「我的资料」后也会自动建立并补空。只保存本人事实。必填 / 应届求职常用 / 社会招聘常用 / 低频 四个分区，每区底部有「保存本区」，底部固定条可一次保存全部修改。',
   B('从简历更新','afFromResume()')+P('保存档案','saveAfProfile()'))}catch(e){h='<h1>网申档案</h1>'}
  return h+'<div id="afPage"><div class="well">正在自动查找并读取本机档案…</div></div>'}
 let afMeta=null,afAutoSynced=false;
@@ -45,43 +77,60 @@ function renderAfPage(){
   '<p class="mini afSrc">档案来源：'+E(info.source||'自动查找本机档案')+'　·　位置：'+E(info.path||'求职材料/本机档案.json')+'</p>';
  if(conf.length)h+='<div class="notice">简历里有 '+conf.length+' 项与档案不同（'+E(conf.map(x=>x.k).join('、'))+'），已保留档案原值 '+L('核对','afFromResume()')+'</div>';
  h+='<p class="mini afHint">下拉字段按本机常用选项填；专业、院校等是自由文本。自动填写时引擎会做<b>智能匹配</b>：例如档案写「金融」可匹配官网下拉里的「金融学 / 金融类」，写「本科」可匹配「大学本科」；匹配不唯一时不会乱选，会留在报告里等你手动挑。</p>';
+ h+='<div class="line afSectNav">'+AF_SECTIONS.map(x=>'<button type="button" class="chip" onclick="afJumpSec(\''+x.id+'\')">'+E(x.title.split(' · ')[0])+' <em>'+afSecFields(x.id).length+'</em></button>').join('')+'</div>';
  h+='</div><div class="afGroups">';
- h+=['req','common','rest'].map(band=>{
-  let fs=AF_DEFAULTS.fields.filter(f=>afBandOf(f[0])===band);if(!fs.length)return '';
-  let title=band==='req'?'必填 · 多数网申提交必须':band==='common'?'常用 · 几乎每个站都会问':'其余选填 · 问到再补';
-  return '<details class="afBand" data-band="'+band+'"'+(band==='rest'?'':' open')+'><summary>'+title+'（'+fs.length+'）</summary><div class="afGrid">'+fs.map(afField).join('')+'</div></details>'}).join('');
+ h+=AF_SECTIONS.map(sec=>{
+  let fs=afSecFields(sec.id);if(!fs.length)return '';
+  let miss=sec.id==='req'?fs.filter(f=>!afVal(f[0])).length:0;
+  let open=sec.id!=='rare';
+  return '<details class="afBand" data-band="'+sec.id+'"'+(open?' open':'')+'><summary>'+E(sec.title)+'（'+fs.length+'）'+(miss?' · 还缺 '+miss+' 项':'')+'</summary>'+
+   '<p class="mini afBandSub">'+E(sec.sub)+'</p><div class="afGrid">'+fs.map(afField).join('')+'</div>'+
+   '<div class="afBandSave"><span class="afBandDirty ok" data-band="'+sec.id+'">本区已保存</span><button type="button" class="primary" onclick="saveAfProfile(\''+sec.id+'\')">保存本区</button></div></details>'
+ }).join('');
  el.innerHTML=h+'</div>'+afSaveBar();
  afDirtyMark()}
-function afDirtyList(){
- if(!afData)return []
- let out=[]
- for(const el of all('#afPage .afV')){let k=el.dataset.k;if(!k)continue;if(String(el.value||'').trim()!==afVal(k))out.push(k)}
+function afBandChanged(band){
+ let out=[];if(!afData)return out;
+ let root=band?document.querySelector('#afPage .afBand[data-band="'+band+'"]'):$('#afPage');if(!root)return out;
+ for(const el of root.querySelectorAll('.afV')){let k=el.dataset.k;if(k&&String(el.value||'').trim()!==afVal(k))out.push(k)}
  return out
 }
+function afDirtyList(){return afBandChanged('')}
 function afDirtyMark(){
- let bar=$('#afSaveBar');if(!bar)return
- let n=afDirtyList().length,txt=$('#afDirty'),rev=$('#afRevert')
- bar.classList.toggle('dirty',n>0)
+ let bar=$('#afSaveBar');let n=afDirtyList().length,txt=$('#afDirty'),rev=$('#afRevert');
+ if(bar)bar.classList.toggle('dirty',n>0);
  if(txt){txt.textContent=n?'已修改 '+n+' 项 · 还没保存':'当前已保存';txt.className='afDirty'+(n?'':' ok')}
- if(rev)rev.hidden=!n
+ if(rev)rev.hidden=!n;
+ for(const d of all('#afPage .afBand')){let b=d.dataset.band,m=afBandChanged(b).length,t=d.querySelector('.afBandDirty');if(t){t.textContent=m?'本区已修改 '+m+' 项 · 还没保存':'本区已保存';t.className='afBandDirty'+(m?' dirty':' ok')}}
 }
 function afSaveBar(){
  return '<div class="afSaveBar" id="afSaveBar"><span id="afDirty" class="afDirty ok">当前已保存</span><button type="button" id="afRevert" class="ghost" hidden onclick="renderAfPage()">撤销修改</button><button type="button" onclick="afFromResume()">从简历更新</button><button type="button" class="primary" onclick="saveAfProfile()">保存档案</button></div>'
 }
-function afFilter(q){q=String(q||'').trim().toLowerCase();for(const el of all('#afPage .afField'))el.style.display=!q||el.dataset.search.includes(q)?'':'none'}
+function afFilter(q){
+ q=String(q||'').trim().toLowerCase();let keep={};
+ for(const el of all('#afPage .afField')){let show=!q||el.dataset.search.includes(q);el.style.display=show?'':'none';if(show){let b=el.closest('.afBand');if(b)keep[b.dataset.band]=1}}
+ for(const d of all('#afPage .afBand')){let on=!q||!!keep[d.dataset.band];d.style.display=on?'':'none';if(q&&on)d.open=true}
+}
+function afJumpSec(id){let d=document.querySelector('#afPage .afBand[data-band="'+id+'"]');if(!d)return;d.open=true;d.scrollIntoView({block:'start',behavior:'smooth'})}
 function afJumpMissing(){
  let f=AF_DEFAULTS.fields.find(x=>x[2]&&!afVal(x[0]));if(!f)return toast('必填项已齐。')
- let band=afBandOf(f[0]),d=document.querySelector('#afPage .afBand[data-band="'+band+'"]');if(d)d.open=true
+ let d=document.querySelector('#afPage .afBand[data-band="req"]');if(d)d.open=true;
  let el=all('#afPage .afField').find(x=>x.dataset.k===f[0]);if(el){el.scrollIntoView({block:'center'});let inp=el.querySelector('input,select,textarea');if(inp)inp.focus()}
  toast('已定位到必填项：'+f[0])
 }
-async function saveAfProfile(){
+async function saveAfProfile(band){
  if(!afData)return toast('档案还没读取完成，请稍候。');
+ const sec=band&&AF_SEC_BY[band];
  const prof={...afData};
- for(const el of all('#afPage .afV')){let k=el.dataset.k;if(k)prof[k]=el.value.trim()}
+ const scope=band?all('#afPage .afBand[data-band="'+band+'"] .afV'):all('#afPage .afV');
+ let n=0;for(const el of scope){let k=el.dataset.k;if(!k)continue;let v=String(el.value||'').trim();if(v!==afVal(k))n++;prof[k]=v}
+ // 保存一个分区时，保留其他分区里尚未保存的输入，不被重绘冲掉
+ const pending={};if(band)for(const el of all('#afPage .afV')){let k=el.dataset.k;if(k&&el.closest('.afBand')?.dataset.band!==band){let v=String(el.value||'').trim();if(v!==afVal(k))pending[k]=v}}
  let prev={...db.profile};
  try{await call('profilePut',JSON.stringify(prof))}catch(e){return toast(e.message)}
- afData=prof;await afMirror(prof,prev);await save();renderAfPage();toast('网申档案已保存。')}
+ afData=prof;await afMirror(prof,prev);await save();renderAfPage();
+ if(band){for(const el of all('#afPage .afV')){let k=el.dataset.k;if(k&&Object.prototype.hasOwnProperty.call(pending,k))el.value=pending[k]}afDirtyMark()}
+ toast(band&&sec?('已保存「'+sec.title.split(' · ')[0]+'」'+(n?' '+n+' 项修改':'')+'。'):'网申档案已保存。')}
 async function afMirror(prof,prev){
  db.profile??={};db.goals??={};
  for(const [ak,dk] of AF_MIRROR){

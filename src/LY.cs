@@ -12,9 +12,9 @@ using System.Diagnostics;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly: System.Reflection.AssemblyTitle("LY 求职工作台")]
-[assembly: System.Reflection.AssemblyVersion("0.4.25")]
-[assembly: System.Reflection.AssemblyFileVersion("0.4.25")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.4.25")]
+[assembly: System.Reflection.AssemblyVersion("0.4.26")]
+[assembly: System.Reflection.AssemblyFileVersion("0.4.26")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.4.26")]
 partial class LY : Form {
  static string root=AppDomain.CurrentDomain.BaseDirectory;
  static string home;
@@ -46,7 +46,7 @@ partial class LY : Form {
  }
  [System.Runtime.InteropServices.DllImport("user32.dll")]static extern uint GetDpiForSystem();
  LY(){
- Text="LY 求职工作台    0.4.25    /    本机版";AutoScaleMode=AutoScaleMode.None;
+ Text="LY 求职工作台    0.4.26    /    本机版";AutoScaleMode=AutoScaleMode.None;
  double scale=1;try{scale=GetDpiForSystem()/96.0;}catch(EntryPointNotFoundException){}
  var area=Screen.PrimaryScreen.WorkingArea;
  Width=Math.Min((int)(1540*scale),area.Width-24);Height=Math.Min((int)(970*scale),area.Height-22);
@@ -103,6 +103,7 @@ partial class LY : Form {
  await web.EnsureCoreWebView2Async(env);var w=web.CoreWebView2;
  TLog("core ready");
  ControlStart(web);
+ if(!lab&&!IsTestBuild())StartUpdateCheck(this,w,6000);
  w.SetVirtualHostNameToFolderMapping("ly.localhost",Path.Combine(root,"ui"),CoreWebView2HostResourceAccessKind.Deny);
  w.Settings.AreHostObjectsAllowed=false;w.Settings.AreDefaultContextMenusEnabled=false;w.Settings.AreDevToolsEnabled=false;w.Settings.AreBrowserAcceleratorKeysEnabled=false;
  w.Settings.IsStatusBarEnabled=false;w.Settings.IsPasswordAutosaveEnabled=false;w.Settings.IsGeneralAutofillEnabled=false;
@@ -147,6 +148,8 @@ partial class LY : Form {
  string state=Path.Combine(data,"工作台.json");
  if(lab&&new[]{"go","browser","pack","eject","candidate","rankStart","rankData","resume","table","launchLab","autoFillStart"}.Contains(op))throw new Exception("当前为隔离测试区。");
  switch(op){
+ case "version":return CurrentVersion();
+ case "updateCheck":if(lab||IsTestBuild())return new Dictionary<string,object>{{"ok",true},{"current",CurrentVersion()},{"latest",CurrentVersion()},{"latestClean",CurrentVersion()},{"newer",false},{"offline",true},{"note",""},{"page","https://github.com/"+RepoOwner+"/"+RepoName+"/releases"},{"setup",""},{"checkedAt",DateTime.Now.ToString("yyyy-MM-dd HH:mm")}};return FetchUpdate();
  case "launchLab":Process.Start(new ProcessStartInfo(Application.ExecutablePath,"--lab"){WorkingDirectory=root,UseShellExecute=false});return true;
  case "controlState":return ControlState();
  case "readModules":return ReadModules();

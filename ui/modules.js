@@ -38,7 +38,19 @@ function skillList(){return (host&&host.skills||[]).map(x=>typeof x==='string'?x
 function hasSkill(k){k=String(k||'').toLowerCase();return !!k&&skillList().some(x=>x.toLowerCase()===k)}
 function canonSkill(k){k=String(k||'').toLowerCase();return skillList().find(x=>x.toLowerCase()===k)||''}
 const PACK_TIP='本功能需要导入 lySkill 或校招日更表，请联系作者 v：liyang7078'
-function packTip(){modal('需要导入 lySkill 或校招日更表','<p>'+PACK_TIP+'</p>',B('我知道了','closeD()','primary')+L('去导入','closeD();go(\'settings\')'))}
+const AUTHOR_WX='liyang7078',REPO_URL='https://github.com/liyang7078/LYCampus'
+function copyAuthor(){try{call('clip',AUTHOR_WX).then(()=>toast('已复制作者微信：'+AUTHOR_WX)).catch(()=>toast('作者微信：'+AUTHOR_WX))}catch(e){toast('作者微信：'+AUTHOR_WX)}}
+function packTip(kind){
+ let need=kind==='sheet'?'校招日更表（校招岗位表）':kind==='any'?'lySkill 技能包':(kind&&String(kind).startsWith('lyskill')?'本板块对应的 lySkill 技能包（'+kind+'）':'本板块对应的 lySkill 技能包');
+ modal('这个功能现在还缺一件东西','<div class="guideBox"><p class="guideLead">这个功能现在用不了，不是坏了，是本机还缺下面这件东西：</p><div class="well"><b>缺少：</b>'+E(need)+'<br><b>怎么补：</b>加作者微信 <b>'+AUTHOR_WX+'</b>，把「考生版技能 ZIP」或「校招日更表」发给你；收到后到「连接与设置 → LYSKILL 模块 → 导入考生版 ZIP」导入即可。</div><p class="mini">'+PACK_TIP+'</p><div class="guideContact"><span>作者微信：<b>'+AUTHOR_WX+'</b></span><span>GitHub：github.com/liyang7078/LYCampus</span></div></div>',
+  B('我知道了','closeD()')+'<button type="button" class="primary" onclick="copyAuthor()">复制作者微信 '+AUTHOR_WX+'</button>'+L('打开 GitHub 仓库',"call('go',\'"+REPO_URL+"\')")+L('去设置导入',"closeD();go(\'settings\')"))
+}
+function whyUnavailable(){
+ let sk=(typeof skillList==='function'?skillList():[]),hasA=!!(agent&&typeof agentState==='function'&&agentState(agent)==='ready'),hasT=!!(typeof rows!=='undefined'&&rows&&rows.length);
+ let ok=b=>T(b?'已就绪':'未就绪',b?'green':'gold');
+ modal('功能用不了？先看缺什么','<div class="guideBox"><p class="guideLead">大部分“点了没反应 / 用不了”只差下面某一项：</p><div class="well"><div class="row"><span>lySkill 技能包</span>'+ok(sk.length>0)+'</div><div class="row"><span>校招日更表（岗位表）</span>'+ok(hasT)+'</div><div class="row"><span>AI 智能体（已登录）</span>'+ok(hasA)+'</div></div><p>缺哪一项，就加作者微信 <b>'+AUTHOR_WX+'</b> 领取对应组件：技能包 / 校招日更表是作者单独提供的资产；智能体问题也可以让作者帮你看一眼登录。</p></div>',
+  B('关闭','closeD()')+'<button type="button" class="primary" onclick="copyAuthor()">复制作者微信 '+AUTHOR_WX+'</button>'+L('打开 GitHub 仓库',"call('go',\'"+REPO_URL+"\')")+L('做环境自检',"closeD();openCheckup()"))
+}
 function needPack(kind){
  if(demo()||host.lab||!host)return false
  let explicit=typeof kind==='string'&&kind,miss=false
@@ -50,7 +62,7 @@ function needPack(kind){
   miss=!hasSkill(key)
  }
  if(!miss)return false
- packTip();return true
+ packTip(explicit||'');return true
 }
 function pageSkills(){
  if(demo()||(host&&host.lab))return []
