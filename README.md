@@ -10,6 +10,15 @@
 
 ---
 
+## 下载安装（Windows x64）
+
+- **永远最新版（推荐，可直接转发）**：<https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe>
+  - 永久链接：GitHub 会把 `/releases/latest/` 自动指向当前最新正式版，下载到的文件名固定为 `LYCampus-Setup.exe`，发出去不用随版本改，也不需要登录 GitHub。
+- 发布页（可看版本说明与历史版本）：<https://github.com/liyang7078/LYCampus/releases/latest>
+- 下载后双击安装即可；已装旧版的电脑启动后会自动检测新版并弹窗提醒。安装包不内置技能包与岗位数据，装好后按界面提示导入。
+
+---
+
 ## 功能概览
 
 | 模块 | 说明 |

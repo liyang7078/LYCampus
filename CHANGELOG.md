@@ -80,5 +80,6 @@
 - 不可用引导：缺少 lySkill 技能包 / 校招日更表等功能弹窗说明缺什么、怎么补，提供作者微信 `liyang7078` 一键复制与 GitHub 仓库链接；「连接与设置」新增「功能用不了？」自检弹窗。
 
 ## 0.4.27
+- 发布方式：GitHub Release 资产统一固定命名为 `LYCampus-Setup.exe`（不再带版本号），永久下载链接 `https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe` 始终指向最新正式版；仓库根 `version.json` 的 `setup` 改为该永久链接。`v0.4.27` 同时保留带版本号的归档资产 `LYCampus-0.4.27-Setup.exe`（同一文件、同一 SHA256）以兼容旧链接，后续版本只上传固定名一个资产。
 - 平台投递页主按钮改名：职位搜索状态下的「读取并投递」与非搜索状态的「开始投递」统一改为「开始自动投递」，点击后行为不变（仍读取当前职位列表并进入核对/投递流程）；空列表提示同步改为「点击『开始自动投递』」。
 - 更新检测修复：读取 GitHub `version.json` 时显式启用 TLS 1.2（原来 .NET 默认安全协议连 raw.githubusercontent 失败、退回 jsDelivr 旧缓存，导致刚发布的新版本检测不到），同时禁用 HTTP 缓存并加时间戳。

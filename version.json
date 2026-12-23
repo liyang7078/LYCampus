@@ -3,5 +3,5 @@
   "tag": "v0.4.27",
   "note": "平台投递页主按钮改名：「读取并投递」（职位搜索状态）/「开始投递」统一改为「开始自动投递」，功能不变。",
   "page": "https://github.com/liyang7078/LYCampus/releases",
-  "setup": "https://github.com/liyang7078/LYCampus/releases/download/v0.4.27/LYCampus-0.4.27-Setup.exe"
+  "setup": "https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe"
 }
