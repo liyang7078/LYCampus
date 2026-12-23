@@ -1,0 +1,35 @@
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# 构建产物与本地依赖
+.build-cache/
+lib/*.dll
+*.exe
+*.exe.config
+*.pdb
+LYCampus.exe
+LYTest.exe
+LYTest.exe.config
+
+# 运行数据（绝不提交）
+本机数据/
+我的简历/
+岗位下载/
+备份/
+交付记录/
+测试区/
+*.zip
+*.xlsx
+*.docx
+*.pdf
+
+# 本机登录态、档案与密钥
+平台登录态*.json
+本机档案.json
+*.snk
+*.pfx
+*.cer
+*.key
+.env

@@ -1,0 +1,29 @@
+# NOTICE
+
+LY 求职工作台（LYCampus / 本仓库）
+Copyright (c) 2026 LY 求职工作台 author. All rights reserved.
+
+本仓库依据根目录 `LICENSE`（PolyForm Noncommercial License 1.0.0）授权：允许个人学习、研究、实验、修改与非商业分发；**禁止任何形式的商业使用**。商业授权或了解 lySkill / 校招日更表，请联系作者微信：`liyang7078`。
+
+## 名称与商标
+
+以下名称、标识与图标属于作者，不在本许可授予的范围内，未经书面许可不得用于衍生项目的名称、商标、宣传或暗示 endorsement：
+
+- 「LY 求职工作台」「LYCampus」「lySkill」「LYSKILL」
+- 仓库中的 `LY.ico`、`LY.png` 图标与品牌图片
+
+## 独立组件
+
+本仓库的许可**不覆盖**也不包含以下由作者单独提供的内容，它们不属于本仓库，也不随本仓库分发：
+
+- LYSKILL 技能包（考生版 / 专业版，包括全部 `SKILL.md` 与 `references`）
+- 内置网申引擎（`engine/` 下的编译产物与规则）
+- 校招岗位数据、每日校招汇总表及任何真实岗位数据
+- 便携运行时（Python / Playwright 等第三方二进制）
+- 模型账号、额度、API 密钥或智能体 CLI
+
+获取上述内容请通过作者的正规渠道（微信：`liyang7078`）。
+
+## 第三方组件
+
+见 `THIRD-PARTY-NOTICES.md` 与 `licenses/` 目录。

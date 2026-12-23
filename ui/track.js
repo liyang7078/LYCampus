@@ -1,0 +1,205 @@
+'use strict'
+// 投递看板（与 LYSKILL-apply-track 台账 17 列同构 · 2026-12-22）
+const T_PROGRESS=['已发现(待投递)','已投递','筛选中','测评','笔试','面试','面试·AI面','面试·一面','面试·二面','面试·三面','面试·终面','面试·HR面','offer','入职','简历挂','笔试挂','面试挂','主动放弃','超时无回应']
+const T_STATE=['等消息','等我回复','等待中','待投递','等待开始','待参加','已考待结果','已过','已结束','未过','未通过','被调剂','已放弃','解约','无回应','待确认']
+const T_NEXT=['测评','笔试','面试·AI面','面试·一面','面试·二面','面试·三面','面试·终面','面试·HR面','体检','背调','offer审批','待回复','无']
+const T_EMPLOYER=['央国企','市属国企','省属国企','私企','外企','事业单位','科研','医院','高校','国际组织','其他','待确认']
+const T_CHANNEL=['企业官网','校招平台','招聘平台','内推','双选会','其他']
+const T_TERM=['简历挂','笔试挂','面试挂','主动放弃','超时无回应']
+const T_ACTION=['待投递','待答复','等我回复','待参加','等待开始']
+const T_COLS=[['company','单位'],['industry','行业'],['role','岗位'],['city','就业地点'],['employer','雇主类型'],['url','投递链接'],['appliedAt','投递时间'],['channel','渠道'],['cvName','简历版本'],['progress','进展'],['progressState','进展状态'],['updatedAt','状态更新日'],['nextType','下一节点类型'],['nextDate','下一节点日期'],['intent','意向度'],['source','来源'],['note','备注']]
+const T_FIELDS=['industry','employer','appliedAt','channel','progressState','updatedAt','nextType','nextDate','intent','source']
+let boardSort={k:'',asc:true},boardQ='',boardProg=''
+const todayStr=()=>new Date().toLocaleDateString('sv-SE')
+function tChannelOf(j){
+ let site=String(j.site||'')
+ if(/官网|企业自建|官网直搜/.test(site)||/官网/.test(String(j.source||'')))return '企业官网'
+ if(['BOSS直聘','智联招聘','前程无忧','猎聘','应届生'].includes(site)||['BOSS直聘','智联招聘','前程无忧','猎聘','应届生'].includes(platformOf(j)))return '招聘平台'
+ return site?'校招平台':'待确认'
+}
+function tProgressOf(j){
+ let t=j.track||{}
+ if(t.progress)return t.progress
+ if(j.outreach?.status==='已投递'||j.platformCV)return '已投递'
+ if(j.outreach?.status==='已打招呼'&&j.status<3)return '已发现(待投递)'
+ return ({0:'已发现(待投递)',1:'已发现(待投递)',2:'已发现(待投递)',3:'已投递',4:'笔试',5:'面试',6:'offer',7:'已结束'})[j.status]||'已发现(待投递)'
+}
+function tStateOf(j,t){
+ if(t.progressState)return t.progressState
+ let p=t.progress,n=t.nextType
+ if(p==='已发现(待投递)')return '待投递'
+ if(p==='已投递'||p==='筛选中')return '等待中'
+ if(p==='测评'||p==='笔试'||p.startsWith('面试'))return ['待回复','无',''].includes(n||'')?'已考待结果':'待参加'
+ if(p==='offer')return '待答复'
+ if(p==='入职')return '已结束'
+ if(['简历挂','笔试挂','面试挂'].includes(p))return '未通过'
+ if(p==='主动放弃')return '已放弃'
+ if(p==='超时无回应')return '无回应'
+ return '待确认'
+}
+function trackView(j){
+ let t=j.track||{},raw=x=>String(j.raw?.find(r=>r[0]===x)?.[1]||'')
+ let o={
+  industry:t.industry||raw('行业')||raw('所属行业')||raw('单位行业')||'',
+  employer:t.employer||raw('雇主类型')||raw('单位性质')||raw('企业性质')||'',
+  appliedAt:t.appliedAt||(j.submittedAt?String(j.submittedAt).slice(0,10):''),
+  channel:t.channel||tChannelOf(j),
+  progressState:'',
+  updatedAt:t.updatedAt||(j.events?.length?String(j.events[j.events.length-1].at).slice(0,10):''),
+  nextType:t.nextType||'',nextDate:t.nextDate||'',intent:t.intent||'',source:t.source||j.source||j.site||'',
+  note:j.note||''}
+ o.progress=tProgressOf(j)
+ o.state=o.progressState=t.progressState||tStateOf(j,{progress:o.progress,nextType:o.nextType,progressState:''})
+ o.stateAuto=!t.progressState
+ o.progressStateValue=t.progressState||''
+ o.cvName=j.platformCV?'平台在线简历':(cv(j.cv)?.name||'')
+ return {j,t:o,state:o.state,cvName:o.cvName}
+}
+function tStageOf(p){
+ if(p==='已发现(待投递)')return 1
+ if(p==='已投递'||p==='筛选中')return 3
+ if(p==='测评'||p==='笔试')return 4
+ if(p.startsWith('面试'))return 5
+ if(p==='offer'||p==='入职')return 6
+ if(T_TERM.includes(p))return 7
+ return null
+}
+function trackSet(k,field,val){
+ let j=job(k);if(!j)return
+ if(field==='cvName'){
+  if(j.status>=3&&!demo())return toast('已投递的记录版本已锁定。')
+  if(val==='__platform'){j.platformCV=true;j.cv=''}
+  else{delete j.platformCV;j.cv=val}
+ }else if(['company','role','city'].includes(field)){
+  val=String(val||'').trim();if(!val)return toast('不能为空。')
+  j[field]=val
+ }else{
+  j.track??={}
+  if(field==='progress'){
+   let st=tStageOf(val)
+   if(st!=null&&st!==j.status){
+    j.events??=[];j.events.push({at:new Date().toISOString(),from:j.status,to:st,cv:j.cv})
+    if(j.status<3&&st>=3&&st<6){j.submittedAt=new Date().toISOString();db.queue=(db.queue||[]).filter(x=>x!==j.id)}
+    j.status=st
+   }
+   j.track.progress=val;j.track.updatedAt=todayStr()
+   if(st!=null&&st>=3&&!j.submittedAt)j.submittedAt=new Date().toISOString()
+  }else if(field==='updatedAt'){
+   j.track.updatedAt=val
+  }else if(field==='note'){
+   j.note=val
+  }else{
+   if(field==='progressState'&&val==='')delete j.track.progressState;else j.track[field]=val
+  }
+ }
+ save();if(page==='board'){let y=$('main').scrollTop;refreshBoard();$('main').scrollTop=y}
+}
+function trackProg(p){boardProg=boardProg===p?'':p;refreshBoard()}
+function trackSort(k){boardSort.asc=boardSort.k===k?!boardSort.asc:true;boardSort.k=k;refreshBoard()}
+function trackSearch(v){boardQ=v;refreshBoard()}
+function tSortVal(v,key){
+ if(key==='intent')return Number(v.t.intent)||0
+ if(key==='progress')return T_PROGRESS.indexOf(v.t.progress)
+ if(key==='cvName')return v.cvName
+ if(['company','industry','role','city'].includes(key))return String(v.j[key]||'')
+ return String(v.t[key]||'')
+}
+function tOpts(list,cur,blank){
+ let a=blank!=null?[opt('',blank,'')]:[]
+ if(cur&&!list.includes(cur))a.push(opt(cur,cur+'（历史值）',cur))
+ return a.concat(list.map(x=>opt(x,x,cur))).join('')
+}
+function trackTableRow(v){
+ let j=v.j,t=v.t,k=j.id,idAttr=E(k)
+ let inp=(f,ph='')=>'<input class="tk" value="'+E(v.t[f]||'')+'" placeholder="'+E(ph)+'" onchange="trackSet(\''+idAttr+'\',\''+f+'\',this.value)">'
+ let ops=L('详情','detail(\''+idAttr+'\')')
+ if(j.status<3)ops+=B('改简历','startEdit(\''+idAttr+'\',\''+E(j.cv||'')+'\')','tiny')
+ if(j.status===5)ops+=B('面试','coachFor(\''+idAttr+'\')','tiny')
+ if(j.status<3)ops+=B('网申','enqueue([\''+idAttr+'\'])','tiny')
+ let urlCell=j.url&&safe(j.url)?'<button type="button" class="tiny" title="'+E(j.url)+'" onclick="openSite(\''+idAttr+'\',false)">打开 ↗</button>':(j.url?'<small>链接待核</small>':'')
+ let cvOpts=opt('','未选','')+db.cvs.map(c=>opt(c.id,c.name,j.platformCV?'':j.cv)).join('')+(j.platformCV||j.outreach?.status==='已投递'?opt('__platform','平台在线简历',j.platformCV?'__platform':''):'')
+ let progOpts=T_PROGRESS.map(x=>opt(x,x,t.progress)).join('')+(t.progress&&!T_PROGRESS.includes(t.progress)?opt(t.progress,t.progress,t.progress):'')
+ let stateOpts=opt('','自动 · '+t.state,'')+T_STATE.map(x=>opt(x,x,t.progressStateValue)).join('')
+ return '<tr data-id="'+idAttr+'">'+
+  '<td class="selCell"><input type="checkbox" aria-label="选择" '+(marked.has(k)?'checked':'')+' '+(j.status>=3?'disabled':'')+' onchange="this.checked?marked.add(\''+idAttr+'\'):marked.delete(\''+idAttr+'\');refreshBoard()"></td>'+
+  '<td class="colCo">'+inp('company')+'</td>'+
+  '<td>'+inp('industry','待补')+'</td>'+
+  '<td class="colRole">'+inp('role')+'</td>'+
+  '<td>'+inp('city')+'</td>'+
+  '<td><select onchange="trackSet(\''+idAttr+'\',\'employer\',this.value)">'+tOpts(T_EMPLOYER,t.employer,'待确认')+'</select></td>'+
+  '<td>'+urlCell+'</td>'+
+  '<td><input type="date" value="'+E(t.appliedAt)+'" onchange="trackSet(\''+idAttr+'\',\'appliedAt\',this.value)"></td>'+
+  '<td><select onchange="trackSet(\''+idAttr+'\',\'channel\',this.value)">'+tOpts(T_CHANNEL,t.channel,'未填')+'</select></td>'+
+  '<td><select onchange="trackSet(\''+idAttr+'\',\'cvName\',this.value)">'+cvOpts+'</select></td>'+
+  '<td><select class="colProg" aria-label="进展" onchange="trackSet(\''+idAttr+'\',\'progress\',this.value)">'+progOpts+'</select></td>'+
+  '<td><select aria-label="进展状态" onchange="trackSet(\''+idAttr+'\',\'progressState\',this.value)">'+stateOpts+'</select></td>'+
+  '<td><input type="date" value="'+E(t.updatedAt)+'" onchange="trackSet(\''+idAttr+'\',\'updatedAt\',this.value)"></td>'+
+  '<td><select onchange="trackSet(\''+idAttr+'\',\'nextType\',this.value)">'+tOpts(T_NEXT,t.nextType,'无')+'</select></td>'+
+  '<td><input class="tkSm" value="'+E(t.nextDate)+'" placeholder="YYYY-MM-DD" onchange="trackSet(\''+idAttr+'\',\'nextDate\',this.value)"></td>'+
+  '<td><select onchange="trackSet(\''+idAttr+'\',\'intent\',this.value)">'+opt('','—',t.intent)+[1,2,3,4,5].map(n=>opt(String(n),String(n),String(t.intent))).join('')+'</select></td>'+
+  '<td>'+inp('source')+'</td>'+
+  '<td class="colNote">'+inp('note','备注只记本人补充')+'</td>'+
+  '<td class="colOps">'+ops+'</td></tr>'
+}
+function board(){
+ let shown=db.board.filter(j=>matchKind(kindOf(j),j.role,tabKind)).map(trackView)
+ let q=boardQ.trim().toLowerCase()
+ let textOf=v=>[v.j.company,v.j.role,v.j.city,v.t.industry,v.t.employer,v.t.channel,v.t.progress,v.state,v.cvName,v.t.source,v.t.note,v.j.note].join(' ').toLowerCase()
+ let filtered=shown.filter(v=>(!q||textOf(v).includes(q))&&(!boardProg||v.t.progress===boardProg))
+ if(boardSort.k)filtered.sort((a,b)=>{let x=tSortVal(a,boardSort.k),y=tSortVal(b,boardSort.k);return (boardSort.asc?1:-1)*(typeof x==='number'?x-y:String(x).localeCompare(String(y),'zh-CN',{numeric:true}))})
+ let count={};for(let v of shown)count[v.t.progress]=(count[v.t.progress]||0)+1
+ let total=shown.length,term=shown.filter(v=>T_TERM.includes(v.t.progress)).length,act=shown.filter(v=>T_ACTION.includes(v.state)).length
+ let chips='<button type="button" class="chip'+(boardProg?'':' on')+'" onclick="boardProg=\'\';refreshBoard()">全部 '+total+'</button>'+T_PROGRESS.filter(p=>count[p]).map(p=>'<button type="button" class="chip'+(boardProg===p?' on':'')+'" onclick="trackProg(\''+E(p)+'\')">'+E(p)+' '+count[p]+'</button>').join('')
+ let thead='<tr><th class="selCell"><input type="checkbox" aria-label="全选本页" '+(filtered.length>0&&filtered.every(v=>marked.has(v.j.id)||v.j.status>=3)?'checked':'')+' onchange="boardMarkAll(this.checked)"></th>'+T_COLS.map(([k,label])=>'<th><button type="button" class="thSort" onclick="trackSort(\''+k+'\')">'+E(label)+(boardSort.k===k?(boardSort.asc?' ↑':' ↓'):'')+'</button></th>').join('')+'<th>操作</th></tr>'
+ let body=filtered.map(trackTableRow).join('')||'<tr><td colspan="19" class="mini">当前筛选没有记录。点「手动加岗」录入，或到「岗位筛选」勾选岗位加入看板。</td></tr>'
+ return title('投递看板','与 LYSKILL-apply-track 台账 17 列同构：单元格可直接改，保存即写入看板；进展状态留空时按「进展＋下一节点」自动派生。',B('手动加岗','detail()','','plus')+P('加入网申队列 ('+marked.size+')','enqueue([...marked])','queue')+
+  '<label class="upload">导入台账 CSV<input type="file" accept=".csv" hidden onchange="importTrack(this.files[0]);this.value=null"></label>')+
+ '<div class="trackTop">'+
+  '<div class="trackOv"><div><small>总条数</small><b>'+total+'</b></div><div class="track"><small>在跟踪（未进终态）</small><b>'+(total-term)+'</b></div><div class="act"><small>需行动（待投递/待参加/待答复等）</small><b>'+act+'</b></div><div class="term"><small>终态（挂/放弃/无回应）</small><b>'+term+'</b></div></div>'+
+  '<div class="line trackTools">'+kindSelect(tabKind,'tabKind=this.value;marked.clear();refreshBoard()')+
+   '<input id="boardQ" type="search" placeholder="全局搜索：单位、岗位、进展、备注…" value="'+E(boardQ)+'" onkeydown="if(event.key===\'Enter\')trackSearch(this.value)" onchange="trackSearch(this.value)">'+
+   B('搜索','trackSearch(v(\'boardQ\'))','tiny')+B('清空','boardQ=\'\';boardProg=\'\';boardSort={k:\'\',asc:true};refreshBoard()','tiny')+'<span id="boardCount" class="mini">显示 '+filtered.length+' / '+total+' 条</span></div>'+
+  '<div class="chips trackChips">'+chips+'</div>'+
+ '</div>'+
+ '<div class="trackWrap"><table class="trackTable"><thead>'+thead+'</thead><tbody>'+body+'</tbody></table></div>'+
+ (boardSort.k||boardQ||boardProg?'':'')
+}
+function refreshBoard(){let el=$('main');if(el&&page==='board')el.innerHTML=board()}
+function boardMarkAll(on){for(let v of db.board)if(v.status<3){if(on)marked.add(v.id);else marked.delete(v.id)}refreshBoard()}
+
+// 导入 apply-track 台账 CSV（17 列；按 单位+岗位 合并，不覆盖已有 17 列以外的数据）
+function tParseCsv(text){
+ let rows=[],row=[],cur='',q=false
+ for(let i=0;i<text.length;i++){let c=text[i]
+  if(q){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+  else if(c==='"')q=true
+  else if(c===','){row.push(cur);cur=''}
+  else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cur);cur='';if(row.some(x=>x.trim()!==''))rows.push(row);row=[]}
+  else cur+=c}
+ if(cur!==''||row.length){row.push(cur);if(row.some(x=>x.trim()!==''))rows.push(row)}
+ return rows
+}
+async function importTrack(file){
+ if(!file)return;if(file.size>3000000)return toast('台账文件过大（上限 3 MB）。')
+ let text='';try{text=(await file.text()).replace(/^\ufeff/,'')}catch{return toast('文件读取失败。')}
+ let rows=tParseCsv(text)
+ let hi=rows.findIndex(r=>r.some(x=>/^单位$/.test(String(x).trim()))&&r.some(x=>/^岗位$/.test(String(x).trim()))&&r.some(x=>/^进展$/.test(String(x).trim())))
+ if(hi<0)return toast('没有找到 17 列表头（需要含 单位 / 岗位 / 进展 等列）。')
+ let h=rows[hi].map(x=>String(x).trim()),at=n=>h.indexOf(n)
+ let idx={company:at('单位'),industry:at('行业'),role:at('岗位'),city:at('就业地点'),employer:at('雇主类型'),url:at('投递链接'),applied:at('投递时间'),channel:at('渠道'),cvName:at('简历版本'),progress:at('进展'),pstate:at('进展状态'),updated:at('状态更新日'),nextType:at('下一节点类型'),nextDate:at('下一节点日期'),intent:at('意向度'),source:at('来源'),note:at('备注')}
+ let add=0,upd=0,skip=0
+ for(let r of rows.slice(hi+1)){
+  let g=k=>idx[k]>=0?String(r[idx[k]]??'').trim():''
+  let company=g('company'),role=g('role');if(!company||!role){skip++;continue}
+  let j=db.board.find(x=>x.company===company&&x.role===role&&(!g('city')||!x.city||x.city===g('city')))
+  if(!j){j={id:id(),company,role,city:g('city'),url:safe(g('url')),jd:'',rev:0,cv:'',status:0};db.board.push(j);add++}else upd++
+  j.track??={}
+  let map={industry:'industry',employer:'employer',appliedAt:'applied',channel:'channel',progress:'progress',progressState:'pstate',updatedAt:'updated',nextType:'nextType',nextDate:'nextDate',intent:'intent',source:'source'}
+  for(let [k,src] of Object.entries(map)){let v=g(src);if(v){if(k==='progressState'&&v==='(自动)')v='';if(v)j.track[k]=v}}
+  if(g('progress')){j.track.progress=g('progress');let st=tStageOf(g('progress'));if(st!=null)j.status=st}
+  let cvn=g('cvName');if(cvn){let hit=db.cvs.find(c=>c.name===cvn);if(hit){j.cv=hit.id;delete j.platformCV}else if(/在线简历/.test(cvn)){j.platformCV=true;j.cv=''}}
+  if(g('note'))j.note=g('note')
+  if(g('url')&&safe(g('url')))j.url=safe(g('url'))
+ }
+ await save();boardProg='';boardQ='';refreshBoard();toast('已导入台账：新增 '+add+' 条，更新 '+upd+' 条'+(skip?'，跳过 '+skip+' 条不完整记录':'')+'。')
+}
