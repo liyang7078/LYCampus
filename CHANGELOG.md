@@ -37,3 +37,9 @@
 - Gemini 调用：无技能时 `--approval-mode plan`（只读），带技能时 `--approval-mode yolo` 并加入技能与工作区目录；从 `--output-format json` 取 `response`；凭据为 `GEMINI_API_KEY` 或 Google 账号登录。
 - DeepSeek Harness 调用：`dsh --profile headless --json`（`read-only` / `workspace-write`，`--approval-policy never`），解析 `final` 事件并支持 `--session-id` 续聊；凭据为 `DEEPSEEK_API_KEY` 或 `dsh web` 的 Models 页。
 - 会话续聊：DeepSeek Harness 使用会话 ID 续聊；Gemini 暂不带会话恢复（每次重新带入资料）。
+
+## 0.4.20
+- 修复看板数据字段类型异常（`raw` 不是数组）导致的页面报错：新增 `rawPairs()` 容错，投递看板、岗位详情、岗位筛选与投递设置/分析不再抛 `is not a function`。
+- 载入时归一（`normBoard`）：`raw`、`match`、`status`、`events`、`queue` 字段形状自动修正。
+- 台账导入新建记录补齐 `match` / `raw` 默认值。
+- 投递看板顶部新增「疑似重复」提醒：同公司 + 同岗位 + 同城市多条记录可对比并选择保留哪一条。

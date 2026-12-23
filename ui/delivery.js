@@ -9,7 +9,7 @@ function pickPlan(){return '<select aria-label="投递方案" onchange="changePl
 function changePlan(k){if(page==='rules'&&!commitConfig())return;db.activePlan=k;go()}
 function selectOf(k,t,list,x){return '<label>'+E(t)+'<select id="'+k+'">'+list.map(([a,b])=>opt(a,b,String(x??''))).join('')+'</select></label>'}
 function platformList(){return [['','所有平台'],...[...Object.keys(portals),'企业官网'].map(x=>[x,x])]}
-function rawValue(j,keys){return String(j.raw?.find(x=>keys.includes(x[0]))?.[1]||'')}
+function rawValue(j,keys){return String(rawPairs(j).find(x=>keys.includes(x[0]))?.[1]||'')}
 function salaryOf(j){let raw=rawValue(j,['薪资','月薪','薪资范围','薪酬','工资','薪资待遇']),m=raw.match(/(\d+(?:\.\d+)?)\s*([kK千万元]?)\s*[-~至—～]\s*(\d+(?:\.\d+)?)\s*([kK千万元])/)
 if(!m||/年薪|\/年/.test(raw))return null
 let scale=u=>u==='万'?10:u==='元'?.001:1

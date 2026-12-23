@@ -38,7 +38,7 @@ function tStateOf(j,t){
  return '待确认'
 }
 function trackView(j){
- let t=j.track||{},raw=x=>String(j.raw?.find(r=>r[0]===x)?.[1]||'')
+ let t=j.track||{},raw=x=>String(rawPairs(j).find(r=>r[0]===x)?.[1]||'')
  let o={
   company:j.company||'',role:j.role||'',city:j.city||'',
   industry:t.industry||raw('行业')||raw('所属行业')||raw('单位行业')||'',
@@ -46,7 +46,7 @@ function trackView(j){
   appliedAt:t.appliedAt||(j.submittedAt?String(j.submittedAt).slice(0,10):''),
   channel:t.channel||tChannelOf(j),
   progressState:'',
-  updatedAt:t.updatedAt||(j.events?.length?String(j.events[j.events.length-1].at).slice(0,10):''),
+  updatedAt:t.updatedAt||(Array.isArray(j.events)&&j.events.length?String(j.events[j.events.length-1].at).slice(0,10):''),
   nextType:t.nextType||'',nextDate:t.nextDate||'',intent:t.intent||'',source:t.source||j.source||j.site||'',
   note:j.note||''}
  o.progress=tProgressOf(j)
@@ -142,6 +142,31 @@ function trackTableRow(v){
   '<td class="colNote">'+inp('note','备注只记本人补充')+'</td>'+
   '<td class="colOps">'+ops+'</td></tr>'
 }
+function dupGroups(){
+ let m=new Map()
+ for(let j of db.board){if(!j.company||!j.role)continue;let k=[j.company,j.role,j.city||''].join('\u0001');if(!m.has(k))m.set(k,[]);m.get(k).push(j)}
+ return [...m.values()].filter(a=>a.length>1)
+}
+function dupBar(){
+ let g=dupGroups();if(!g.length)return ''
+ let n=g.reduce((s,a)=>s+a.length-1,0)
+ return '<div class="staleBar"><div class="staleRow"><b>疑似重复 '+n+' 条</b><span class="mini">同公司 + 同岗位 + 同城市出现多条（多为不同就业网镜像页）。</span>'+B('查看并合并','dupDialog()','tiny')+'</div></div>'
+}
+function dupDialog(){
+ let g=dupGroups();if(!g.length)return
+ let h=g.map(a=>'<div class="well"><b>'+E(a[0].company+' · '+a[0].role)+'</b><p class="mini">'+E((a[0].city||'未填城市')+' · '+a.length+' 条')+'</p>'+a.map(j=>'<div class="line gap">'+row('<p class="mini">'+E((j.url||'无链接')+' · '+stage[Number(j.status)||0])+'</p>',B('保留这条',"dupKeep('"+j.id+"')",'tiny'))+'</div>').join('')+'</div>').join('')
+ modal('疑似重复岗位','<p>同一「公司 + 岗位 + 城市」出现多条记录。请选择保留哪一条，其余将移出看板与网申队列；已保存的简历和面试记录不受影响。</p>'+h)
+}
+function dupKeep(id){
+ let g=dupGroups().find(a=>a.some(j=>j.id===id));if(!g)return
+ let keep=g.find(j=>j.id===id),rest=g.filter(j=>j.id!==id)
+ if(!confirm('保留「'+jn(keep)+'」，移出 '+rest.length+' 条重复记录？'))return
+ let gone=new Set(rest.map(j=>j.id))
+ db.board=db.board.filter(j=>!gone.has(j.id))
+ db.queue=(db.queue||[]).filter(x=>!gone.has(x))
+ for(let x of gone)marked.delete(x)
+ closeD();go('board');toast('已保留 1 条，移出 '+rest.length+' 条重复。')
+}
 function board(){
  let shown=db.board.filter(j=>matchKind(kindOf(j),j.role,tabKind)).map(trackView)
  let q=boardQ.trim().toLowerCase()
@@ -161,7 +186,7 @@ function board(){
    '<input id="boardQ" type="search" placeholder="全局搜索：单位、岗位、进展、备注…" value="'+E(boardQ)+'" onkeydown="if(event.key===\'Enter\')trackSearch(this.value)" onchange="trackSearch(this.value)">'+
    B('搜索','trackSearch(v(\'boardQ\'))','tiny')+B('清空','boardQ=\'\';boardProg=\'\';boardSort={k:\'\',asc:true};refreshBoard()','tiny')+'<span id="boardCount" class="mini">显示 '+filtered.length+' / '+total+' 条</span></div>'+
   '<div class="chips trackChips">'+chips+'</div>'+
- '</div>'+
+ '</div>'+dupBar()+
  '<div class="trackWrap"><table class="trackTable"><thead>'+thead+'</thead><tbody>'+body+'</tbody></table></div>'+
  (boardSort.k||boardQ||boardProg?'':'')
 }
@@ -193,7 +218,7 @@ async function importTrack(file){
   let g=k=>idx[k]>=0?String(r[idx[k]]??'').trim():''
   let company=g('company'),role=g('role');if(!company||!role){skip++;continue}
   let j=db.board.find(x=>x.company===company&&x.role===role&&(!g('city')||!x.city||x.city===g('city')))
-  if(!j){j={id:id(),company,role,city:g('city'),url:safe(g('url')),jd:'',rev:0,cv:'',status:0};db.board.push(j);add++}else upd++
+  if(!j){j={id:id(),company,role,city:g('city'),url:safe(g('url')),jd:'',rev:0,cv:'',status:0,match:'',raw:[]};db.board.push(j);add++}else upd++
   j.track??={}
   let map={industry:'industry',employer:'employer',appliedAt:'applied',channel:'channel',progress:'progress',progressState:'pstate',updatedAt:'updated',nextType:'nextType',nextDate:'nextDate',intent:'intent',source:'source'}
   for(let [k,src] of Object.entries(map)){let v=g(src);if(v){if(k==='progressState'&&v==='(自动)')v='';if(v)j.track[k]=v}}

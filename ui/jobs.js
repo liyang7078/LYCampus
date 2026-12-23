@@ -44,7 +44,7 @@ chosen.clear();tabKind='';go('board');toast(`已加入 ${n} 条，跳过 ${ids.l
 function siteName(j){return j.site||(safe(j.url)?new URL(j.url).hostname:'待补链接')}
 function usable(){return db.board.filter(j=>j.status<3)}
 // 投递看板已改为 17 列台账同构视图，见 track.js（board / refreshBoard）
-function detail(k){let j=job(k)||{};modal(k?'岗位详情':'添加目标岗位',(j.status>=3?`<h3>${E(jn(j))}</h3>`:field('单位','co',j.company)+field('岗位','role',j.role)+field('招聘类型','kind',kindOf(j),'如 实习、春招、秋招')+field('官网链接 · 选填','url',j.url,'https://…')+area('岗位要求 · 用于针对性改稿','jd',j.jd))+'<label>下次跟进日期 · 选填<input id=follow type=date value="'+E(j.follow||'')+'"></label>'+area('进展和备注','note',j.note,2)+(j.events?.length?'<details><summary>进度记录</summary>'+j.events.map(e=>'<p>'+E(new Date(e.at).toLocaleString('zh-CN')+'　'+stage[e.from]+' → '+stage[e.to]+'　'+(cv(e.cv)?.name||''))+'</p>').join('')+'</details>':'')+(j.importBlock?'<label><input type=checkbox id=allowRetry> 已核对导入状态，允许重新纳入方案</label>':'')+(j.match?'<div class="notice">'+E(j.match)+'</div>':'')+(j.raw?`<details><summary>原表各列</summary>${j.raw.map(([t,a])=>`<p>${E(t)}　${E(a)}</p>`).join('')}</details>`:''),(k?L('移出看板',`removeJob('${k}')`):'')+P('保存',`saveJob('${k||''}')`))}
+function detail(k){let j=job(k)||{};modal(k?'岗位详情':'添加目标岗位',(j.status>=3?`<h3>${E(jn(j))}</h3>`:field('单位','co',j.company)+field('岗位','role',j.role)+field('招聘类型','kind',kindOf(j),'如 实习、春招、秋招')+field('官网链接 · 选填','url',j.url,'https://…')+area('岗位要求 · 用于针对性改稿','jd',j.jd))+'<label>下次跟进日期 · 选填<input id=follow type=date value="'+E(j.follow||'')+'"></label>'+area('进展和备注','note',j.note,2)+(Array.isArray(j.events)&&j.events.length?'<details><summary>进度记录</summary>'+j.events.map(e=>'<p>'+E(new Date(e.at).toLocaleString('zh-CN')+'　'+stage[e.from]+' → '+stage[e.to]+'　'+(cv(e.cv)?.name||''))+'</p>').join('')+'</details>':'')+(j.importBlock?'<label><input type=checkbox id=allowRetry> 已核对导入状态，允许重新纳入方案</label>':'')+(j.match?'<div class="notice">'+E(j.match)+'</div>':'')+(rawPairs(j).length?`<details><summary>原表各列</summary>${rawPairs(j).map(([t,a])=>`<p>${E(t)}　${E(a)}</p>`).join('')}</details>`:''),(k?L('移出看板',`removeJob('${k}')`):'')+P('保存',`saveJob('${k||''}')`))}
 function saveJob(k){let j=job(k)||{id:id(),rev:0,status:0,cv:''}
 if(j.status<3){let url=safe(v('url'));if(!v('co')||!v('role')||v('url')&&!url)return toast('请填好单位、岗位，网址只支持 HTTPS。')
 if(kindOf(j)!==v('kind')||j.role!==v('role')||j.company!==v('co')||j.url!==url||j.jd!==v('jd')){Object.assign(j,{kind:v('kind'),company:v('co'),role:v('role'),url,jd:v('jd'),rev:j.rev+1,checked:false,receipt:'',status:j.cv?1:0});if(!demo())j.site=''}}
@@ -76,7 +76,7 @@ clock=setTimeout(tick,480)}next()}
 
 
 let busySheet=0,watching=false,observed='',lastSkip='',tabKind=''
-function kindOf(j){return j.kind||j.raw?.find(([k])=>columns.kind.includes(k))?.[1]||''}
+function kindOf(j){return j.kind||rawPairs(j).find(([k])=>columns.kind.includes(k))?.[1]||''}
 function internship(s,role=''){return /实习|intern(?:ship)?\b/i.test(s||role)}
 function matchKind(s,role,key){
 if(!key)return true
