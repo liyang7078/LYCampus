@@ -29,7 +29,9 @@ partial class LY {
  static readonly AgentDef[] AgentDefs=new[]{
  new AgentDef{id="codebuddy",name="CodeBuddy",cmd="codebuddy",install="npm install -g @tencent-ai/codebuddy-code",login="codebuddy",pkg="@tencent-ai/codebuddy-code"},
  new AgentDef{id="codex",name="Codex",cmd="codex",install="npm install -g @openai/codex",login="codex login",pkg="@openai/codex"},
- new AgentDef{id="claude",name="Claude Code",cmd="claude",install="npm install -g @anthropic-ai/claude-code",login="claude auth login",pkg="@anthropic-ai/claude-code"}
+ new AgentDef{id="claude",name="Claude Code",cmd="claude",install="npm install -g @anthropic-ai/claude-code",login="claude auth login",pkg="@anthropic-ai/claude-code"},
+ new AgentDef{id="gemini",name="Gemini",cmd="gemini",install="npm install -g @google/gemini-cli",login="gemini",pkg="@google/gemini-cli"},
+ new AgentDef{id="dsh",name="DeepSeek Harness",cmd="dsh",install="npm install -g @deepseek-ai/dsh",login="dsh web",pkg="@deepseek-ai/dsh"}
  };
  static int NetRelease(){try{using(var k=Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full"))return k==null?0:Convert.ToInt32(k.GetValue("Release",0));}catch{return 0;}}
  static object EnvInfo(){
@@ -88,11 +90,23 @@ partial class LY {
  static string LoginState(string id,string path){
  if(id=="claude"){int c;string t=RunCapture(path,"auth status",15000,out c);if(t.Contains("\"loggedIn\":true")||t.Contains("\"loggedIn\": true"))return "ok";if(t.Contains("\"loggedIn\":false")||t.Contains("\"loggedIn\": false"))return "noauth";}
  else if(id=="codex"){int c;string t=RunCapture(path,"login status",15000,out c).ToLowerInvariant();if(c==0&&t.Contains("logged in")&&!t.Contains("not logged in"))return "ok";if(t.Contains("not logged in")||t.Contains("not logged"))return "noauth";}
+ else if(id=="gemini"){
+  foreach(string ev in new[]{"GEMINI_API_KEY","GOOGLE_API_KEY","GOOGLE_GENAI_USE_VERTEXAI","GOOGLE_GENAI_USE_GCA"})if(!String.IsNullOrEmpty(Environment.GetEnvironmentVariable(ev)))return "ok";
+  string gdir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".gemini");
+  try{string cf=Path.Combine(gdir,"oauth_creds.json");if(File.Exists(cf)&&new FileInfo(cf).Length>0)return "ok";}catch{}
+  try{string envf=Path.Combine(gdir,".env");if(File.Exists(envf)&&System.Text.RegularExpressions.Regex.IsMatch(Read(envf),@"(?m)^\s*(export\s+)?GEMINI_API_KEY\s*=\s*\S+"))return "ok";}catch{}
+  return "noauth";
+ }
+ else if(id=="dsh"){
+  if(!String.IsNullOrEmpty(Environment.GetEnvironmentVariable("DEEPSEEK_API_KEY")))return "ok";
+  try{string cf=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".dsh",".credentials.yaml");if(File.Exists(cf)&&new FileInfo(cf).Length>0)return "ok";}catch{}
+  return "noauth";
+ }
  return "unknown";
  }
  static bool LaunchLogin(string id){
  string path;if(!Detect().TryGetValue(id,out path)||String.IsNullOrEmpty(path))throw new Exception("还没有检测到该智能体，请先安装。");
- string extra=id=="codex"?"login":id=="claude"?"auth login":"";
+ string extra=id=="codex"?"login":id=="claude"?"auth login":id=="dsh"?"web":"";
  var psi=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"cmd.exe"),"/k \"\""+path+"\" "+extra+"\""){UseShellExecute=true,WorkingDirectory=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)};
  Process.Start(psi);return true;
  }
@@ -101,8 +115,20 @@ partial class LY {
  foreach(var a in AgentDefs){
  string p=Find(a.cmd),ver="",auth="unknown",state=p==""?"missing":"ready";
  if(p!=""&&full){ver=VersionOf(p);if(ver=="")state="broken";else auth=LoginState(a.id,p);}
- d[a.id]=new Dictionary<string,object>{{"name",a.name},{"path",p},{"state",state},{"version",ver},{"auth",auth},{"install",a.install},{"login",a.login}};}
+ var dd=new Dictionary<string,object>{{"name",a.name},{"path",p},{"state",state},{"version",ver},{"auth",auth},{"install",a.install},{"login",a.login}};
+ if(full&&a.id=="gemini")dd["models"]=GeminiModels();
+ d[a.id]=dd;}
  return d;}
+ static string[] GeminiModels(){
+ try{
+  string p;if(!Detect().TryGetValue("gemini",out p)||String.IsNullOrEmpty(p))return new string[0];
+  int c;string t=RunCapture(p,"--list-models",30000,out c);if(c!=0||t=="")return new string[0];
+  var ids=new List<string>();
+  foreach(string ln in t.Replace("\r","").Split('\n')){
+   var m=System.Text.RegularExpressions.Regex.Match(ln.Trim(),@"^([A-Za-z0-9][A-Za-z0-9_.-]{0,70}) \([^)]+\)$");
+   if(m.Success&&!ids.Contains(m.Groups[1].Value))ids.Add(m.Groups[1].Value);}
+  return ids.ToArray();
+ }catch{return new string[0];}}
  static Dictionary<string,object> ReadPack(string file){
  if(!File.Exists(file)||new FileInfo(file).Length>60000)throw new Exception("请重新连接本机适配包。");
  var m=json.Deserialize<Dictionary<string,object>>(Read(file));
@@ -154,12 +180,15 @@ partial class LY {
  string qreply="\""+reply+"\"";
  string args;
  if(name=="codex")args=resume?"exec resume "+sess+" --json --skip-git-repo-check --ignore-user-config --ignore-rules -c sandbox_mode="+sandbox+" -o "+qreply+" -":"exec --json --skip-git-repo-check --ignore-user-config --ignore-rules --sandbox "+sandbox+addDir+" -o "+qreply+" -";
+ else if(name=="gemini")args="-p \"请严格按标准输入中的任务、资料与输出格式要求作答。\" --output-format json --skip-trust"+(hasSkill?" --approval-mode yolo --include-directories \""+SkillRoot()+","+workDir+"\"":" --approval-mode plan");
+ else if(name=="dsh")args="--profile headless --json --permission-mode "+sandbox+" --approval-policy never"+(hasSkill?" --add-dir \""+SkillRoot()+"\"":"")+(resume?" --session-id "+sess:"")+" -";
  else args="-p --verbose --output-format stream-json --include-partial-messages"+toolArgs+" --strict-mcp-config --setting-sources \"\""+addDir+(resume?" --resume "+sess:"");
  string model;
  if(q.TryGetValue("model",out model)&&!String.IsNullOrEmpty(model)){
  if(!System.Text.RegularExpressions.Regex.IsMatch(model,@"\A[A-Za-z0-9][A-Za-z0-9_.-]{0,70}\z"))throw new Exception("模型 ID 格式有误。");
  if(name=="codex")args=resume?args.Replace("exec resume ","exec resume --model "+model+" "):args.Replace("exec ","exec --model "+model+" ");
- else args+=" --model "+model;}
+ else if(name=="gemini")args+=" --model "+model;
+ else if(name!="dsh")args+=" --model "+model;}
  var info=new ProcessStartInfo(path,args){WorkingDirectory=hasSkill?workDir:baseDir,UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=utf,StandardErrorEncoding=utf};
  if(path.EndsWith(".cmd")){info.FileName=Path.Combine(Environment.SystemDirectory,"cmd.exe");info.Arguments="/d /s /c \"\""+path+"\" "+args+"\"";}
  foreach(var k in new[]{"CODEBUDDY_API_KEY","OPENAI_API_KEY","CODEX_API_KEY","ANTHROPIC_API_KEY"})info.EnvironmentVariables.Remove(k);
@@ -171,15 +200,18 @@ partial class LY {
  using(var proc=Process.Start(info)){
  workJob=CreateJobObject(IntPtr.Zero,null);
  if(workJob==IntPtr.Zero||!AssignProcessToJobObject(workJob,proc.Handle)){if(!proc.HasExited)proc.Kill();throw new Exception("无法隔离任务进程，未发送材料。");}
- PushAgent("started");var output=StreamReply(proc.StandardOutput,name=="codebuddy"||name=="claude");var err=proc.StandardError.ReadToEndAsync();
+ PushAgent("started");var output=name=="gemini"?GeminiReply(proc.StandardOutput):(name=="dsh"?DshReply(proc.StandardOutput):StreamReply(proc.StandardOutput,name=="codebuddy"||name=="claude"));var err=proc.StandardError.ReadToEndAsync();
  byte[] b=utf.GetBytes(prompt+"\n");await proc.StandardInput.BaseStream.WriteAsync(b,0,b.Length);proc.StandardInput.Close();
  if(!await Task.Run(()=>proc.WaitForExit(240000)))throw new Exception("任务超时，已停止本次进程。");
  TerminateJobObject(workJob,1);
  var ar=await output;await err;
  string result=ar.Text,nextSession=ar.Session;
  if(stopped)throw new Exception("已停止。");if(name=="codex")result=Read(Path.Combine(dir,"reply.txt"));
- if(proc.ExitCode!=0||String.IsNullOrWhiteSpace(result)||result.Length>42000)throw new Exception(LoginState(name,path)=="noauth"?"该智能体还没有登录。请打开「选择智能体与模型」点「打开登录窗口」完成官方登录，再点「重新检测」后重试。已保留原文。":"没有收到有效结果。请检查官方登录、用量、网络与命令行版本。已保留原文。");
- return new{text=result.Trim(),session=String.IsNullOrEmpty(nextSession)?sess:nextSession};}
+ if(name=="gemini"||name=="dsh"){
+ if(!String.IsNullOrWhiteSpace(ar.Error))throw new Exception(LoginState(name,path)=="noauth"?"该智能体还没有完成登录或密钥配置。请打开「选择智能体与模型」点「打开登录窗口」按提示完成（Gemini 用 GEMINI_API_KEY 或 Google 账号；DeepSeek Harness 用 DEEPSEEK_API_KEY），再点「重新检测」后重试。已保留原文。":"智能体返回错误："+ar.Error+" 已保留原文。");
+ if(proc.ExitCode!=0||String.IsNullOrWhiteSpace(result)||result.Length>42000)throw new Exception(LoginState(name,path)=="noauth"?"该智能体还没有完成登录或密钥配置。请打开「选择智能体与模型」点「打开登录窗口」按提示完成（Gemini 用 GEMINI_API_KEY 或 Google 账号；DeepSeek Harness 用 DEEPSEEK_API_KEY），再点「重新检测」后重试。已保留原文。":"没有收到有效结果。请检查登录/密钥、用量、网络与命令行版本。已保留原文。");
+ }else if(proc.ExitCode!=0||String.IsNullOrWhiteSpace(result)||result.Length>42000)throw new Exception(LoginState(name,path)=="noauth"?"该智能体还没有登录。请打开「选择智能体与模型」点「打开登录窗口」完成官方登录，再点「重新检测」后重试。已保留原文。":"没有收到有效结果。请检查官方登录、用量、网络与命令行版本。已保留原文。");
+ return new{text=result.Trim(),session=name=="gemini"?sess:(String.IsNullOrEmpty(nextSession)?sess:nextSession)};}
  }finally{if(workJob!=IntPtr.Zero){TerminateJobObject(workJob,1);CloseHandle(workJob);workJob=IntPtr.Zero;}running=false;agentToken="";
  try{File.Delete(Path.Combine(dir,"reply.txt"));Directory.Delete(dir,false);}catch{}}
  }

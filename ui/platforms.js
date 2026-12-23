@@ -255,7 +255,7 @@ function greetBad(t){
 }
 async function aiGreetings(){
  if(!reviewedBatch)return
- if(!agentReady())return toast('先在「连接与设置」接入一个智能体（CodeBuddy / Codex / Claude Code），再让它按岗位写招呼语。')
+ if(!agentReady())return toast('先在「连接与设置」接入一个智能体（CodeBuddy / Codex / Claude Code / Gemini / DeepSeek Harness），再让它按岗位写招呼语。')
  let rows=all('.batchPick:checked').map(e=>reviewedBatch.rows[+e.value]).filter(Boolean)
  if(!rows.length)return toast('请先勾选要生成招呼语的岗位。')
  let btn=$('#aiGreetBtn');if(btn){btn.disabled=true;btn.textContent='智能体正在按岗位写招呼语…'}

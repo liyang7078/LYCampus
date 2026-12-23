@@ -31,3 +31,9 @@
 - BOSS 直聘：投递确认弹窗与招呼语设置新增提示——点击「立即沟通」会先自动发送平台默认招呼语，再补发自定义招呼语（对方看到两条）；发送流程不变。
 - 应届生：兼容列表链接与详情页 URL 百分号编码差异（修复始终误判「页面发生跳转」的问题）。
 - 应届生：遇到「完善教育经历」或「立即投递/继续完善简历」弹窗时明确停下并提示本人处理，不再落入无意义重试。
+
+## 0.4.19
+- 支持命令行智能体：在原有 CodeBuddy / Codex / Claude Code 基础上新增 Gemini（`@google/gemini-cli`）与 DeepSeek Harness（`@deepseek-ai/dsh`），可在「连接与设置 → 智能体」里检测、打开登录/配置命令并选择模型；Gemini 模型列表读取自 `gemini --list-models`。
+- Gemini 调用：无技能时 `--approval-mode plan`（只读），带技能时 `--approval-mode yolo` 并加入技能与工作区目录；从 `--output-format json` 取 `response`；凭据为 `GEMINI_API_KEY` 或 Google 账号登录。
+- DeepSeek Harness 调用：`dsh --profile headless --json`（`read-only` / `workspace-write`，`--approval-policy never`），解析 `final` 事件并支持 `--session-id` 续聊；凭据为 `DEEPSEEK_API_KEY` 或 `dsh web` 的 Models 页。
+- 会话续聊：DeepSeek Harness 使用会话 ID 续聊；Gemini 暂不带会话恢复（每次重新带入资料）。

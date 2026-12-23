@@ -24,7 +24,7 @@ partial class LY {
  return d!=null&&d.TryGetValue(name,out o)?o:null;
  }
  static string Field(object root,string name){return Entry(root,name) as string??"";}
- class AgentResult{public string Text="",Session="";}
+ class AgentResult{public string Text="",Session="",Error="";}
  async Task<AgentResult> StreamReply(StreamReader reader,bool buddy){
  var parts=new StringBuilder();string full="",final="",line;var res=new AgentResult();
  bool first=true,bad=false,done=false;
@@ -58,6 +58,41 @@ partial class LY {
  }
  if(bad||!done)return res;
  res.Text=!String.IsNullOrWhiteSpace(final)?final:full;
+ return res;
+ }
+ async Task<AgentResult> GeminiReply(StreamReader reader){
+ var res=new AgentResult();
+ string line;var sb=new StringBuilder();
+ while((line=await reader.ReadLineAsync())!=null){if(sb.Length<4000000)sb.AppendLine(line);}
+ string raw=sb.ToString().Trim();
+ if(raw=="")return res;
+ int a=raw.IndexOf('{'),b=raw.LastIndexOf('}');
+ if(a>=0&&b>a){try{
+ object x=json.DeserializeObject(raw.Substring(a,b-a+1));
+ var err=Entry(x,"error");
+ if(err!=null){res.Error=Field(err,"message");if(res.Error=="")res.Error="返回错误";return res;}
+ res.Session=Field(x,"session_id");
+ res.Text=Field(x,"response");
+ if(res.Text!="")PushAgent("text",res.Text);
+ }catch{}}
+ return res;
+ }
+ async Task<AgentResult> DshReply(StreamReader reader){
+ var res=new AgentResult();
+ string line;
+ while((line=await reader.ReadLineAsync())!=null){
+ if(line.Length>2000000||!line.TrimStart().StartsWith("{"))continue;
+ object x;try{x=json.DeserializeObject(line);}catch{continue;}
+ string kind=Field(x,"type");
+ if(kind=="session"){string sid=Field(x,"sessionId");if(sid!="")res.Session=sid;}
+ else if(kind=="final"){
+ string sid=Field(x,"sessionId");if(sid!="")res.Session=sid;
+ var reason=Entry(x,"reason");
+ if(Field(reason,"kind")=="error"){var e2=Entry(reason,"error");res.Error=Field(e2,"message");if(res.Error=="")res.Error="运行失败";}
+ res.Text=Field(x,"text");
+ if(res.Text!="")PushAgent("text",res.Text);
+ }
+ }
  return res;
  }
 }
