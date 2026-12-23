@@ -353,3 +353,14 @@ main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 auto
 .portalIdle p{margin:0;max-width:430px;color:var(--m);font-size:var(--small);line-height:1.7}
 .portalIdle button{width:auto;min-width:132px}
 .skillNow{font-size:12px;font-weight:600;color:var(--m);white-space:nowrap}
+
+/* 0.4.17 看板：占满剩余视口高度，表头与横向滚动条常驻；单位列左侧冻结 */
+main.boardPage{display:flex;flex-direction:column;overflow:hidden;padding-bottom:12px}
+main.boardPage>.title,main.boardPage>.trackTop,main.boardPage>.staleBar{flex:none}
+main.boardPage>.trackWrap{flex:1 1 auto;min-height:160px;max-height:none}
+.trackTable .colCo{position:sticky;left:34px;z-index:4}
+.trackTable th.colCo{left:34px;z-index:6;background:#eef1f6}
+@media(max-width:920px){main.boardPage{display:block;overflow:auto}main.boardPage>.trackWrap{max-height:65vh}}
+.staleBar{background:#fff7e8;border:1px solid #f0d7a8;border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;flex-direction:column;gap:6px}
+.staleBar .staleRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.staleBar b{color:#8a5a10}

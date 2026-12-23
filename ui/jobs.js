@@ -89,7 +89,7 @@ function kindSelect(active,action){
 return `<select aria-label="招聘类型" onchange="${E(action)}">${[['','全部招聘类型'],['intern','实习'],['campus','校招（含春秋招）'],['other','其他类型'],['unknown','类型待核']].map(([k,t])=>opt(k,t,active)).join('')}</select>`}
 function sourceBody(){
 let m=saved.mine
-return `<div class="well"><b>下载后自动导入</b>　${T(m.watch===false?'已暂停':'已开启','green')}<p>把下载的校招岗位表（.xlsx / .csv）放进下面的「岗位下载」文件夹。工作台启动后自动检查一次，此后每 1 小时检查一次，也可点「刷新岗位表」立即检查。</p><p>${E(host.incoming)}</p><div class="line mini">${B('打开下载目录',`call('dir','download')`)}${L(m.watch===false?'重新开启':'暂停识别','toggleWatch()')}</div></div>
+return `<div class="well"><b>下载后自动导入</b>　${T(m.watch===false?'已暂停':'已开启','green')}<p>把下载的校招岗位表（.xlsx / .csv）放进下面的「岗位下载」文件夹。工作台启动后自动检查一次，此后每 1 小时检查一次，也可点「更新岗位表」→「立即检查下载目录」。</p><p>${E(host.incoming)}</p><div class="line mini">${B('打开下载目录',`call('dir','download')`)}${L(m.watch===false?'重新开启':'暂停识别','toggleWatch()')}</div></div>
 <p class="mini">进入个人空间后，启动检查一次、此后每 1 小时检查一次最新文件。首张表需有单位和岗位表头。保留看板和原表副本。选岗中、编辑中或有多张数据表时需本人核对。只将完整总表放到此目录。</p>
 ${m.syncNotice?`<p class="notice mini">${E(m.syncNotice)}</p>`:''}`}
 function sourceDialog(){if(demo())return modal('岗位表更新','在个人空间设置下载文件夹。示例不读取你的下载文件。',P('进入个人空间','changeMode()'));modal('岗位表更新',sourceBody(),B('手动选择表格','closeD();loadSheet()')+P('立即检查下载目录','closeD();checkDownload(true)'))}

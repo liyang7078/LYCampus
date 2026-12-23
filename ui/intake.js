@@ -39,7 +39,7 @@ function manualMaterial(){modal('添加一段真实经历',area('当时负责什
 async function storeMaterial(){
 if(!v('manualStory'))return toast('请先写下经历。')
 addMaterial(v('manualStory'));delete db.position;go();await writeDirection()}
-function addMaterial(t){db.materials??=[];if(!db.materials.some(x=>x.text===t))db.materials.push({id:id(),text:t})}
+function addMaterial(t){db.materials??=[];if(!db.materials.some(x=>x.text===t)){db.materials.push({id:id(),text:t});if(typeof markStale==='function')markStale('materials')}}
 function draftFromMaterial(){
 let g=profileGoal()
 newCV('经历初稿 '+(db.cvs.length+1),['教育背景',[g.school,g.edu,g.major,g.grad?g.grad+'届':''].filter(Boolean).join('　'),'经历素材',materialText()].join('\n'))}

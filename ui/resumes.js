@@ -26,11 +26,23 @@ function cvIntentRefs(){
  for(let c of db.cvs||[]){let m=String(c.text||'').match(/^[ \t　]*求职意向[ \t　]*[:：][ \t　]*([^\n\r]*)/m);if(!m)continue;let old=m[1].trim();if(old&&cur&&old!==cur)out.push({name:c.name,old})}
  return out;
 }
+function markStale(k){db.stale??={};db.stale[k]=new Date().toISOString().slice(0,16)}
+function clearStale(k){if(db.stale)delete db.stale[k];save();if(page==='me')go();else toast('已标记为已处理。')}
+function staleBanner(pg){
+ if(demo()||host.lab)return ''
+ let st=db.stale||{},rows=[]
+ let can={intent:['me','jobs','position','edit','interview'].includes(pg),profile:['me','position','jobs','edit'].includes(pg),materials:['me','edit','interview'].includes(pg)}
+ if(st.intent&&can.intent)rows.push('<b>求职意向已修改</b>：岗位筛选结果与推荐仍按旧意向排序，建议重新筛选；简历正文里的旧求职意向可一键同步。'+B('去岗位筛选',"go('jobs')")+B('把简历意向改为当前',"syncIntentToCvs()")+B('我知道了',"clearStale('intent')"))
+ if(st.profile&&can.profile)rows.push('<b>我的画像已修改</b>：定位方向、筛岗排序与简历改稿会按新画像读取，但已有结果不会自动重算。'+B('重新定位',"go('position')")+B('去岗位筛选',"go('jobs')")+B('去简历制作',"go('edit')")+B('我知道了',"clearStale('profile')"))
+ if(st.materials&&can.materials)rows.push('<b>素材卡已修改</b>：已生成的简历版本不会自动改写；面试 STAR 故事取自素材池，建议核对。'+B('去简历制作',"go('edit')")+B('去面试教练',"go('interview')")+B('我知道了',"clearStale('materials')"))
+ if(!rows.length)return ''
+ return '<div class="staleBar" id="staleBar">'+rows.map(r=>'<div class="staleRow">'+r+'</div>').join('')+'</div>'
+}
 async function saveIntent(){
  if(typeof db!=='object'||!db)return;
  let g=db.goals||(db.goals={});
  let words=parseIntent(v('intentDir'));
- applyIntentDirs(words);
+ applyIntentDirs(words);markStale('intent');
  g.intent=words.join(' ');g.key=v('intentKey');g.industry=v('intentIndustry');g.city=v('intentCity');
  g.kind=v('intentKind');g.route=v('intentRoute');
  db.profile??={};if(g.city)db.profile.意向城市=g.city;
@@ -45,7 +57,7 @@ async function saveIntent(){
   try{await writeDirection()}catch(e){toast('已保存到本机，定位文件更新失败：'+e.message)}
  }
  if(page==='me')go();
- toast('求职意向已保存；之后的定位、筛岗与 AI 对话都会按新意向读取。');
+ toast('求职意向已保存并写入定位成果文件；下一步：到岗位筛选按新意向重筛，或同步简历里的旧意向。');
 }
 async function syncIntentToCvs(){
  let t=intentTitle();if(!t)return toast('请先填写并保存求职意向。');
@@ -69,13 +81,13 @@ function editMaterial(i){
 async function saveMaterial(i){
  let m=(db.materials||[])[i];if(!m)return closeD();
  let t=v('matText');if(!t)return toast('素材内容不能为空；要移除请用删除。');
- m.text=t;delete db.position;await save();try{await writeDirection()}catch(e){}
+ m.text=t;delete db.position;markStale('materials');await save();try{await writeDirection()}catch(e){}
  closeD();if(page==='me')go();toast('素材卡已保存。');
 }
 async function delMaterial(i){
  let m=(db.materials||[])[i];if(!m)return;
  if(!confirm('删除这条素材卡？删除后简历制作「插入素材」也不再出现它。'))return;
- db.materials.splice(i,1);delete db.position;await save();try{await writeDirection()}catch(e){}
+ db.materials.splice(i,1);delete db.position;markStale('materials');await save();try{await writeDirection()}catch(e){}
  if(page==='me')go();toast('已删除该素材卡。');
 }
 async function delCVVersion(k){
@@ -89,13 +101,34 @@ async function delCVVersion(k){
  for(let key of Object.keys(db.editBases||{}))if(db.editBases[key]===k)delete db.editBases[key];
  await save();if(page==='me')go();toast('已删除该简历版本。');
 }
+function portraitCard(){
+ let g=db.goals||{},y=new Date().getFullYear()
+ let grads=['','待定',...Array.from({length:7},(_,i)=>String(y-1+i))].map(x=>opt(x,x===y-1?y+'届（应届）':x?x+'届':'待定',String(g.grad||''))).join('')
+ let edus=['','专科','本科','硕士','博士'].map(x=>opt(x,x||'未填',g.edu||'')).join('')
+ return card('<h2>我的画像</h2><p class="mini">定位、筛岗排序与 AI 改稿读取的画像。保存后单独写回 <b>定位成果/我的画像.md</b>（同时更新方向卡与素材池），不覆盖简历与网申档案。</p>'+
+  '<div class="two">'+field('学校','pfSchool',g.school||db.profile?.毕业院校||'')+field('专业（最高学历）','pfMajor',g.major||db.profile?.专业||'')+'</div>'+
+  '<div class="two"><label>毕业届别<select id="pfGrad">'+grads+'</select></label><label>最高学历<select id="pfEdu">'+edus+'</select></label></div>'+
+  '<div class="two">'+field('本科专业','pfUnder',g.under||'','如有其他学历')+field('硕士专业','pfMaster',g.master||'','博士可补充')+'</div>'+
+  '<div class="two">'+field('能力画像','pfSkills',g.skills||'','如 财务分析 数据 表达')+field('可接受异地网申雇主','pfRemote',g.remote||'','可选')+'</div>'+
+  area('定位补充','pfPref',db.pref||'',2)+
+  '<div class="line gap">'+P('保存画像','savePortrait()')+B('查看定位成果文件','showGoalFiles()')+'</div>');
+}
+async function savePortrait(){
+ if(demo())return toast('示例空间不保存个人资料。');
+ let g=db.goals||(db.goals={});
+ g.school=v('pfSchool').trim();g.major=v('pfMajor').trim();g.grad=v('pfGrad');g.edu=v('pfEdu');
+ g.under=v('pfUnder').trim();g.master=v('pfMaster').trim();g.skills=v('pfSkills').trim();g.remote=v('pfRemote').trim();
+ db.pref=v('pfPref');markStale('profile');delete db.position;dropRank();await save();
+ if(!host.lab){try{await writeDirection();toast('我的画像已保存，并写入 定位成果/我的画像.md；下一步：可重新定位、重筛岗位或核对简历。')}catch(e){toast('画像已保存到本机，定位文件写入失败：'+e.message);go();return}}
+ go();
+}
 function profile(){
  let g=db.goals||{},ms=db.materials||[],cur=intentWords().join(' '),refs=cvIntentRefs();
  let base=(typeof baseCV==='function'?baseCV():null)||(db.cvs||[])[0];
  let kindHtml='<select id="intentKind">'+INTENT_KINDS.map(([k,t])=>opt(k,t,g.kind||'')).join('')+'</select>';
  let routeHtml='<select id="intentRoute">'+INTENT_ROUTES.map(t=>opt(t,t,g.route||'求职就业')).join('')+'</select>';
  let ovCard=card('<h2>资料总览</h2><div class="profileGrid">'+[
-  ['当前底稿',base?base.name:'未选择'],['简历版本',(db.cvs||[]).length+' 份'],['素材卡',ms.length+' 条'],['求职意向',intentWords().length?intentWords().join('、'):'未设置'],['定位成果','我的画像 · 方向卡 · 素材池']
+  ['当前底稿',base?base.name:'未选择'],['简历版本',(db.cvs||[]).length+' 份'],['素材卡',ms.length+' 条'],['求职意向',intentWords().length?intentWords().join('、'):'未设置'],['定位成果','我的画像（可编辑） · 方向卡 · 素材池']
  ].map(([k,x])=>'<div class="fact"><small>'+E(k)+'</small><span>'+E(x)+'</span></div>').join('')+'</div><p class="mini">这些资料都保存在本机：本页可改求职意向、素材卡与简历版本，网申档案在右侧与「网申档案」页编辑。保存后，AI 对话、定位、筛岗与改稿都读取最新内容。</p>');
  let intentCard=card(
   '<h2>求职意向</h2><p class="mini">这是 AI 对话、定位与筛岗使用的当前意向。保存后会写回「我的画像.md / 岗位方向卡.json」，之后的定位、筛岗与改稿都按这里读取。</p>'+
@@ -109,7 +142,7 @@ function profile(){
   '<div class="line gap">'+B('添加一段经历','manualMaterial()','tiny','plus')+'</div>');
  let cvCard=card('<h2>简历与版本　'+T((db.cvs||[]).length+' 份')+'</h2><div class="versions gap">'+((db.cvs||[]).map(x=>row('<b>'+E(x.name)+'</b>　'+T(x.job?'岗位专版':x.dir?'方向版':'通用版')+'<p>'+E(x.file?x.file.name:'本机文字稿')+' · '+x.text.length+' 字</p>',L('查看与导出',"seeCV('"+x.id+"')")+B('修改',"startEdit('','"+x.id+"')")+B('删除',"delCVVersion('"+x.id+"')"))).join('')||'<p>支持 PDF、DOCX、TXT、Markdown，也可以直接粘贴正文。</p>')+'</div>');
  let afCard=card('<h2>网申档案</h2><p>自动网申填表读取本机完整档案（求职材料/本机档案.json）；这里只列 8 个常用项，其余 167 个字段（必填 / 常用 / 选填）到「网申档案」页编辑。</p><div class="two">'+profileKeys.map((k,i)=>field(k,'i'+i,(db.profile||{})[k])).join('')+'</div><div class="line gap">'+P('保存资料','saveProfile()')+B('打开完整网申档案',"go('afprofile')")+(!demo()?L('从本机档案重读','syncMeArchive(true)'):'')+'</div><p class="mini">打开本页会自动读取本机档案并补入空栏；档案文件按默认位置与本机文件夹自动查找，不需要手动选择。</p>');
- return title('我的资料','资料卡：求职意向、素材卡、简历版本和网申档案都在这里查看、修改并保存；改完 AI 读取最新内容。',(demo()?'':L('定位成果',`call('dir','directions')`))+L('打开简历文件夹',`call('dir','cv')`)+B('粘贴或手写','newCV()')+P('导入简历','importDoc()','plus'))+'<div class="split"><div>'+ovCard+intentCard+matCard+cvCard+'</div><div>'+afCard+'</div></div>';
+ return title('我的资料','资料卡：求职意向、素材卡、简历版本和网申档案都在这里查看、修改并保存；改完 AI 读取最新内容。',(demo()?'':L('定位成果',`call('dir','directions')`))+L('打开简历文件夹',`call('dir','cv')`)+B('粘贴或手写','newCV()')+P('导入简历','importDoc()','plus'))+'<div class="split"><div>'+ovCard+portraitCard()+intentCard+matCard+cvCard+'</div><div>'+afCard+'</div></div>';
 }
 async function saveProfile(){profileKeys.forEach((k,i)=>db.profile[k]=v('i'+i));dropRank();await save();
  if(!demo()){try{let prof=JSON.parse(await call('profileGet')||'{}'),m={姓名:'姓名',手机号:'手机号',邮箱:'电子邮箱',毕业院校:'毕业院校',专业:'专业',学历:'最高学历',毕业时间:'毕业时间',意向城市:'意向城市'},ch=0;

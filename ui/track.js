@@ -15,7 +15,7 @@ function tChannelOf(j){
  let site=String(j.site||'')
  if(/官网|企业自建|官网直搜/.test(site)||/官网/.test(String(j.source||'')))return '企业官网'
  if(['BOSS直聘','智联招聘','前程无忧','猎聘','应届生'].includes(site)||['BOSS直聘','智联招聘','前程无忧','猎聘','应届生'].includes(platformOf(j)))return '招聘平台'
- return site?'校招平台':'待确认'
+ return site?'校招平台':''
 }
 function tProgressOf(j){
  let t=j.track||{}
@@ -40,6 +40,7 @@ function tStateOf(j,t){
 function trackView(j){
  let t=j.track||{},raw=x=>String(j.raw?.find(r=>r[0]===x)?.[1]||'')
  let o={
+  company:j.company||'',role:j.role||'',city:j.city||'',
   industry:t.industry||raw('行业')||raw('所属行业')||raw('单位行业')||'',
   employer:t.employer||raw('雇主类型')||raw('单位性质')||raw('企业性质')||'',
   appliedAt:t.appliedAt||(j.submittedAt?String(j.submittedAt).slice(0,10):''),
@@ -106,7 +107,7 @@ function tSortVal(v,key){
 }
 function tOpts(list,cur,blank){
  let a=blank!=null?[opt('',blank,'')]:[]
- if(cur&&!list.includes(cur))a.push(opt(cur,cur+'（历史值）',cur))
+ if(cur&&!list.includes(cur))a.push(opt(cur,cur,cur))
  return a.concat(list.map(x=>opt(x,x,cur))).join('')
 }
 function trackTableRow(v){
@@ -150,7 +151,7 @@ function board(){
  let count={};for(let v of shown)count[v.t.progress]=(count[v.t.progress]||0)+1
  let total=shown.length,term=shown.filter(v=>T_TERM.includes(v.t.progress)).length,act=shown.filter(v=>T_ACTION.includes(v.state)).length
  let chips='<button type="button" class="chip'+(boardProg?'':' on')+'" onclick="boardProg=\'\';refreshBoard()">全部 '+total+'</button>'+T_PROGRESS.filter(p=>count[p]).map(p=>'<button type="button" class="chip'+(boardProg===p?' on':'')+'" onclick="trackProg(\''+E(p)+'\')">'+E(p)+' '+count[p]+'</button>').join('')
- let thead='<tr><th class="selCell"><input type="checkbox" aria-label="全选本页" '+(filtered.length>0&&filtered.every(v=>marked.has(v.j.id)||v.j.status>=3)?'checked':'')+' onchange="boardMarkAll(this.checked)"></th>'+T_COLS.map(([k,label])=>'<th><button type="button" class="thSort" onclick="trackSort(\''+k+'\')">'+E(label)+(boardSort.k===k?(boardSort.asc?' ↑':' ↓'):'')+'</button></th>').join('')+'<th>操作</th></tr>'
+ let thead='<tr><th class="selCell"><input type="checkbox" aria-label="全选本页" '+(filtered.length>0&&filtered.every(v=>marked.has(v.j.id)||v.j.status>=3)?'checked':'')+' onchange="boardMarkAll(this.checked)"></th>'+T_COLS.map(([k,label])=>'<th'+(k==='company'?' class="colCo"':'')+'><button type="button" class="thSort" onclick="trackSort(\''+k+'\')">'+E(label)+(boardSort.k===k?(boardSort.asc?' ↑':' ↓'):'')+'</button></th>').join('')+'<th>操作</th></tr>'
  let body=filtered.map(trackTableRow).join('')||'<tr><td colspan="19" class="mini">当前筛选没有记录。点「手动加岗」录入，或到「岗位筛选」勾选岗位加入看板。</td></tr>'
  return title('投递看板','与 LYSKILL-apply-track 台账 17 列同构：单元格可直接改，保存即写入看板；进展状态留空时按「进展＋下一节点」自动派生。',B('手动加岗','detail()','','plus')+P('加入网申队列 ('+marked.size+')','enqueue([...marked])','queue')+
   '<label class="upload">导入台账 CSV<input type="file" accept=".csv" hidden onchange="importTrack(this.files[0]);this.value=null"></label>')+
