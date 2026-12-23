@@ -30,7 +30,7 @@ partial class LY{
    else{box=ResolveBox();try{File.WriteAllText(f,box,utf);}catch{}}
   }
 #endif
- if(lab)box=Path.Combine(box,"测试区","0.4.15");
+ if(lab)box=Path.Combine(box,"测试区","0.4.16");
  home=Path.Combine(box,"本机数据");
  incoming=Path.Combine(box,"岗位下载");cvDir=Path.Combine(box,"我的简历");backups=Path.Combine(box,"备份");
  foreach(string p in new[]{home,incoming,cvDir,backups})Directory.CreateDirectory(p);

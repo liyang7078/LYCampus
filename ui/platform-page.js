@@ -482,7 +482,7 @@ function platformTask(a){
  if(plat==='51job'&&greet)return {stop:'前程无忧网页端没有在线沟通入口（「去聊聊」只在 App/微信），请把动作改为「投递在线简历」',hard:true}
  let already=ADAPTER&&ADAPTER.already?ADAPTER.already():''
  // 猎聘：点「聊一聊」平台会自动发默认招呼语并把按钮变成「继续沟通」，中段阶段不能被判为重复
- if(already&&(a.op==='inspect'||a.op==='act')&&!(plat==='liepin'&&(a.phase==='write'||a.phase==='sendResume')))return {stop:already,hard:true}
+ if(already&&(a.op==='inspect'||a.op==='act')&&!(plat==='liepin'&&(a.phase==='write'||a.phase==='sendResume')))return {stop:already,hard:true,skip:true}
  // ───────────── 猎聘：投递 = 开沟通窗 → 发简历 ─────────────
  if(plat==='liepin'&&!greet&&a.action==='apply'){
   const stage2=a.phase==='write'||a.phase==='sendResume'

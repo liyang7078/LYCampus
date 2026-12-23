@@ -103,12 +103,18 @@ previewChat(mode,q,ctx,prev)}
 
 function skillBadge(){
  if(demo()||host.lab)return ''
- let cur=typeof activeSkill==='function'?activeSkill():'',list=typeof pageSkills==='function'?pageSkills():[]
- if(!list.length)return '<button class="link" onclick="packTip()" title="本功能需要导入 lySkill 或校招日更表">未安装 LYSKILL · 点此查看</button>'
+ let cur=typeof activeSkill==='function'?activeSkill():''
  let nameOf=k=>{let m=typeof skillInfoMap!=='undefined'&&skillInfoMap[k.toLowerCase()];return m?m[0]+' · '+k:k}
- return '<select id="skillSel" aria-label="当前板块技能" title="当前板块使用的技能" onchange="pickSkillPage(this.value)">'+opt('@none','内置提示',cur||'@none')+list.map(k=>opt(k,nameOf(k),cur)).join('')+'</select>'
+ if(page==='skills'){
+  let list=typeof pageSkills==='function'?pageSkills():[]
+  if(!list.length)return '<button class="link" onclick="packTip()" title="本功能需要导入 lySkill 或校招日更表">未安装 LYSKILL · 点此查看</button>'
+  return '<select id="skillSel" aria-label="技能库对话技能" title="技能库本次对话使用的技能" onchange="pickSkillPage(this.value)">'+opt('@none','内置提示',cur||'@none')+list.map(k=>opt(k,nameOf(k),cur)).join('')+'</select>'
+ }
+ let prim=typeof primarySkill!=='undefined'?primarySkill[page]:''
+ if(!prim||!hasSkill(prim))return '<button class="link" onclick="packTip()" title="本功能需要导入 lySkill 或校招日更表">未安装 LYSKILL · 点此查看</button>'
+ return '<span class="skillNow" title="本板块固定使用该技能">本板块技能：'+E(nameOf(canonSkill(prim)))+'</span>'
 }
-function pickSkillPage(k){saved.skillPick??={};saved.skillPick[page]=k;save();toast(k==='@none'?'本页改用内置提示':'本页技能：'+k)}
+function pickSkillPage(k){saved.skillPick??={};saved.skillPick.skills=k;save();toast(k==='@none'?'技能库改用内置提示':'技能库技能：'+k)}
 function optionButtons(s){
  let ms=[...String(s||'').matchAll(/^\s*(?:([1-9])[.、)）]|[（(]([1-9])[)）])\s*(.{1,60})$/gm)].map(m=>[+(m[1]||m[2]),m[3].trim()])
  if(ms.length<2||ms.length>9)return ''

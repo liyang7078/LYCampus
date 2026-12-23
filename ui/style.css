@@ -352,3 +352,4 @@ main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 auto
 .portalIdle h1{font-size:1.05rem;margin:0;padding:0;border:0}
 .portalIdle p{margin:0;max-width:430px;color:var(--m);font-size:var(--small);line-height:1.7}
 .portalIdle button{width:auto;min-width:132px}
+.skillNow{font-size:12px;font-weight:600;color:var(--m);white-space:nowrap}

@@ -293,6 +293,7 @@ function recordResult(j,status,info,action,site,runId){
  db.platformLog??=[];db.platformLog.unshift(e)
  if(db.platformLog.length>1500)db.platformLog.length=1500
  if(demo()||status==='已停止')return
+ if(status==='已跳过'){if(j.outreach?.status==='待核对')delete j.outreach;return}
  j.outreach={at:e.at,status,action}
  if(status==='已打招呼')j.greetedAt=e.at
  if(status==='已投递'&&j.status<3){
@@ -503,8 +504,12 @@ async function agentDrive(r,b,locked){
  }
  return {stop:'智能体连续 8 步仍未完成'+(last?'（最后：'+last+'）':'')}
 }
+const SKIP_RE=/不重复发送|不重复投递|不重复申请|此前已沟通过|此前已投递|此前已申请|不可重复发送/
+function skipStop(x){return !!(x&&x.stop&&(x.skip||SKIP_RE.test(x.stop)))}
 async function runOne(r,b){
  let j=job(r.id)
+ let prevOut=JSON.stringify(j&&j.outreach?j.outreach:null)
+ let skipOut=d=>{b.detail=d||'已跳过';if(j){let p=prevOut?JSON.parse(prevOut):null;if(p)j.outreach=p;else delete j.outreach}return '已跳过'}
  let valid=()=>batch===b&&!b.stop&&page==='delivery'&&b.space===db&&j&&j.status<3&&j.rev===r.rev&&r.url===j.url&&hostnameKey(j.url)===b.k
  if(demo()){await delayPortal(550);await unpause(b);return b.stop?'已停止':'演练完成'}
  await unpause(b);if(!valid())return '已停止'
@@ -519,9 +524,11 @@ async function runOne(r,b){
  if(x.retry){readyKey='';continue}
  if(x.ready){if(readyKey!==x.ready){readyKey=x.ready;await delayPortal(650);continue}}else readyKey=''
  if(x.stop||!x.ready){
+  if(skipStop(x))return skipOut(x.stop)
   if((x.stop&&x.hard)||!agentReady()){b.detail=x.stop||'页面不匹配';return '待核对'}
   let ad=await agentDrive(r,b,false)
   if(ad&&ad.ok){b.detail='智能体：'+(ad.reason||'已回验页面成功证据');return r.action==='hello'?'已打招呼':'已投递'}
+  if(skipStop({stop:ad&&ad.stop}))return skipOut(ad.stop)
   b.detail=(ad&&ad.stop)||x.stop||'页面不匹配';return '待核对'
  }
  await unpause(b);if(!valid())return clicked?'待核对':'已停止'
@@ -554,16 +561,18 @@ async function runOne(r,b){
  let state=await platformCall('result',r.url,{...r,rev:String(r.rev),phase})
  if(state?.ok)return r.action==='hello'?'已打招呼':'已投递'
  if(state?.stop){
+  if(skipStop(state))return skipOut(state.stop)
   if(state.hard||!agentReady()){b.detail=state.stop;return '待核对'}
   let ad=await agentDrive(r,b,true)
   if(ad&&ad.ok){b.detail='智能体：'+(ad.reason||'已回验页面成功证据');return r.action==='hello'?'已打招呼':'已投递'}
+  if(skipStop({stop:ad&&ad.stop}))return skipOut(ad.stop)
   b.detail=(ad&&ad.stop)||state.stop;return '待核对'
  }
  }
  if(agentReady()){
   let ad=await agentDrive(r,b,true)
   if(ad&&ad.ok){b.detail='智能体：'+(ad.reason||'已回验页面成功证据');return r.action==='hello'?'已打招呼':'已投递'}
-  if(ad&&ad.stop){b.detail=ad.stop;return '待核对'}
+  if(ad&&ad.stop){if(skipStop({stop:ad.stop}))return skipOut(ad.stop);b.detail=ad.stop;return '待核对'}
  }
  b.detail='没有收到明确的页面成功提示，请人工核对';return '待核对'
  }

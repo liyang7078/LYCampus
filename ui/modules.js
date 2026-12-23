@@ -21,10 +21,10 @@ const primarySkill={position:'lyskill-resume',edit:'lyskill-resume',me:'lyskill-
 const skillInfoMap={
  'lyskill-start':['总入口','不知道从哪开始、考公还是求职、先做哪一步时先问它。','全局 / 技能库'],
  'lyskill-resume':['简历优化','素材挖掘访谈、价值翻译、逐岗定制与收尾检查。','简历定位 / 简历制作 / 我的资料'],
- 'lyskill-positions':['岗位入口','各赛道权威官网与岗位表下载入口。','岗位筛选（备选，可手动切换）'],
+ 'lyskill-positions':['岗位入口','各赛道权威官网与岗位表下载入口。','技能库（单独对话）'],
  'lyskill-soe-daily':['校招日报','央国企与全类型校招每日汇总、定制日报。','岗位筛选'],
  'lyskill-apply':['网申执行','四关制网申：登录、定岗、填表、审核提交。','网申队列 / 投递首页'],
- 'resume-autofill-agent':['辅助填表','网申表单识别与辅助填写。','网申队列（备选）'],
+ 'resume-autofill-agent':['辅助填表','网申表单识别与辅助填写。','技能库（单独对话）'],
  'lyskill-apply-track':['投递跟踪','登记投递、更新进度、看下一步该做什么。','投递看板 / 日常跟进 / 投递分析'],
  'lyskill-interview':['面试教练','按轮次与岗位做面试练习、点评与复盘。','面试教练'],
  'lyskill-zc':['政策问答','国考 / 省考公告与报考政策原文问答。','技能库'],
@@ -47,7 +47,6 @@ function needPack(kind){
  else{
   let key=String(explicit||(typeof primarySkill!=='undefined'?primarySkill[page]:'')||'').toLowerCase()
   if(!key)return false
-  if(!explicit&&saved.skillPick?.[page]==='@none')return false
   miss=!hasSkill(key)
  }
  if(!miss)return false
@@ -68,12 +67,15 @@ let incomingModules=null
 function routes(){return JSON.parse(host.modules||'{}')}
 function activeSkill(){
  if(demo()||host.lab)return ''
- let pick=saved.skillPick?.[page]
- if(pick==='@none')return ''
- if(pick&&hasSkill(pick)&&(page==='skills'||bindings[pick.toLowerCase()]?.includes(page)))return canonSkill(pick)
- let l=pageSkills();if(!l.length)return ''
+ if(page==='skills'){
+  let pick=saved.skillPick?.skills
+  if(pick==='@none')return ''
+  if(pick&&hasSkill(pick))return canonSkill(pick)
+  if(hasSkill('lyskill-start'))return canonSkill('lyskill-start')
+  let l=skillList();return l.length?l[0]:''
+ }
  let prim=primarySkill[page]
- return l.find(x=>x.toLowerCase()===prim)||l[0]
+ return prim&&hasSkill(prim)?canonSkill(prim):''
 }
 function selectedModule(){
  if(demo())return
@@ -83,7 +85,7 @@ function selectedModule(){
 function moduleCard(){
  let m=Object.keys(routes()),inst=skillList(),info=host.skillInfo||{},first=Object.values(info)[0],miss=SKILL_ALL.filter(k=>!hasSkill(k))
  return card(row('<h2>LYSKILL 技能</h2>',T(inst.length?inst.length+' 个已安装':'未安装',inst.length?'green':'muted'))+
- (inst.length?'<p class="mini">已安装：'+E(inst.join('、'))+'。'+(first&&first.references===false?'<b> 缺少 references 共享目录，请重新导入考生版 ZIP。</b>':' 已含 references 共享目录。')+'</p><p class="mini">各板块默认使用对应主技能，可在输入框上方切换或选「内置提示」。技能在 本机数据\\技能工作区 内运行，可读取技能脚本，产物写在该目录。</p>':'<div class="warn">还没有安装 LYSKILL 技能，各板块目前使用内置提示词。请导入考生版 ZIP（或单技能 ZIP）。</div>')+
+ (inst.length?'<p class="mini">已安装：'+E(inst.join('、'))+'。'+(first&&first.references===false?'<b> 缺少 references 共享目录，请重新导入考生版 ZIP。</b>':' 已含 references 共享目录。')+'</p><p class="mini">各板块固定使用自己的专属技能（缺件会弹窗提示导入）。技能在 本机数据\\技能工作区 内运行，可读取技能脚本，产物写在该目录。</p>':'<div class="warn">还没有安装 LYSKILL 技能，各板块目前使用内置提示词。请导入考生版 ZIP（或单技能 ZIP）。</div>')+
  (inst.length&&miss.length?'<p class="mini">未安装：'+E(miss.join('、'))+'</p>':'')+
  (demo()?'<p>示例与测试区不使用个人技能。</p>':'<div class="line gap">'+P('导入考生版 ZIP','readModules()')+B('技能库','go(\'skills\')')+B('旧版章节说明','listModules()')+'</div>'))
 }
