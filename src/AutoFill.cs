@@ -473,7 +473,7 @@ partial class LY{
    lock(afSync){afCode=c2.ToString();}
    if(c2==0&&File.Exists(html)){
     try{Process.Start(new ProcessStartInfo(html){UseShellExecute=true});}catch{}
-    AfSet("《网申填写清单》已生成并打开：每项都能单独「复制」，自己贴到官网表单里；填完回这里点「本人已提交」。");
+    AfSet("《网申填写清单》已生成并打开：按分类折叠、可搜索，每项都能单独「复制」；填完回这里点「本人已提交」。");
    }else AfSet("清单已生成（"+Path.GetFileName(md)+"），交互页生成失败（退出码 "+c2+"）。");
    return;
   }

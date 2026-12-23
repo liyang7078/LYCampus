@@ -382,3 +382,40 @@ main.boardPage>.trackWrap{flex:1 1 auto;min-height:160px;max-height:none}
 .afSaveBar .afDirty:not(.ok){color:#b42318}
 .afSaveBar.dirty{background:#fff8ee;border-color:#e9c08c;border-top-color:#c2410c}
 .afSaveBar button{margin:0}
+
+/* 0.4.25 网申队列：顶部固定「打开网申填写清单」按钮条 */
+.sheetBar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 14px;padding:13px 16px;background:#fff7ef;border:1px solid #e8b593;border-left:6px solid var(--p);border-radius:12px;box-shadow:0 2px 8px #b4352214}
+.sheetBar .sheetBtn{flex:none;background:var(--p);color:#fff;border:1.5px solid var(--p);border-radius:9px;padding:10px 16px;font-weight:700;font-size:calc(var(--text) + 1px);cursor:pointer}
+.sheetBar .sheetBtn:hover{filter:brightness(1.05)}
+.sheetBar .sheetBtn[disabled]{opacity:.6;cursor:wait}
+.sheetBar .sheetTxt{flex:1;min-width:220px;font-size:var(--text);line-height:1.65;color:#5d2113}
+.sheetBar .sheetTxt b{color:#8f2413}
+.sheetBar .sheetSt{display:block;margin-top:2px;color:#8f2413;font-weight:600}
+/* 0.4.25 面试教练：4 项情况（含补充位）+ 岗位库搜索 + 摸底后的建议 */
+.coach .caseBox{display:grid;gap:10px;margin:12px 0 4px}
+.caseRow{display:grid;gap:6px;padding:10px 12px;border:1px solid var(--l);border-radius:10px;background:#fbfcfe}
+.caseQ{font-weight:700;font-size:var(--text)}
+.caseRow .chips{margin-top:0}
+.caseRow .chip{cursor:pointer}
+.caseNote{width:100%;margin-top:2px;padding:7px 10px;border:1px solid var(--l);border-radius:8px;font:inherit;font-size:var(--small);color:var(--ink);background:#fff}
+.caseNote:focus{outline:2px solid var(--v);border-color:#dd9e82}
+.pickBox{margin:0 0 12px}
+.pickNow{padding:10px 12px;border:1px solid #cfe6d6;background:#f3fbf6;border-radius:10px;margin:6px 0}
+.pickNow small{color:var(--m);font-weight:400}
+.pickSearch{position:relative;margin:6px 0}
+.pickSearch input{width:100%;padding:10px 12px;border:1.5px solid var(--l);border-radius:9px;font:inherit;background:#fff}
+.pickList{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;max-height:320px;overflow:auto;background:#fff;border:1px solid var(--l);border-radius:10px;box-shadow:0 8px 24px #1c253026;padding:4px}
+.pickList[hidden]{display:none}
+.pickItem{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;text-align:left;padding:8px 10px;border:0;border-radius:8px;background:#fff;cursor:pointer;font:inherit}
+.pickItem:hover,.pickItem:focus{background:var(--v)}
+.pickItem b{font-size:var(--text);color:var(--ink);font-weight:600}
+.pickItem small{grid-column:1;font-size:var(--small);color:var(--m)}
+.pickItem em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:12px;color:var(--p);background:var(--v);border-radius:999px;padding:2px 8px}
+.pickItem.hand{border-top:1px dashed var(--l);border-radius:0 0 8px 8px;margin-top:4px}
+.pickItem.hand em{display:none}
+.pickNone{padding:8px 10px;margin:0}
+.coachSrc{margin:8px 0 2px;line-height:1.9}
+.coachPlan{margin:10px 0 4px;padding:12px 14px;border:1px solid #e8b593;border-left:5px solid var(--p);border-radius:0 10px 10px 0;background:#fff6ee}
+.coachPlan>b{display:block;color:#8f2413;font-size:calc(var(--text) + 1px)}
+.coachPlan p{margin:5px 0 0}
+.coachPlan .trainingModes{margin:8px 0 0}

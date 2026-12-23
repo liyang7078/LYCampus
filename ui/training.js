@@ -15,30 +15,51 @@ function topicBank(role){return [
  ['行为经历','你在时间紧张时怎么处理多个任务？','具体约束、取舍、可核实的结果','别只讲团队做了什么。'],
  ['岗位理解','你认为'+role+'交付什么成果才算做得好？','职责、衡量方式、反馈来源','避免照念岗位描述。']]}
 function modePick(){
- const main=[[0,'开始练习'],[2,'带一道题来练'],[7,'模拟整场（6 题）']],more=training.map((_,i)=>i).filter(i=>!main.some(x=>x[0]===i))
- return '<div class="trainingModes">'+main.map(([i,n])=>B(n,'pickTraining('+i+')',i===0?'sel':'')).join('')+'</div>'+
- '<details class="gap" id="moreModes"><summary>更多练法（'+more.length+' 种）</summary><div class="trainingModes">'+more.map(i=>B(training[i][0],'pickTraining('+i+')')).join('')+'</div></details>'+
- '<select hidden id="trainMode" onchange="modeHelp()">'+training.map(([n],i)=>opt(String(i),n,'0')).join('')+'</select><p class="well" id="modeInfo">'+training[0][1]+'</p><div hidden id="customWrap">'+area('想练的题目或能力缺口','customQ','',2)+'</div><div class="gap" id="topics" hidden></div>'
+ return '<div class="trainingModes altModes">'+training.map(([n],i)=>B(n,'pickMode('+i+')',i===(coachPick??-1)?'sel':'')).join('')+'</div>'+
+ '<select hidden id="trainMode" onchange="modeHelp()">'+training.map(([n],i)=>opt(String(i),n,'0')).join('')+'</select>'+
+ '<p class="well" id="modeInfo">不指定时，按上面 4 项情况自动定练法（摸底后会给建议）；也可以直接点上面对应的练法。</p>'+
+ '<div hidden id="customWrap">'+area('想练的题目或能力缺口','customQ','',2)+'</div><div class="gap" id="topics" hidden></div>'
 }
-function pickTraining(i){$('#trainMode').value=String(i);modeHelp()}
+function pickMode(i){coachPick=i;let sel=$('#trainMode');if(sel)sel.value=String(i);modeHelp()}
+function pickTraining(i){pickMode(i)}
 function modeHelp(){
- let i=+v('trainMode')
- all('.trainingModes button').forEach(b=>b.classList.toggle('sel',b.getAttribute('onclick')==='pickTraining('+i+')'))
- $('#modeInfo').textContent=training[i][1];$('#customWrap').hidden=![2,3].includes(i);$('#topics').hidden=i!==1
- if(i===1)$('#topics').innerHTML='<label>选择一道模拟题<select id="topicIndex">'+topicBank('目标岗位').map(([t,q],i)=>opt(String(i),t+' · '+q,'0')).join('')+'</select></label>'
+ let sel=$('#trainMode'),i=+((sel&&sel.value)||0),t=training[i]||training[0]
+ all('.altModes button').forEach(b=>b.classList.toggle('sel',b.getAttribute('onclick')==='pickMode('+i+')'))
+ if($('#modeInfo'))$('#modeInfo').textContent=coachPick==null?'不指定时，按上面 4 项情况自动定练法（摸底后会给建议）；也可以直接点上面对应的练法。':'已指定练法：'+t[0]+' —— '+t[1]
+ if($('#customWrap'))$('#customWrap').hidden=![2,3].includes(i)
+ if($('#topics')){$('#topics').hidden=i!==1;if(i===1)$('#topics').innerHTML='<label>选择一道模拟题<select id="topicIndex">'+topicBank('目标岗位').map(([t,q],i)=>opt(String(i),t+' · '+q,'0')).join('')+'</select></label>'}
+}
+function firstForMode(mode,role,first,custom,topic){
+ return [first,
+  topicBank(role)[topic||0][1],
+  custom,
+  '针对「'+(custom||role+'的一项关键能力')+'」，如果没有直接实践，你有哪些可迁移的经历？还缺哪一步验证？',
+  '团队有预算支持两项工作。甲坚持优先拉新，乙要求先提升服务质量。请提出选择标准并回应其中一人。',
+  '你有 60 秒，请介绍一次与'+role+'相关的真实经历，重点讲你的行动和结果。',
+  '在多份机会之间，你选择'+role+'最看重什么？有哪次真实选择能证明？',
+  mockSet[0]][mode]||first
 }
 function sessionStart(role,first){
  let mode=+v('trainMode'),custom=v('customQ'),topic=$('#topicIndex')?+v('topicIndex'):0
  if(mode===2&&!custom){toast('请填写想精修的面试题。');return}
- let question=[first,topicBank(role)[topic][1],custom,'针对「'+(custom||role+'的一项关键能力')+'」，如果没有直接实践，你有哪些可迁移的经历？还缺哪一步验证？','团队有预算支持两项工作。甲坚持优先拉新，乙要求先提升服务质量。请提出选择标准并回应其中一人。','你有 60 秒，请介绍一次与'+role+'相关的真实经历，重点讲你的行动和结果。','在多份机会之间，你选择'+role+'最看重什么？有哪次真实选择能证明？',mockSet[0]][mode]
+ let question=firstForMode(mode,role,first,custom,topic)
  return {uid:id(),mode,topic,question,started:Date.now()}
 }
 function sessionIntro(s){
  let i=s.mode??0
  let bank=i===1?topicBank(s.role)[s.topic]:null
- return '<div class="gap">'+row('<h3>'+E(training[i][0])+'</h3>',L('结束并归档','endPractice()'))+'<p>'+E(training[i][1])+'</p>'+
+ let pills=s.case?'<div class="line">'+caseChips(s.case)+'</div>':''
+ let plan=(s.baseline&&s.qa.length>=1&&typeof casePlan==='function')?casePlan(s):''
+ return '<div class="gap">'+row('<h3>'+E(s.baseline&&!s.qa.length?'摸底一题 · '+training[i][0]:training[i][0])+'</h3>',L('结束并归档','endPractice()'))+pills+'<p>'+E(training[i][1])+'</p>'+plan+
  (i===7?'<div class="well">已答 '+s.qa.length+' / 6　·　已用 '+Math.floor((Date.now()-s.started)/60000)+' 分钟（含离开时间）</div>':'')+
  (bank?'<div class="well">'+E(bank[0]+' · '+bank[2])+'<p>'+E(bank[3])+'</p></div>':'')+'</div>'
+}
+function switchCoach(i){
+ let s=coachLog()[0];if(!s||s.done)return
+ if(i===2){toast('「单题精修」需要先写题目：请回到练习设置里选它并填题目。');return}
+ s.mode=i;s.topic=0;s.switched=true;s.baseline=false
+ s.question=firstForMode(i,s.role,'请用一分钟做自我介绍，结合一段具体经历，说明你为什么适合'+s.role+'。','',0)
+ go();toast('已切换练法：'+training[i][0])
 }
 function coachButtons(s){
  if(s.mode===7)return P('提交这一题','evaluateAnswer()')
@@ -79,11 +100,11 @@ function afterPractice(s){
  '<div class="line gap">'+(s.mode===7?'':B('再答一次','advanceCoach(true)')+(s.mode===2?'':P(s.mode===1?'换一类题':'继续追问','advanceCoach(false)')))+
  (!demo()?B('请 AI 复盘本轮','coachRequest(true)'):'')+'</div>'+area('复盘笔记','coachNote',s.note||'',2)+P('结束练习并保存','finishCoach()')
 }
-function coachFacts(s,j,summary,ans){return [bot().guide,'岗位 '+s.role,j?.jd,'场景 '+s.answers.join(' / '),s.story?.text,cv(s.cv)?.text?.slice(0,2400),...s.qa.slice(summary?-6:-2).map(x=>x.q+'\n'+x.a.slice(0,1200))].filter(Boolean).join('\n').slice(-11200)}
+function coachFacts(s,j,summary,ans){return [bot().guide,'岗位 '+s.role,j?.jd,'情况 '+s.answers.join(' / '),s.story?.text,cv(s.cv)?.text?.slice(0,2400),...s.qa.slice(summary?-6:-2).map(x=>x.q+'\n'+x.a.slice(0,1200))].filter(Boolean).join('\n').slice(-11200)}
 function coachRequest(summary){
  if(demo()||busy())return
  if(needPack('lyskill-interview'))return
- let s=coachLog()[0],j=job(db.practice),ans=summary?'':v('ans')
+ let s=coachLog()[0],j=coachTarget(),ans=summary?'':v('ans')
  if(!summary&&!ans)return toast('请先写下你的回答。')
  if(!agent||!host.agents[agent])return pickAI()
  let facts=coachFacts(s,j,summary,ans)
@@ -141,26 +162,42 @@ async function saveAnswerMaterial(){
 }
 function archived(s,i){
  if(!s.done)return ''
- return '<details><summary>'+E(s.date+' · '+training[s.mode??0][0]+' · '+s.role+' · '+s.qa.length+' 题')+'</summary><div class="doc">'+E([s.summary,s.note,s.draft?'草稿　'+s.draft:''].filter(Boolean).join('\n'))+'</div>'+s.qa.map((x,n)=>historyItem(x,n)+L('提取第 '+(n+1)+' 题为素材','useAnswer('+i+','+n+')')).join('')+(demo()?'':B('另存复盘报告','reportFile('+i+')'))+'</details>'
+ return '<details><summary>'+E(s.date+' · '+training[s.mode??0][0]+' · '+s.role+' · '+s.qa.length+' 题')+'</summary><div class="doc">'+E([s.summary,s.note,s.draft?'草稿　'+s.draft:''].filter(Boolean).join('\n'))+'</div>'+(s.case?'<div class="line">'+caseChips(s.case)+'</div>':'')+s.qa.map((x,n)=>historyItem(x,n)+L('提取第 '+(n+1)+' 题为素材','useAnswer('+i+','+n+')')).join('')+(demo()?'':B('另存复盘报告','reportFile('+i+')'))+'</details>'
 }
 
 function preserveSetup(){
  let root=$('#coachOptions')
  if(!root)return
- let key=db.practice||'standalone'
+ let key=coachKey()
  db.coachSetup??={}
  let setup=db.coachSetup[key]
+ const askIds=new Set()
+ for(let q of caseQs){askIds.add(q.id+'Pick');askIds.add(q.id+'Note')}
+ function restoreAsk(){
+  let d=db.coachAskDraft
+  if(d){for(let q of caseQs){let el=$('#'+q.id+'Pick');if(el)el.value=d[q.id]||q.def;let n=$('#'+q.id+'Note');if(n)n.value=(d.notes&&d.notes[q.id])||''}}
+  syncCasePicks()
+ }
  if(setup){
-  pickTraining(+setup.trainMode)
   for(let [k,v] of Object.entries(setup)){
+   if(k==='trainMode'||k==='coachTargetQ'||k.startsWith('cpm')||askIds.has(k))continue
    let el=document.getElementById(k)
    if(el&&el.closest('main')&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'))el.value=v
   }
  }
+ restoreAsk()
  function stash(){
-  db.coachSetup[key]=Object.fromEntries(all('main input[id],main textarea[id],main select[id]').map(el=>[el.id,el.value]))
+  let vals={}
+  for(let el of all('main input[id],main textarea[id],main select[id]')){
+   if(['coachTargetQ'].includes(el.id)||el.id.startsWith('cpm'))continue
+   vals[el.id]=el.value
+  }
+  db.coachSetup[key]=vals
+  let d={notes:{}}
+  for(let q of caseQs){d[q.id]=(document.getElementById(q.id+'Pick')?.value)||q.def;d.notes[q.id]=document.getElementById(q.id+'Note')?.value||''}
+  db.coachAskDraft=d
   clearTimeout(coachTimer);coachTimer=setTimeout(()=>save(),250)
  }
  root.closest('.card').oninput=stash
- all('.trainingModes button').forEach(b=>b.addEventListener('click',stash))
+ all('.trainingModes button,.caseBox .chip').forEach(b=>b.addEventListener('click',stash))
 }

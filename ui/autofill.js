@@ -10,7 +10,7 @@ async function afKick(force){
  renderAf();
  if(afInfo.busy||afInfo.installing)setTimeout(afPoll,1200);
 }
-function renderAf(){let b=$('#afBox');if(b&&page==='queue')b.innerHTML=afBoxInner()}
+function renderAf(){let b=$('#afBox');if(b&&page==='queue')b.innerHTML=afBoxInner();let sb=$('#sheetBar');if(sb&&page==='queue')sb.outerHTML=sheetBar()}
 async function afPoll(){
  let s;try{s=await call('autoFillStatus')}catch(e){return}
  afStatus=s;renderAf();
@@ -64,11 +64,10 @@ function afBoxInner(){
   acts+=P('① 打开登录浏览器（先登录官网）',"afStart('prepare')");
   acts+=(i.python&&i.playwright)?B('② 自动填写',"afStart('run')"):B('② 自动填写（缺依赖）',"afStart('run')");
   if(i.python&&!i.playwright&&!i.builtin)acts+=B('安装填表依赖',"afStart('install')");
-  if(i.sheet)acts+=B('打开网申填写清单（手动逐项复制）',"afStart('sheet')");
  }
  let out='<div class="divider"></div><div class="line">'+badges.join('')+'</div>'+
   '<p class="mini">顺序：① 打开登录浏览器（独立窗口，登录一次即可保留登录态）→ ② 回这里点自动填写。LYSKILL-apply 引擎接管这个浏览器、按档案填表、回读校验，停在提交前，提交由本人点。档案真值直接交给引擎，不经过对话模型。</p>'+
-  '<p class="mini"><b>自动填写卡住、超时或想自己填：</b>点「打开网申填写清单（手动逐项复制）」，会生成并在浏览器打开一份本地清单页面——每一项都带「复制」按钮，点一下复制该项，自己粘到官网表单里；填完回这里点「本人已提交」。</p>';
+  '<p class="mini"><b>自动填写卡住、超时或想自己填：</b>用页面上方固定的「打开网申填写清单（手动逐项复制）」按钮生成清单（按分类折叠、可搜索），每项单独「复制」；填完回这里点「本人已提交」。</p>';
  if(!i.skill)out+='<p class="mini">步骤：连接与设置 → LYSKILL 模块 → 导入考生版 ZIP。</p>';
  else if(!i.python)out+='<p class="mini">没有找到 Python 解释器，引擎无法运行。请先装 Python 3。</p>';
  else if(!i.playwright)out+='<p class="mini">'+(i.builtin?'内置运行环境缺少 playwright，请把 程序\\runtime 文件夹完整复制过来（或重新解压发布包）。':'「安装填表依赖」只给 Python 装 playwright 库，不下载浏览器内核（用本机 Edge/Chrome）。')+'</p>';
