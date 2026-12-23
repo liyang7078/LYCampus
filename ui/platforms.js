@@ -210,7 +210,7 @@ function platformToolbar(){
   (pending?B('继续上轮 · '+pending.items.length,'resumeRound()','tiny sel'):'')+
   B('查回复','checkReplies()','tiny','ai')+B('填平台简历','fillPlatformProfile()','tiny','edit')+
   B('上次列表','lastPortalList()','tiny')+B('记录','platformLog()','tiny')+B('更多','platformMore()','tiny')+
-  P(demo()?'演练投递':platformURL&&activeSlot==='search'?'读取并投递':'开始投递','beginPortal()'))+
+  P(demo()?'演练投递':platformURL&&activeSlot==='search'?'开始自动投递':'开始自动投递','beginPortal()'))+
  '<button class="tiny" id="wideBtn" onclick="fullscreenPortal()">'+(expandedPortal?'退出大屏':'大屏')+'</button>'+
  '</div></div>'+
  '<div class="portalAddress">'+
@@ -239,7 +239,7 @@ function lastPortalList(){
  if(demo())return reviewBatch(sampleList())
  let k=portalKey(),prev=db.recentLists?.[k],a=prev?prev.map(job).filter(j=>j&&hostnameKey(j.url)===k):usable().filter(j=>hostnameKey(j.url)===k)
  resumeReading=a
- modal(prev?'上次选择的岗位':'本平台待投岗位',a.slice(0,100).map(j=>deliveryRow(j)).join('')||'<p>请在职位页搜索，然后点击「读取并投递」。</p>',B('查看全部待投','reviewBatch()')+(a.length?P('核对本列表','reviewBatch(resumeReading)'):''))
+ modal(prev?'上次选择的岗位':'本平台待投岗位',a.slice(0,100).map(j=>deliveryRow(j)).join('')||'<p>请在职位页搜索，然后点击「开始自动投递」。</p>',B('查看全部待投','reviewBatch()')+(a.length?P('核对本列表','reviewBatch(resumeReading)'):''))
 }
 
 function pendingRound(k){
