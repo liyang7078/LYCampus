@@ -28,13 +28,12 @@ partial class LY {
   return new Version(n[0],n[1],n[2],n[3]);
  }
  static string HttpGet(string url,int timeoutMs){
+  try{ServicePointManager.SecurityProtocol=ServicePointManager.SecurityProtocol|(SecurityProtocolType)3072|(SecurityProtocolType)768;}catch{}
   var req=(HttpWebRequest)WebRequest.Create(url);
   req.Timeout=timeoutMs;req.ReadWriteTimeout=timeoutMs;
   req.CachePolicy=new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
   req.UserAgent="LYCampus/"+CurrentVersion();
   req.Accept="application/json";
-  req.Headers[HttpRequestHeader.CacheControl]="no-cache";
-  req.Headers[HttpRequestHeader.Pragma]="no-cache";
   req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
   using(var r=req.GetResponse())
   using(var s=r.GetResponseStream())
