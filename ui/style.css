@@ -364,3 +364,12 @@ main.boardPage>.trackWrap{flex:1 1 auto;min-height:160px;max-height:none}
 .staleBar{background:#fff7e8;border:1px solid #f0d7a8;border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;flex-direction:column;gap:6px}
 .staleBar .staleRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .staleBar b{color:#8a5a10}
+
+/* 0.4.23 网申队列顶部操作提示：大字号 + 强调色卡片 */
+.guideBanner{background:linear-gradient(135deg,#fff3e9,#ffe8db);border:1px solid #edbca4;border-left:6px solid var(--p);border-radius:14px;padding:16px 20px 14px;margin:0 0 18px;box-shadow:0 2px 8px #b4352214}
+.guideBanner .gHead{display:flex;align-items:center;gap:10px;font-size:calc(var(--text) + 4px);font-weight:700;color:#8f2413;line-height:1.5}
+.guideBanner .gTag{display:inline-block;background:var(--p);color:#fff;font-size:var(--small);font-weight:600;padding:2px 10px;border-radius:7px;letter-spacing:1px;white-space:nowrap}
+.guideBanner .gSteps{margin:10px 0 0;padding-left:24px;display:grid;gap:7px;font-size:calc(var(--text) + 2px);line-height:1.7;color:#5d2113}
+.guideBanner .gSteps b{color:#8f2413;font-weight:700}
+.guideBanner .gSteps li::marker{color:var(--p);font-weight:700}
+.guideBanner .gNote{margin:10px 0 0;font-size:var(--text);color:#8a3a26}

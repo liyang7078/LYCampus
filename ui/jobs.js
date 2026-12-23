@@ -57,13 +57,23 @@ return openWeb(j.url)}
 function enqueue(keys){stopQueue();let a=keys.filter(k=>job(k)?.status<3);if(!a.length)return toast('先勾选待投岗位。');db.queue=[...new Set([...db.queue,...a])].sort((a,b)=>siteName(job(a)).localeCompare(siteName(job(b))));queueFocus=a[0];marked.clear();go('queue')}
 function stopQueue(){clearTimeout(clock);playing=false;progress=''}
 function pauseQ(){stopQueue();go('queue');toast('已暂停，已完成的复查继续保留。')}
+function queueGuide(){
+return `<div class="guideBanner" role="note">
+ <div class="gHead"><span class="gTag">操作步骤</span>网申就这两步，照下面的按钮点</div>
+ <ol class="gSteps">
+  <li><b>点「① 打开登录浏览器（先登录官网）」</b>：自动弹出独立浏览器并打开当前岗位官网，在里面注册 / 登录，进到投递页。</li>
+  <li><b>回到这里点「② 自动填写」</b>：引擎接管刚才那个浏览器，按网申档案补空白字段、回读校验，停在提交前。</li>
+  <li><b>本人核对后在浏览器里点提交</b>，回工作台点「本人已提交」；只填好没提交就点「登记为草稿待核」。</li>
+ </ol>
+ <p class="gNote">登录态保存在这个独立浏览器里，下次不用重登；提交永远由你本人点。</p>
+</div>`}
 function queue(){
 let a=db.queue.map(job).filter(j=>j&&j.status<3),checked=a.filter(j=>j.checked).length
 if(!a.some(j=>j.id===queueFocus))queueFocus=a[0]?.id||''
-let h=title('网申队列',demo()?'虚构表单演练 · 同一时间只处理一个岗位，不访问外网。':'按平台归组 · 先「打开登录浏览器」登录官网，再点「自动填写」；引擎停在提交前，提交与草稿核对由本人完成。',B('从看板添加',`go('board')`)+(demo()&&a.length?(playing?P('暂停队列','pauseQ()'):P(checked===a.length?'重新演练':'开始批量演练','playQueue()')):''))
+let h=title('网申队列',demo()?'虚构表单演练 · 同一时间只处理一个岗位，不访问外网。':'按平台归组 · 同一时间只处理一个岗位；按下方醒目提示的两步操作。',B('从看板添加',`go('board')`)+(demo()&&a.length?(playing?P('暂停队列','pauseQ()'):P(checked===a.length?'重新演练':'开始批量演练','playQueue()')):''))
 if(!a.length)return h+empty('没有待处理的网申','选择看板中尚未投递的岗位。',usable().length?P('加入全部待投岗位 ('+usable().length+')','enqueue(usable().map(j=>j.id))'):B('去选岗位',`go('jobs')`),'queue')
 let j=job(queueFocus),c=cv(j.cv)
-return h+`<div class="queue">${card(`<b>已复查 ${checked} / ${a.length}</b><div class="progress"><i style="width:${100*checked/a.length}%"></i></div>`+a.map((x,i)=>`${!i||siteName(a[i-1])!==siteName(x)?`<p class="gap">${E(siteName(x))}</p>`:''}<button class="qrow ${x.id===queueFocus?'sel':''}" ${playing?'disabled':''} onclick="queueFocus='${x.id}';go()"><b>${E(x.company)}</b><small>${E(x.role)} · ${x.checked?'待本人复核':!x.cv?'缺简历':playing&&x.id===queueFocus?'演练中':'待处理'}</small></button>`).join(''))}${card(row(`<h2>${E(jn(j))}</h2><p>${E(c?.name||'请先选择简历')}</p>`,playing?T('演练中'):B('选择简历',`bindCV('${j.id}')`))+filesFor(c)+`<div class="divider"></div>`+(demo()?`<h3>示例官网　${T('仅演练','gold')}</h3><div class="two">${['姓名','邮箱','毕业院校','专业'].map((k,i)=>`<label>${k}<input readonly value="${E(i===2?'已有院校，不覆盖':j.checked||playing&&buffer.includes(i)?db.profile[k]:'')}"></label>`).join('')}</div><div class="notice gap">${E(progress||j.receipt||'点击开始批量演练，观察依次补空、保留原值、标记人工项。')}</div>`:`<div class="well">${E(j.url||'请先到岗位详情补全官网链接')}</div>`+(j.url?'':`<div class="line gap">${P('补充官网链接',`detail('${j.id}')`)}</div>`)+`<p class="gap">只有一种打开方式：点下方「打开登录浏览器」，在弹出的独立浏览器里登录企业官网；登录后回这里点「自动填写」，按网申档案补空白字段并停在提交前，提交仍由本人完成。登录状态会保留，下次不用重登。</p>`)+`<div id="afBox">${afBoxInner()}</div><div class="warn gap">请本人核对企业、志愿限制、附件、验证码与声明。复核完成不代表已投递。</div>`+(playing?'':`<div class="line gap">${L('移出队列',`db.queue=db.queue.filter(x=>x!=='${j.id}');go()`)}${B('登记为草稿待核',`job('${j.id}').checked=true;statusFor('${j.id}',2,'网申队列')`)}${!demo()?P('本人已提交',`statusFor('${j.id}',3,'网申队列')`):''}</div>`))}</div>`}
+return h+queueGuide()+`<div class="queue">${card(`<b>已复查 ${checked} / ${a.length}</b><div class="progress"><i style="width:${100*checked/a.length}%"></i></div>`+a.map((x,i)=>`${!i||siteName(a[i-1])!==siteName(x)?`<p class="gap">${E(siteName(x))}</p>`:''}<button class="qrow ${x.id===queueFocus?'sel':''}" ${playing?'disabled':''} onclick="queueFocus='${x.id}';go()"><b>${E(x.company)}</b><small>${E(x.role)} · ${x.checked?'待本人复核':!x.cv?'缺简历':playing&&x.id===queueFocus?'演练中':'待处理'}</small></button>`).join(''))}${card(row(`<h2>${E(jn(j))}</h2><p>${E(c?.name||'请先选择简历')}</p>`,playing?T('演练中'):B('选择简历',`bindCV('${j.id}')`))+filesFor(c)+`<div class="divider"></div>`+(demo()?`<h3>示例官网　${T('仅演练','gold')}</h3><div class="two">${['姓名','邮箱','毕业院校','专业'].map((k,i)=>`<label>${k}<input readonly value="${E(i===2?'已有院校，不覆盖':j.checked||playing&&buffer.includes(i)?db.profile[k]:'')}"></label>`).join('')}</div><div class="notice gap">${E(progress||j.receipt||'点击开始批量演练，观察依次补空、保留原值、标记人工项。')}</div>`:`<div class="well">${E(j.url||'请先到岗位详情补全官网链接')}</div>`+(j.url?'':`<div class="line gap">${P('补充官网链接',`detail('${j.id}')`)}</div>`)+`<p class="gap">先点下方「① 打开登录浏览器」完成登录，再点「② 自动填写」；登录一次长期保留，下次直接自动填写。</p>`)+`<div id="afBox">${afBoxInner()}</div><div class="warn gap">请本人核对企业、志愿限制、附件、验证码与声明。复核完成不代表已投递。</div>`+(playing?'':`<div class="line gap">${L('移出队列',`db.queue=db.queue.filter(x=>x!=='${j.id}');go()`)}${B('登记为草稿待核',`job('${j.id}').checked=true;statusFor('${j.id}',2,'网申队列')`)}${!demo()?P('本人已提交',`statusFor('${j.id}',3,'网申队列')`):''}</div>`))}</div>`}
 function playQueue(){
 if(!demo()||playing)return
 if(db.queue.every(i=>job(i).checked))for(let i of db.queue){job(i).checked=false;job(i).receipt=''}
