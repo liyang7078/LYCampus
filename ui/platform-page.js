@@ -235,7 +235,7 @@ const ZHILIAN={
     e.setAttribute('data-ly-clicked','1');e.click()
    }
    const exp=find(doc,'div.deliver-dialog,.a-job-apply-workflow,[role="dialog"],.ant-modal').find(e=>/附件实验|选择附件/.test(flat(e.innerText)))
-   if(exp)return 'stop:智联要求选择附件简历（页面出现「附件实验/选择附件」），请在平台内手动投递'
+   if(exp)return 'stop:需网申|智联要求选择附件简历（页面出现「附件实验/选择附件」），请在平台内手动投递，或到网申队列补官网链接后自动填写'
    return ''
   },
   ok(){
@@ -300,7 +300,7 @@ const ZHILIAN={
    const roots=find(doc,'[role=dialog],.el-dialog,.ant-modal,.zppp-wrapper,.dialog,.modal,[class*=dialog],[class*=modal]').filter(e=>{const t=txt(e.innerText);return t&&t.length<=170})
    for(const r of roots){
     const t=txt(r.innerText)
-    if(/选择简历|上传附件|上传简历|附件简历|完善简历|填写.{0,4}(问卷|信息|资料)/.test(t)&&!/投递成功/.test(t))return 'stop:智联校园要求选择/完善简历或补填信息，请在平台内手动投递'
+    if(/选择简历|上传附件|上传简历|附件简历|完善简历|填写.{0,4}(问卷|信息|资料)/.test(t)&&!/投递成功/.test(t))return 'stop:需网申|智联校园要求选择/完善简历或补填信息，请在平台内手动投递，或到网申队列补官网链接后自动填写'
     if(/确认投递|确定投递|确认申请|是否投递|是否确认|确认要投|确定要投|是否申请/.test(t)){
      const btns=[...r.querySelectorAll('button,a,[role=button],.btn,[class*=btn]')].filter(visible)
      let target=btns.find(b=>/^(确定|确认|投递|申请|确认投递|确定投递|立即投递)$/.test(txt(b.innerText)))||btns.find(b=>/确定|确认|投递/.test(txt(b.innerText))&&!/取消|关闭|返回|再想想/.test(txt(b.innerText)))
@@ -381,9 +381,9 @@ const ZHILIAN={
    for(const r of roots){
     const t=txt(r.innerText)
     if(!t||t.length>140)continue
-    if(/教育经历/.test(t)&&/完善|申请/.test(t))return 'stop:应届生要求先完善教育经历，请在平台内完善后再投递'
-    if(t.includes('立即投递')&&t.includes('继续完善简历'))return 'stop:应届生弹出「立即投递/继续完善简历」选择框，请在平台内确认后核对结果'
-    if(/完善简历|选择简历|填写问卷|安全验证|人机验证|请先登录/.test(t))return 'stop:应届生弹出「完善简历/选择简历/填写问卷」提示，请在平台内手动处理'
+    if(/教育经历/.test(t)&&/完善|申请/.test(t))return 'stop:需网申|应届生要求先完善教育经历，请在平台内完善后再投递，或到网申队列补官网链接后自动填写'
+    if(t.includes('立即投递')&&t.includes('继续完善简历'))return 'stop:需网申|应届生弹出「立即投递/继续完善简历」选择框，请在平台内确认后核对结果，或到网申队列补官网链接后自动填写'
+    if(/完善简历|选择简历|填写问卷|安全验证|人机验证|请先登录/.test(t))return 'stop:需网申|应届生弹出「完善简历/选择简历/填写问卷」提示，请在平台内手动处理，或到网申队列补官网链接后自动填写'
     if(/投递成功|申请成功|投递完成/.test(t))continue
     const isConfirm=/确认投递|确定投递|确认申请|是否确认|确定要投递|确认要申请/.test(t)||(/提示/.test(t)&&/确定|确认/.test(t)&&t.length<80)
     if(!isConfirm)continue
@@ -497,6 +497,10 @@ const ADAPTER=ADAPTERS[plat]||null
  let blk=ADAPTER&&ADAPTER.block?ADAPTER.block():''
  if(!blk&&/完成安全验证|拖动滑块|请先登录|点击进行验证|请完成验证|验证码登录|扫码登录|登录后(投递|继续|沟通)/.test(content))blk='请先在页面完成登录或验证'
  if(blk)return {stop:blk,hard:true}
+ // 0.4.30 风控频控提示：平台提示操作频繁/系统繁忙 → 立即停止本轮（不记待核对、不熔断），休息后再试
+ const RISK_RE=/操作(过于|太)?频繁|请稍后再试|访问过于频繁|请求过于频繁|系统繁忙|人数过多|活动太火爆|账号(存在)?异常/
+ const riskT=toastTexts().find(t=>RISK_RE.test(t))||find(doc,'[role=dialog],.ant-modal,.el-message-box,.ant-message,.el-message,.el-notification').map(e=>flat(e.innerText)).find(t=>t&&t.length<=120&&RISK_RE.test(t))||''
+ if(riskT)return {stop:'平台提示「'+riskT.slice(0,30)+'」，已停止本轮，请休息 30 分钟后再试',cool:true,hard:true}
  // 前程无忧投递成功会跳到 applysuccess.php 独立结果页，结果回验直接认这个页面
  if(a.op==='result'&&plat==='51job'&&/applysuccess/i.test(location.pathname))return {ok:true}
  // ───────────── 列表扫描 ─────────────
@@ -572,14 +576,15 @@ const ADAPTER=ADAPTERS[plat]||null
   }
   return {wait:true}
  }
- if(!exact&&!(chatFlow&&(a.phase==='write'||a.phase==='chatPick'||a.phase==='chatWrite'||a.phase==='chatWriteInspect'||a.phase==='chatSent')))return {retry:true,stop:'岗位页面发生跳转，请核对'}
- if(!greet&&!chatFlow&&/投递成功|申请成功|简历已投递|职位申请成功/.test(content))return {stop:'页面提示已处理，请核对',hard:true}
- if(/确认投递|选择简历后投递|选择投递简历|确认申请|立即支付|确认购买/.test(content))return {stop:'需要本人确认简历或操作',hard:true}
+ const isImgPhase=!!(a.phase&&String(a.phase).indexOf('img')===0)
+ if(!exact&&!(chatFlow&&(a.phase==='write'||a.phase==='chatPick'||a.phase==='chatWrite'||a.phase==='chatWriteInspect'||a.phase==='chatSent'||isImgPhase)))return {retry:true,stop:'岗位页面发生跳转，请核对'}
+ if(!isImgPhase&&!greet&&!chatFlow&&/投递成功|申请成功|简历已投递|职位申请成功/.test(content))return {stop:'页面提示已处理，请核对',hard:true}
+ if(!isImgPhase&&/确认投递|选择简历后投递|选择投递简历|确认申请|立即支付|确认购买/.test(content))return {stop:'需网申|需要本人确认简历或操作，或到网申队列补官网链接后自动填写',hard:true}
  // 前程无忧网页端没有在线沟通入口
  if(plat==='51job'&&greet)return {stop:'前程无忧网页端没有在线沟通入口（「去聊聊」只在 App/微信），请把动作改为「投递在线简历」',hard:true}
  let already=ADAPTER&&ADAPTER.already?ADAPTER.already():''
  // 猎聘：点「聊一聊」平台会自动发默认招呼语并把按钮变成「继续沟通」，中段阶段不能被判为重复
- if(already&&(a.op==='inspect'||a.op==='act')&&!(plat==='liepin'&&(a.phase==='write'||a.phase==='sendResume')))return {stop:already,hard:true,skip:true}
+ if(!isImgPhase&&already&&(a.op==='inspect'||a.op==='act')&&!(plat==='liepin'&&(a.phase==='write'||a.phase==='sendResume')))return {stop:already,hard:true,skip:true}
  // ───────────── 猎聘：投递 = 开沟通窗 → 发简历 ─────────────
  if(plat==='liepin'&&!greet&&a.action==='apply'){
   const stage2=a.phase==='write'||a.phase==='sendResume'
@@ -593,6 +598,82 @@ const ADAPTER=ADAPTERS[plat]||null
    const resume=unique(find(doc,'span.im-ui-action-button.action-resume,[class*="action-resume"],.im-ui-action-button').filter(e=>/发简历/.test(txt(e.innerText))))
    if(a.op==='inspect')return resume.length===1?{ready:'sendResume'}:{wait:true}
    if(a.op==='act'){if(a.phase!=='sendResume'||resume.length!==1)return {stop:resume.length?'多个发简历入口，请核对':'未找到唯一的发简历按钮'};resume[0].click();return {clicked:true}}
+  }
+  return {wait:true}
+ }
+ // ───────────── 图片简历：先发图再发招呼语（0.4.30，能发图的平台才发，找不到入口回落纯文字） ─────────────
+ if(greet&&isImgPhase){
+  const imgScope=()=>{
+   const fs=find(doc,'textarea,[contenteditable=true]').filter(e=>!e.readOnly&&/chat|message|沟通|输入消息|打招呼|回复|消息|招呼语/i.test([e.id,e.className,e.placeholder,e.getAttribute('aria-label'),e.parentElement?.className].join(' ')))
+   if(fs.length!==1)return null
+   const el=fs[0],scope=el.closest('[role=dialog],.im-ui-basic-chat-modal,.im-ui-chat-modal,.ant-modal,.chat-container,.chat-box,.chat-window,.chat-panel,.chat-content,.chat-wrap,.message-dialog,.chat-dialog,.chat-con,.chat-area,.chat-input-container,.chat-page,main')||el.parentElement
+   return {el,scope}
+  }
+  const imgEntry=sc=>{
+   const all=find(sc||doc,'[aria-label*="图片"],[title*="图片"],[class*="pic"],[class*="image"],button,a,[role=button],span,i')
+   const good=all.filter(e=>{
+    const cls=String(e.className&&e.className.baseVal!==undefined?e.className.baseVal:e.className||'')
+    const aria=String(e.getAttribute('aria-label')||'')+' '+String(e.getAttribute('title')||'')
+    const t=txt(e.innerText||'')
+    if(/^(图片|发送图片|图片消息|照片|发图片)$/.test(t))return true
+    if(/图片|发送图片/.test(aria)&&!/上传|课程|头像|表情/.test(aria))return true
+    if(/(icon|btn|send|tool|oper)[-_]?(pic|image)|(pic|image)[-_]?(icon|btn)/i.test(cls)&&e.getClientRects().length&&e.children.length<=1)return true
+    return false
+   })
+   return good.length?good[0]:null
+  }
+  const imgFileInput=()=>{
+   const ins=[...doc.querySelectorAll('input[type=file]')].filter(e=>e.isConnected&&!e.disabled)
+   return ins.find(e=>/image|img|png|jpg|jpeg/i.test(String(e.accept||'')))||(ins.length===1?ins[0]:null)
+  }
+  const imgPreview=sc=>find(sc||doc,'img[src^="blob:"],img[src^="data:"],[class*="preview"] img,[class*="upload"] img').filter(e=>e.getClientRects().length&&e.getBoundingClientRect().width>=24)[0]||null
+  const imgMsgShown=()=>[...doc.querySelectorAll('img')].some(e=>e.getClientRects().length&&e.getBoundingClientRect().width>=60&&/blob:|data:image/.test(String(e.src||''))&&/chat|message|msg|pic|item|bubble|content/i.test(String((e.closest('[class]')||{}).className||'')+' '+String((e.parentElement||{}).className||'')))
+  const cur=imgScope()
+  if(!cur)return {wait:true}
+  const sendBtn=unique(buttons(/^发送$/)).filter(e=>cur.scope.contains(e))
+  const okScope=ADAPTER&&ADAPTER.chatOK?ADAPTER.chatOK(cur.scope):(txt(cur.scope.innerText).includes(txt(a.company))&&txt(cur.scope.innerText).includes(txt(a.role)))
+  if(!okScope)return {stop:'无法确认唯一沟通对象，请核对'}
+  if(a.phase==='imgPick'){
+   if(a.op==='inspect')return (imgEntry(cur.scope)||imgFileInput())?{ready:'imgPick'}:{ready:'write'}
+   if(a.op==='act'){
+    const inp=imgFileInput()
+    if(inp){inp.setAttribute('data-ly-img','1');return {clicked:true}}
+    const ib=imgEntry(cur.scope)||imgEntry(doc)
+    if(!ib)return {stop:'未找到图片入口',imgSkip:true}
+    try{ib.scrollIntoView({block:'center'})}catch(e){}
+    ib.click();return {clicked:true}
+   }
+   return {wait:true}
+  }
+  if(a.phase==='imgUpload'){
+   if(a.op==='inspect'){
+    const inp=imgFileInput()
+    if(!inp)return {wait:true}
+    inp.setAttribute('data-ly-img','1')
+    return {ready:'imgUpload'}
+   }
+   return {wait:true}
+  }
+  if(a.phase==='imgSend'){
+   if(a.op==='inspect'){
+    const pv=imgPreview(cur.scope)||imgPreview(doc)
+    if(!pv&&!sendBtn.length)return {wait:true}
+    return {ready:'imgSend'}
+   }
+   if(a.op==='act'){
+    const dlg=find(doc,'[role=dialog],.ant-modal,.el-dialog,[class*="modal"],[class*="dialog"]').filter(e=>e.querySelector('img')&&/发送|确定/.test(txt(e.innerText)))
+    let target=null
+    if(dlg.length===1)target=find(dlg[0],'button,[role=button],.btn').filter(e=>/^(发送|发送图片|确定)$/.test(txt(e.innerText)))[0]||null
+    if(!target&&sendBtn.length===1)target=sendBtn[0]
+    if(!target)return {stop:'未找到图片发送按钮',imgSkip:true}
+    try{target.scrollIntoView({block:'center'})}catch(e){}
+    target.click();return {clicked:true}
+   }
+   return {wait:true}
+  }
+  if(a.phase==='imgVerify'){
+   if(imgMsgShown())return {ready:'imgVerified'}
+   return {wait:true}
   }
   return {wait:true}
  }
@@ -611,6 +692,7 @@ const ADAPTER=ADAPTERS[plat]||null
    else el.innerText=a.message
    el.dispatchEvent(new InputEvent('input',{bubbles:true,data:a.message,inputType:'insertText'}))
    if(!visible(send[0])||!visible(el)||txt(el.value||el.innerText)!==txt(a.message)||!scope.contains(send[0]))return {stop:'已准备文案，请核对发送按钮'}
+   try{send[0].scrollIntoView({block:'center'})}catch(e){}
    send[0].click();return {clicked:true}
   }
   if(a.phase==='write')return {wait:true}
@@ -623,6 +705,7 @@ const ADAPTER=ADAPTERS[plat]||null
  let phase=greet?'openChat':'apply'
  if(a.op==='inspect')return {ready:phase}
  if(a.op!=='act'||a.phase!==phase)return {stop:'招聘页面已变化'}
+ try{action[0].scrollIntoView({block:'center'})}catch(e){}
  action[0].click()
  return {clicked:true}
 }

@@ -12,9 +12,9 @@ using System.Diagnostics;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly: System.Reflection.AssemblyTitle("LY 求职工作台")]
-[assembly: System.Reflection.AssemblyVersion("0.4.29")]
-[assembly: System.Reflection.AssemblyFileVersion("0.4.29")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.4.29")]
+[assembly: System.Reflection.AssemblyVersion("0.4.30")]
+[assembly: System.Reflection.AssemblyFileVersion("0.4.30")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.4.30")]
 partial class LY : Form {
  static string root=AppDomain.CurrentDomain.BaseDirectory;
  static string home;
@@ -46,7 +46,7 @@ partial class LY : Form {
  }
  [System.Runtime.InteropServices.DllImport("user32.dll")]static extern uint GetDpiForSystem();
  LY(){
- Text="LY 求职工作台    0.4.29    /    本机版";AutoScaleMode=AutoScaleMode.None;
+ Text="LY 求职工作台    0.4.30    /    本机版";AutoScaleMode=AutoScaleMode.None;
  double scale=1;try{scale=GetDpiForSystem()/96.0;}catch(EntryPointNotFoundException){}
  var area=Screen.PrimaryScreen.WorkingArea;
  Width=Math.Min((int)(1540*scale),area.Width-24);Height=Math.Min((int)(970*scale),area.Height-22);
@@ -137,6 +137,14 @@ partial class LY : Form {
  w.Navigate(origin+"index.html");
  }catch(Exception ex){TLog("start err "+ex);Report("请检查 Microsoft Edge WebView2 运行时。\n请安装后重试：https://go.microsoft.com/fwlink/p/?LinkId=2124703\n\n"+ex);Close();}
  }
+ static string CvImageDir(){return Path.Combine(cvDir,"图片简历");}
+ static bool CvImgOK(string p){
+  try{
+   if(String.IsNullOrEmpty(p)||!File.Exists(p))return false;
+   string dir=Path.GetFullPath(CvImageDir());
+   return Path.GetFullPath(p).StartsWith(dir+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase);
+  }catch{return false;}
+ }
  static string FileKey(string s){
  if(!Regex.IsMatch(s,@"^[a-f0-9]{32}\.(csv|xlsx|pdf|docx|txt|md)$"))throw new Exception("文件标识不正确");return Path.Combine(files,s);}
  static object Import(string p,bool tab){
@@ -216,6 +224,46 @@ case "revealCV":Process.Start("explorer.exe","/select,\""+CheckedAttachment(s)+"
  var f=z.GetEntry("word/document.xml");if(f==null||f.Length>8000000)throw new Exception("请使用普通 DOCX 文件");
  using(var stream=f.Open()){XNamespace n="http://schemas.openxmlformats.org/wordprocessingml/2006/main";
  var doc=XDocument.Load(stream);return String.Join("\n",doc.Descendants(n+"p").Select(p=>String.Concat(p.Descendants(n+"t").Select(t=>t.Value))).Where(t=>t.Length>0));}}
+ case "cvImagePick":{
+  if(lab)throw new Exception("当前为隔离测试区。");
+  Directory.CreateDirectory(CvImageDir());
+  using(var d=new OpenFileDialog()){d.Title="选择图片简历（JPG / PNG，建议竖版一页）";d.InitialDirectory=CvImageDir();d.Filter="图片简历|*.jpg;*.jpeg;*.png;*.webp";if(d.ShowDialog(this)!=DialogResult.OK)return null;
+   var fi=new FileInfo(d.FileName);
+   if(fi.Length>8000000)throw new Exception("图片简历请控制在 8 MB 以内。");
+   string ext=fi.Extension.ToLowerInvariant();
+   if(!new[]{".jpg",".jpeg",".png",".webp"}.Contains(ext))throw new Exception("只支持 JPG / PNG / WEBP 图片。");
+   string name="图片简历-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+ext;
+   string dst=Path.Combine(CvImageDir(),name);
+   File.Copy(fi.FullName,dst);
+   return new{path=dst,name=name,size=fi.Length,at=DateTime.Now.ToString("yyyy-MM-dd HH:mm")};
+  }
+ }
+ case "cvImageInfo":{
+  string p=(s??"").Trim();
+  if(p==""||!File.Exists(p))return new{exists=false};
+  if(!CvImgOK(p))throw new Exception("图片简历路径不正确。");
+  var fi=new FileInfo(p);
+  string thumb="";int w=0,h=0;
+  try{
+   using(var imgSrc=System.Drawing.Image.FromFile(p)){
+    w=imgSrc.Width;h=imgSrc.Height;
+    int nw=Math.Min(480,w),nh=Math.Max(1,(int)Math.Round(h*(double)nw/w));
+    using(var bmp=new System.Drawing.Bitmap(nw,nh)){
+     using(var g=System.Drawing.Graphics.FromImage(bmp)){
+      g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+      g.DrawImage(imgSrc,0,0,nw,nh);
+     }
+     using(var ms=new MemoryStream()){bmp.Save(ms,System.Drawing.Imaging.ImageFormat.Jpeg);thumb="data:image/jpeg;base64,"+Convert.ToBase64String(ms.ToArray());}
+    }
+   }
+  }catch{}
+  return new{exists=true,name=fi.Name,size=fi.Length,w=w,h=h,at=fi.LastWriteTime.ToString("yyyy-MM-dd HH:mm"),thumb=thumb};
+ }
+ case "cvImageOpen":{
+  string p=(s??"").Trim();
+  if(!CvImgOK(p))throw new Exception("还没有上传图片简历或路径不正确。");
+  Process.Start("explorer.exe","/select,\""+p+"\"");return true;
+ }
  case "copyOriginal":
  var src=FileKey(s);var suffix=Path.GetExtension(src);
  if(!new[]{".pdf",".docx",".txt",".md"}.Contains(suffix))throw new Exception("仅可导出简历");

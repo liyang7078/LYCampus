@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Windows.Forms;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Text;
 using System.Threading;
 using System.Collections.Generic;
 using Microsoft.Web.WebView2.Core;
@@ -167,6 +168,8 @@ partial class LY {
  await pane.EnsureCoreWebView2Async(env);
  if(pane.IsDisposed)return false;
  var view=pane.CoreWebView2;
+ // 0.4.30 反自动化指纹：抹掉 webdriver 标记，不拦截任何验证码/风控（遇验证仍由页面脚本停下交本人）
+ try{await view.AddScriptToExecuteOnDocumentCreatedAsync("(function(){try{Object.defineProperty(navigator,'webdriver',{get:function(){return undefined},configurable:true});}catch(e){}try{delete window.cdc_adoQpoasnfa76pfcZLmcfl_Array;delete window.cdc_adoQpoasnfa76pfcZLmcfl_Promise;delete window.cdc_adoQpoasnfa76pfcZLmcfl_Symbol;}catch(e){}})();");}catch{}
  view.Settings.IsWebMessageEnabled=false;view.Settings.AreHostObjectsAllowed=false;view.Settings.IsPasswordAutosaveEnabled=false;view.Settings.IsGeneralAutofillEnabled=false;
  view.SourceChanged+=(o,e)=>{if(platform==pane&&web.CoreWebView2!=null&&SiteOK(view.Source))web.CoreWebView2.PostWebMessageAsJson(json.Serialize(new{platformAddress=view.Source,slot=webSlot?"web":slot,domain=key}));};
  view.NavigationCompleted+=(o,e)=>{try{string dd=RecruitDomain(view.Source);if(dd!=null)SnapshotDomain(pane,dd);}catch{}};
@@ -194,8 +197,39 @@ partial class LY {
   // 与控制口 /cdp 同一路径：放线程池执行 ControlCdp（它内部在 pane 的 UI 线程调用 CDP 并等待），
   // 主线程只 await，避免 UI 线程自锁或 WebMessageReceived 处理器内重入 CDP。
   string ck=key;
-  string r=await Task.Run(()=>ControlCdp(web,ck,"Input.insertText",ip));
-  return r!=null&&r.IndexOf("\"error\"")<0;
+  // 0.4.30 拟人输入：按 2–6 字分段输入，段间随机停顿，不再一次性整段灌入
+  var parts=new List<string>();var en=System.Globalization.StringInfo.GetTextElementEnumerator(ip);var cur=new StringBuilder();var rnd=new Random();
+  while(en.MoveNext()){cur.Append(en.GetTextElement());if(cur.Length>=rnd.Next(2,7)){parts.Add(cur.ToString());cur.Length=0;}}
+  if(cur.Length>0)parts.Add(cur.ToString());
+  if(parts.Count==0)return false;
+  foreach(string part in parts){
+   string chunkArg=json.Serialize(new Dictionary<string,object>{{"text",part}});
+   string r=await Task.Run(()=>ControlCdp(web,ck,"Input.insertText",chunkArg));
+   if(r==null||r.IndexOf("\"error\"")>=0)return false;
+   await Task.Delay(rnd.Next(45,140));
+  }
+  return true;
+ }
+ if(cmd=="uploadImage"){
+  string ip=a.ContainsKey("params")?a["params"]:"";
+  if(!CvImgOK(ip))return false;
+  if(!pane.Visible)return false;
+  string ck=key;
+  string expr="document.querySelector('input[data-ly-img=\"1\"]')";
+  string evalArg=json.Serialize(new Dictionary<string,object>{{"expression",expr},{"returnByValue",false}});
+  string rr=await Task.Run(()=>ControlCdp(web,ck,"Runtime.evaluate",evalArg));
+  if(rr==null||rr.IndexOf("\"error\"")>=0)return false;
+  string objId="";
+  try{
+   var jo=json.Deserialize<Dictionary<string,object>>(rr);
+   object r1;var res=jo!=null&&jo.TryGetValue("result",out r1)?r1 as Dictionary<string,object>:null;
+   object r2;var inner=res!=null&&res.TryGetValue("result",out r2)?r2 as Dictionary<string,object>:null;
+   object oid;if(inner!=null&&inner.TryGetValue("objectId",out oid)&&oid!=null)objId=Convert.ToString(oid);
+  }catch{}
+  if(String.IsNullOrEmpty(objId))return false;
+  string filesArg=json.Serialize(new Dictionary<string,object>{{"files",new string[]{ip}},{"objectId",objId}});
+  string sr=await Task.Run(()=>ControlCdp(web,ck,"DOM.setFileInputFiles",filesArg));
+  return sr!=null&&sr.IndexOf("\"error\"")<0;
  }
  if(pane!=platform)return null;
  switch(cmd){

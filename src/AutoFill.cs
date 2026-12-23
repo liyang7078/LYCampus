@@ -295,6 +295,7 @@ partial class LY{
    company=j.ContainsKey("company")?Convert.ToString(j["company"]):"";
    role=j.ContainsKey("role")?Convert.ToString(j["role"]):"";
    url=j.ContainsKey("url")?Convert.ToString(j["url"]):"";
+   if(j.ContainsKey("applyUrl")&&!String.IsNullOrWhiteSpace(Convert.ToString(j["applyUrl"])))url=Convert.ToString(j["applyUrl"]);
    cv=j.ContainsKey("cv")?Convert.ToString(j["cv"]):"";
    return j;
   }

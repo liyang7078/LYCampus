@@ -435,3 +435,8 @@ main.boardPage>.trackWrap{flex:1 1 auto;min-height:160px;max-height:none}
 .afBandDirty{margin-right:auto;font-size:var(--small);font-weight:600;color:#0f5132}
 .afBandDirty.dirty{color:#a0521a}
 .afBand>summary{color:#5c3b16}
+.cvImgBox{margin:8px 0}
+.cvImgWrap{display:flex;gap:12px;align-items:flex-start}
+.cvThumb{max-width:108px;max-height:150px;border:1px solid var(--l,#e3d5c3);border-radius:6px;object-fit:cover;background:#faf6ef;display:block}
+.cvThumb.ph{width:108px;height:150px;display:flex;align-items:center;justify-content:center;color:#999;font-size:12px}
+.cvImgWrap small{color:#777}

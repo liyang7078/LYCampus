@@ -68,6 +68,39 @@ return card('<h2>当前平台 · '+E(k)+'</h2>'+platformSwitch()+
  '<input class="ratioBar" type="range" min=1 max=100 id="pfSlider" aria-label="每轮岗位数" oninput="document.getElementById(\'pf_limit\').value=this.value" value="'+Number(a.limit)+'">'+
  area('招呼语（可用 {公司} 和 {岗位}）','pf_greeting',a.greeting,3)+
  '<p>只保存 '+E(k)+' 的动作、每轮数量和招呼语。切换平台后各自保留；单岗招呼语也读取这里。</p><div class="line gap">'+P('保存本平台设置','commitPlatform()')+'</div>')}
+// 0.4.30 图片简历（打招呼先发图）+ 防检测拟人节奏设置
+let cvImgInfo=null
+function cvImgCard(p){
+ setTimeout(()=>{if(typeof loadCvImg==='function')loadCvImg()},40)
+ return card('<h2>图片简历（打招呼先发图）</h2>'+'<p>上传一张竖版图片简历（JPG / PNG / WEBP，8 MB 以内）。开启后，自动打招呼会<b>先发图片简历，再发招呼语</b>；平台聊天窗没有图片入口时自动只发文字，并在运行记录里写明。</p>'+'<div id="cvImgBox" class="cvImgBox"><p class="mini">正在读取图片简历…</p></div>'+'<div class="line gap">'+B('上传 / 更换图片简历','pickCvImage()')+'</div>'+'<label class="pill"><input type="checkbox" id="z_imgFirst" '+(p.imgFirst!==false?'checked':'')+'> 打招呼时先发图片简历（推荐的发送顺序：图片 → 招呼语）</label>'+'<p class="mini">图片只保存在本机「我的简历\\图片简历」文件夹；不会上传到任何服务器。平台聊天窗上传图片由工作台在页面内完成。</p>')
+}
+function humanizeCard(p){
+ return card('<h2>防检测 · 拟人节奏</h2>'+'<p>目标是降低被平台判定为自动化操作的概率：把机器节奏改得更像真人，并在平台弹出风控提示时停下来。不破解验证码、不绕过安全验证（遇到验证仍停下交本人处理）。</p>'+'<label class="pill"><input type="checkbox" id="z_humanize" '+(p.humanize!==false?'checked':'')+'> 开启拟人节奏（推荐）</label>'+'<ul class="mini"><li>每轮开始先随机等待 3–9 秒；每个岗位之间保持原有随机间隔。</li><li>每 6–12 个岗位自动长休息 1–3 分钟（顶部进度条会显示休息倒计时）。</li><li>招呼语改为按 2–6 字分段输入、段间随机停顿；点击前先把按钮滚动到屏幕中间。</li><li>隐藏自动化标记（navigator.webdriver），不并发、不多开窗口、不连续重试。</li><li>平台提示「操作频繁 / 请稍后再试 / 账号异常」等风控字样时立即停止本轮，休息 30 分钟后再试（不记待核对、不熔断）。</li></ul>')
+}
+async function loadCvImg(){
+ let box=$('#cvImgBox');if(!box)return
+ let c=db.imgCV
+ if(!c||!c.path){cvImgInfo=null;box.innerHTML='<p class="mini">还没有上传图片简历。支持 JPG / PNG / WEBP，建议竖版一页，8 MB 以内。</p>';return}
+ if(cvImgInfo&&cvImgInfo.path===c.path){cvImgRender();return}
+ let r=null;try{r=await call('cvImageInfo',c.path)}catch(e){}
+ if(page!=='rules'||!$('#cvImgBox'))return
+ cvImgInfo=Object.assign({path:c.path},r||{exists:false});cvImgRender()
+}
+function cvImgRender(){
+ let box=$('#cvImgBox');if(!box||!db.imgCV)return
+ let c=db.imgCV,i=cvImgInfo||{}
+ if(i.exists===false){box.innerHTML='<p class="knock">图片文件找不到了（可能被移动）：'+E(c.name||'')+'。请重新上传。</p><div class="line gap">'+B('移除记录','clearCvImage()')+'</div>';return}
+ box.innerHTML='<div class="cvImgWrap">'+(i.thumb?'<img class="cvThumb" alt="图片简历预览" src="'+i.thumb+'">':'<div class="cvThumb ph">图片简历</div>')+'<div><b>'+E(c.name||'')+'</b><br><small>'+(i.w?i.w+' × '+i.h+' 像素 · ':'')+Math.round((c.size||0)/1024)+' KB · '+E(c.at||'')+'</small><div class="line gap">'+B('打开图片',"call('cvImageOpen',db.imgCV.path).catch(e=>toast(e.message))")+L('移除','clearCvImage()')+'</div></div></div>'
+}
+async function pickCvImage(){
+ if(demo()||host.lab)return toast('示例或测试区不上传图片。')
+ try{let r=await call('cvImagePick');if(!r)return;db.imgCV={path:r.path,name:r.name,size:r.size,at:r.at};await save();cvImgInfo=null;toast('图片简历已保存：'+r.name);go()}
+ catch(e){toast(e.message||'图片简历上传失败')}
+}
+function clearCvImage(){
+ if(!db.imgCV)return;if(!confirm('移除图片简历记录？已保存的图片文件不会删除。'))return
+ delete db.imgCV;cvImgInfo=null;loadCvImg();save();toast('已移除图片简历记录。')
+}
 function deliveryRules(){
 let p=plan(),pref=autoPrefs(),f=(n,k,ph='')=>field(n,'z_'+k,p[k],ph),check=(k,n)=>'<label class="pill"><input type="checkbox" id="z_'+k+'" '+(p[k]?'checked':'')+'>'+n+'</label>'
 let sum=(p.schedules||[]).reduce((t,s)=>t+(+s.qty||0),0),nx=nextSchedule(p)
@@ -88,7 +121,7 @@ card('<h2>精准过滤</h2><p>不选即不限，可多选（命中任一即通�
  '<div class="filterItem"><span class="tagLabel">作息 / 工时</span><input id="z_hours" placeholder="如 双休 9:00-18:00" value="'+E(p.hours||'')+'"></div>'+
  '</div><div class="line gap">'+check('weekend','有双休标注')+check('active','有近期活跃标注')+check('strict','缺少所选条件也排除')+'</div><p>行业表格可能不含薪资、活跃度或排班信息。双休和近期活跃需有明确标注。</p><div class="line gap">'+P('保存并去投递','commitPlan(true)')+'</div>')+
 card('<h2>回复与简历</h2><p>对方在沟通里索要简历时，由工作台在平台聊天页自动回应。只发平台账号里已有的在线/附件简历，不会替你在平台新建简历；平台在线简历用「投递首页 → 填平台简历」按网申档案填写。</p><div class="line gap"><label class="pill"><input type="checkbox" id="z_autoResume" '+(p.autoResume!==false?'checked':'')+'> 对方索要简历时自动发送</label>'+'</div><p class="mini">只有 1 份简历时默认直接发；有多份简历时按当前岗位/公司匹配方向版或岗位专版，匹配不出唯一一份就不自动发，登记后由本人处理。平台按钮和页面结构未在全部平台真机验收。</p>')+
-card('<h2>名单管理</h2><p>白名单是必须满足的条件（命中任一）；黑名单命中任一即排除。每个词不含空格。</p><div class="two">'+
+cvImgCard(p)+humanizeCard(p)+card('<h2>名单管理</h2><p>白名单是必须满足的条件（命中任一）；黑名单命中任一即排除。每个词不含空格。</p><div class="two">'+
  tagField('include','岗位白名单','岗位名关键词，如 会计')+tagField('whiteCo','公司白名单','公司名关键词')+tagField('banCo','排除公司','不投的公司名')+tagField('ban','排除关键词','岗位或描述中出现即排除')+'</div>')+
 card('<h2>定时投递</h2><p>到点（5 分钟内）自动打开职位列表并跑一轮，不再人工确认。需保持工作台打开且平台已登录；使用当前方案的平台、动作与筛选条件。</p>'+
  '<div class="line gap"><label class="pill"><input type="checkbox" id="z_scheduleOn" '+(p.scheduleOn!==false?'checked':'')+'>启用定时投递</label><small>'+(nx?'下次投递：'+E(nx.text)+'（'+E(nx.biz)+'），各波合计 '+sum+' 个':'没有待执行的定时任务')+'</small></div>'+

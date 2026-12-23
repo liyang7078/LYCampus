@@ -65,7 +65,7 @@ function afBoxInner(){
   acts+=(i.python&&i.playwright)?B('② 自动填写',"afStart('run')"):B('② 自动填写（缺依赖）',"afStart('run')");
   if(i.python&&!i.playwright&&!i.builtin)acts+=B('安装填表依赖',"afStart('install')");
  }
- let out='<div class="divider"></div><div class="line">'+badges.join('')+'</div>'+
+ let out='<div class="divider"></div><div class="line">'+badges.join('')+'</div>'+(afBatch&&afBatch.on?'<div class="notice gap">批量自动填写中：'+(Math.min(afBatch.i+1,afBatch.ids.length))+' / '+afBatch.ids.length+'（成功 '+afBatch.ok+'）'+B('停止批量','afBatchStop()','tiny')+'</div>':'')+
   '<p class="mini">顺序：① 打开登录浏览器（独立窗口，登录一次即可保留登录态）→ ② 回这里点自动填写。LYSKILL-apply 引擎接管这个浏览器、按档案填表、回读校验，停在提交前，提交由本人点。档案真值直接交给引擎，不经过对话模型。</p>'+
   '<p class="mini"><b>自动填写卡住、超时或想自己填：</b>用页面上方固定的「打开网申填写清单（手动逐项复制）」按钮生成清单（按分类折叠、可搜索），每项单独「复制」；填完回这里点「本人已提交」。</p>';
  if(!i.skill)out+='<p class="mini">步骤：连接与设置 → LYSKILL 模块 → 导入考生版 ZIP。</p>';
@@ -80,4 +80,62 @@ function afBoxInner(){
   out+='<div class="well gap"><b>最近一次自动填写</b>　'+E(j.af.at)+'　'+(String(j.af.code)==='0'?T('已填待核','green'):T('未完成','gold'))+'<p>'+E(j.af.stage||'')+'</p>'+(j.af.report?'<pre class="afLog">'+E(j.af.report)+'</pre>':'')+'<div class="line gap">'+(j.af.shot?P('看填后截图',"call('autoFillOpen','shot').catch(e=>toast(e.message))"):'')+'</div></div>';
  }
  return out;
+}
+
+// ── 0.4.30 批量自动填写（网申队列）：对带网申链接的岗位串行自动填写，停在提交前，提交仍由本人点 ──
+let afBatch=null
+async function afBatchStart(){
+ if(demo()||host.lab)return
+ if(afBatch&&afBatch.on)return toast('批量自动填写正在进行中。')
+ if(needPack('lyskill-apply'))return
+ let ids=db.queue.map(job).filter(j=>j&&j.status<3&&!j.checked&&typeof afTargetUrl==='function'&&afTargetUrl(j)).map(j=>j.id)
+ if(!ids.length)return toast('队列里没有带网申链接（或官网链接）的待处理岗位。请先到岗位详情补全「网申链接」。')
+ if(!confirm('对队列里 '+ids.length+' 个带链接的岗位依次自动填写？每个岗位填完停在提交前，提交仍由你本人在浏览器里点。开始后请保持工作台开启，登录浏览器保持已登录状态。'))return
+ afBatch={on:true,ids,i:0,ok:0,fail:0,stop:false,cur:''}
+ afBatchLoop().catch(e=>{afBatch=null;toast('批量自动填写出错：'+((e&&e.message)||e))})
+}
+function afBatchStop(){if(afBatch){afBatch.stop=true;toast('已请求停止，当前岗位跑完后结束。')}}
+function afSleep(ms){return new Promise(r=>setTimeout(r,ms))}
+async function afBatchLoop(){
+ let b=afBatch
+ while(b&&b.i<b.ids.length&&!b.stop){
+  let jid=b.ids[b.i],j=job(jid)
+  if(!j||j.status>=3||j.checked||!afTargetUrl(j)){b.i++;continue}
+  queueFocus=jid;b.cur=jid
+  if(page==='queue')go()
+  afStatus={busy:true,kind:'run',job:jid,stage:'批量自动填写 '+(b.i+1)+' / '+b.ids.length+'：'+j.company+' · '+j.role,log:''}
+  renderAf()
+  try{await call('autoFillStart','run|'+jid)}catch(e){b.fail++;b.i++;toast('自动填写未能启动：'+((e&&e.message)||e));continue}
+  let res=null
+  for(let t=0;t<480;t++){
+   await afSleep(1500)
+   let s=null;try{s=await call('autoFillStatus')}catch(e){continue}
+   if(!s)continue
+   afStatus=s;res=s
+   if(page==='queue'&&(t%8===7))renderAf()
+   if(!s.busy)break
+   if(b.stop){/* 等当前岗位结束 */ }
+  }
+  let ok=res&&String(res.code)==='0'
+  if(ok){
+   b.ok++
+   if(j.status<2){j.events??=[];j.events.push({at:new Date().toISOString(),from:j.status,to:2,src:'自动填写'});j.status=2}
+   j.checked=true;j.receipt=res.stage||'自动填写完成，待本人核对后提交'
+   j.af={at:new Date().toLocaleString('zh-CN'),code:res.code,stage:res.stage||'',report:res.report||'',shot:res.shot||''}
+   await save()
+  }else{
+   b.fail++
+   if(j){j.af={at:new Date().toLocaleString('zh-CN'),code:(res&&res.code)||'',stage:(res&&res.stage)||'未完成',report:(res&&res.report)||'',shot:(res&&res.shot)||''};await save()}
+   let stopMsg='岗位「'+j.company+' · '+j.role+'」自动填写未完成，批量已暂停：'+((res&&res.stage)||'请看运行输出')
+   b.stop=true
+   afBatch=null;afStatus=null
+   if(page==='queue')go()
+   return toast(stopMsg)
+  }
+  b.i++
+ }
+ let msg='批量自动填写结束：成功 '+b.ok+' 个'+(b.fail?'，未完成 '+b.fail+' 个':'')+'。每个岗位请到浏览器核对后由本人点提交，再回工作台点「本人已提交」。'
+ afBatch=null;afStatus=null
+ if(page==='queue')go()
+ toast(msg)
 }
