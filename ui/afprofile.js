@@ -9,7 +9,7 @@ const afVal=k=>String((afData&&afData[k])??'').trim();
 function afStats(){let n=0,miss=0;for(const f of AF_DEFAULTS.fields){if(afVal(f[0]))n++;else if(f[2])miss++}return {n,miss}}
 function afProfile(){
  let h='';
- try{h=title('网申档案','自动查找本机档案：先看默认位置 求职材料/本机档案.json，找不到就自动扫描本机数据、桌面、文档、下载等文件夹里的档案 JSON；导入简历或填过「我的资料」后也会自动建立并补空。只保存本人事实。',
+ try{h=title('网申档案','自动查找本机档案：先看默认位置 求职材料/本机档案.json，找不到就自动扫描本机数据、桌面、文档、下载等文件夹里的档案 JSON；导入简历或填过「我的资料」后也会自动建立并补空。只保存本人事实。改完点页面底部固定条的「保存档案」。',
   B('从简历更新','afFromResume()')+P('保存档案','saveAfProfile()'))}catch(e){h='<h1>网申档案</h1>'}
  return h+'<div id="afPage"><div class="well">正在自动查找并读取本机档案…</div></div>'}
 let afMeta=null,afAutoSynced=false;
@@ -27,12 +27,12 @@ async function loadAfProfile(){
  renderAfPage()}
 function afField(f){
  const [k,type,req,dom,labels]=f,v=afVal(k),lab='<label class="afLabel">'+E(k)+(req?'<b class="afReq">*</b>':'')+'</label>';
- let ctl,opts=dom&&AF_DEFAULTS.domains[dom];
+ let ctl,opts=dom&&AF_DEFAULTS.domains[dom],ev=' oninput="afDirtyMark()" onchange="afDirtyMark()"';
  if(opts&&opts.length){let list=[...opts];if(v&&!list.includes(v))list.unshift(v);
-  ctl='<select class="afV" data-k="'+E(k)+'"><option value="">（未填）</option>'+list.map(x=>'<option'+(x===v?' selected':'')+'>'+E(x)+'</option>').join('')+'</select>'}
- else if(type==='多行文本')ctl='<textarea class="afV" data-k="'+E(k)+'" rows="2">'+E(v)+'</textarea>';
- else if(type==='日期')ctl='<input class="afV" data-k="'+E(k)+'" value="'+E(v)+'" placeholder="YYYY-MM 或 YYYY-MM-DD">';
- else ctl='<input class="afV" data-k="'+E(k)+'" value="'+E(v)+'">';
+  ctl='<select class="afV" data-k="'+E(k)+'"'+ev+'><option value="">（未填）</option>'+list.map(x=>'<option'+(x===v?' selected':'')+'>'+E(x)+'</option>').join('')+'</select>'}
+ else if(type==='多行文本')ctl='<textarea class="afV" data-k="'+E(k)+'" rows="2"'+ev+'>'+E(v)+'</textarea>';
+ else if(type==='日期')ctl='<input class="afV" data-k="'+E(k)+'" value="'+E(v)+'" placeholder="YYYY-MM 或 YYYY-MM-DD"'+ev+'>';
+ else ctl='<input class="afV" data-k="'+E(k)+'" value="'+E(v)+'"'+ev+'>';
  return '<div class="afField" data-k="'+E(k)+'" data-search="'+E((k+' '+(labels||[]).join(' ')).toLowerCase())+'">'+lab+ctl+'</div>'}
 function renderAfPage(){
  let el=$('#afPage');if(!el||!afData)return;
@@ -44,12 +44,30 @@ function renderAfPage(){
   '<input id="afSearch" placeholder="搜索字段：如 身高、实习、紧急联系人" oninput="afFilter(this.value)"></div>'+
   '<p class="mini afSrc">档案来源：'+E(info.source||'自动查找本机档案')+'　·　位置：'+E(info.path||'求职材料/本机档案.json')+'</p>';
  if(conf.length)h+='<div class="notice">简历里有 '+conf.length+' 项与档案不同（'+E(conf.map(x=>x.k).join('、'))+'），已保留档案原值 '+L('核对','afFromResume()')+'</div>';
+ h+='<p class="mini afHint">下拉字段按本机常用选项填；专业、院校等是自由文本。自动填写时引擎会做<b>智能匹配</b>：例如档案写「金融」可匹配官网下拉里的「金融学 / 金融类」，写「本科」可匹配「大学本科」；匹配不唯一时不会乱选，会留在报告里等你手动挑。</p>';
  h+='</div><div class="afGroups">';
  h+=['req','common','rest'].map(band=>{
   let fs=AF_DEFAULTS.fields.filter(f=>afBandOf(f[0])===band);if(!fs.length)return '';
   let title=band==='req'?'必填 · 多数网申提交必须':band==='common'?'常用 · 几乎每个站都会问':'其余选填 · 问到再补';
   return '<details class="afBand" data-band="'+band+'"'+(band==='rest'?'':' open')+'><summary>'+title+'（'+fs.length+'）</summary><div class="afGrid">'+fs.map(afField).join('')+'</div></details>'}).join('');
- el.innerHTML=h+'</div>'}
+ el.innerHTML=h+'</div>'+afSaveBar();
+ afDirtyMark()}
+function afDirtyList(){
+ if(!afData)return []
+ let out=[]
+ for(const el of all('#afPage .afV')){let k=el.dataset.k;if(!k)continue;if(String(el.value||'').trim()!==afVal(k))out.push(k)}
+ return out
+}
+function afDirtyMark(){
+ let bar=$('#afSaveBar');if(!bar)return
+ let n=afDirtyList().length,txt=$('#afDirty'),rev=$('#afRevert')
+ bar.classList.toggle('dirty',n>0)
+ if(txt){txt.textContent=n?'已修改 '+n+' 项 · 还没保存':'当前已保存';txt.className='afDirty'+(n?'':' ok')}
+ if(rev)rev.hidden=!n
+}
+function afSaveBar(){
+ return '<div class="afSaveBar" id="afSaveBar"><span id="afDirty" class="afDirty ok">当前已保存</span><button type="button" id="afRevert" class="ghost" hidden onclick="renderAfPage()">撤销修改</button><button type="button" onclick="afFromResume()">从简历更新</button><button type="button" class="primary" onclick="saveAfProfile()">保存档案</button></div>'
+}
 function afFilter(q){q=String(q||'').trim().toLowerCase();for(const el of all('#afPage .afField'))el.style.display=!q||el.dataset.search.includes(q)?'':'none'}
 function afJumpMissing(){
  let f=AF_DEFAULTS.fields.find(x=>x[2]&&!afVal(x[0]));if(!f)return toast('必填项已齐。')

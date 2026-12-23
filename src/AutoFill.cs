@@ -466,14 +466,14 @@ partial class LY{
    if(!String.IsNullOrEmpty(url))a1+=" --url "+AfQ(url);
    string o;int c=AfExec(py2,AfQ(AfManualScript())+" "+a1,AfWork(),180000,true,out o);
    string md=null;
-   try{md=Directory.GetFiles(AfWork(),"*.md").OrderByDescending(f=>File.GetLastWriteTime(f)).FirstOrDefault();}catch{}
+   try{md=Directory.GetFiles(AfWork(),"网申填写清单*.md").OrderByDescending(f=>File.GetLastWriteTime(f)).FirstOrDefault();}catch{}
    if(c!=0||md==null){lock(afSync){afCode=c.ToString();}AfSet("清单生成失败（退出码 "+c+"），请看下方输出。");return;}
    string html=AfSheetHtml();
-   int c2=AfExec(py2,AfQ(AfSheetScript())+" --md "+AfQ(md)+" --out "+AfQ(html),AfWork(),120000,true,out o);
+   int c2=AfExec(py2,AfQ(AfSheetScript())+" --md "+AfQ(md)+" --out "+AfQ(html)+" --profile "+AfQ(AfProfileFile())+" --force",AfWork(),120000,true,out o);
    lock(afSync){afCode=c2.ToString();}
    if(c2==0&&File.Exists(html)){
     try{Process.Start(new ProcessStartInfo(html){UseShellExecute=true});}catch{}
-    AfSet("待填清单已生成并在浏览器打开，填完保存即可。");
+    AfSet("《网申填写清单》已生成并打开：每项都能单独「复制」，自己贴到官网表单里；填完回这里点「本人已提交」。");
    }else AfSet("清单已生成（"+Path.GetFileName(md)+"），交互页生成失败（退出码 "+c2+"）。");
    return;
   }

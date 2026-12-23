@@ -373,3 +373,12 @@ main.boardPage>.trackWrap{flex:1 1 auto;min-height:160px;max-height:none}
 .guideBanner .gSteps b{color:#8f2413;font-weight:700}
 .guideBanner .gSteps li::marker{color:var(--p);font-weight:700}
 .guideBanner .gNote{margin:10px 0 0;font-size:var(--text);color:#8a3a26}
+
+/* 0.4.24 网申档案：底部固定保存条 + 未保存提示 */
+.afHint{margin:2px 0 10px;line-height:1.7;color:#55607a}
+.afHint b{color:#8f2413}
+.afSaveBar{position:sticky;bottom:8px;z-index:6;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 4px;padding:12px 16px;background:#fff;border:1px solid var(--l);border-top:3px solid var(--p);border-radius:12px;box-shadow:0 -4px 16px #1c253018}
+.afSaveBar .afDirty{margin-right:auto;font-size:var(--small);font-weight:700;color:#0f5132}
+.afSaveBar .afDirty:not(.ok){color:#b42318}
+.afSaveBar.dirty{background:#fff8ee;border-color:#e9c08c;border-top-color:#c2410c}
+.afSaveBar button{margin:0}
