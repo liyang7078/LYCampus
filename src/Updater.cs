@@ -30,8 +30,11 @@ partial class LY {
  static string HttpGet(string url,int timeoutMs){
   var req=(HttpWebRequest)WebRequest.Create(url);
   req.Timeout=timeoutMs;req.ReadWriteTimeout=timeoutMs;
+  req.CachePolicy=new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
   req.UserAgent="LYCampus/"+CurrentVersion();
   req.Accept="application/json";
+  req.Headers[HttpRequestHeader.CacheControl]="no-cache";
+  req.Headers[HttpRequestHeader.Pragma]="no-cache";
   req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
   using(var r=req.GetResponse())
   using(var s=r.GetResponseStream())
@@ -43,7 +46,8 @@ partial class LY {
   string lastErr="";
   foreach(string u in UpdateUrls){
    try{
-    string txt=HttpGet(u,3500);
+    string reqUrl=u.Contains("api.github.com")?u:(u+(u.Contains("?")?"&":"?")+"t="+DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+   string txt=HttpGet(reqUrl,3500);
     var m=json.Deserialize<Dictionary<string,object>>(txt);
     if(m==null){lastErr="返回为空";continue;}
     string ver="";
