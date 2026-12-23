@@ -16,8 +16,22 @@ async function afPoll(){
  afStatus=s;renderAf();
  if(s.busy||s.installing){setTimeout(afPoll,1300);return}
  if(s.kind==='run'&&s.job&&s.code!=null){
-  let j=job(s.job);
-  if(j){j.af={at:new Date().toLocaleString('zh-CN'),code:s.code,stage:s.stage||'',report:s.report||'',shot:s.shot||''};save()}
+  let j=job(s.job),changed=false;
+  if(j){
+   let ok=String(s.code)==='0';
+   j.af={at:new Date().toLocaleString('zh-CN'),code:s.code,stage:s.stage||'',report:s.report||'',shot:s.shot||''};
+   if(ok&&j.status<3){
+    if(j.status<2){
+     j.events??=[];j.events.push({at:new Date().toISOString(),from:j.status,to:2,src:'自动填写'});
+     j.status=2;changed=true;
+    }
+    if(!j.checked){j.checked=true;changed=true}
+    j.receipt=s.stage||'自动填写完成，待本人核对后提交';
+    j.af.synced=true;
+   }
+   save();
+  }
+  if(changed&&page==='queue')go();
  }
  if(s.kind==='install'){afInfo=null;afStatus=null;setTimeout(()=>{afKick(true);if(!s.busy&&s.stage)toast(s.stage)},300);return}
  if(s.stage)toast(s.stage);

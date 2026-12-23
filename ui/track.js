@@ -1,12 +1,12 @@
 'use strict'
 // 投递看板（与 LYSKILL-apply-track 台账 17 列同构 · 2026-12-22）
-const T_PROGRESS=['已发现(待投递)','已投递','筛选中','测评','笔试','面试','面试·AI面','面试·一面','面试·二面','面试·三面','面试·终面','面试·HR面','offer','入职','简历挂','笔试挂','面试挂','主动放弃','超时无回应']
-const T_STATE=['等消息','等我回复','等待中','待投递','等待开始','待参加','已考待结果','已过','已结束','未过','未通过','被调剂','已放弃','解约','无回应','待确认']
+const T_PROGRESS=['已发现(待投递)','草稿待核','投递待核对','已投递','筛选中','测评','笔试','面试','面试·AI面','面试·一面','面试·二面','面试·三面','面试·终面','面试·HR面','offer','入职','简历挂','笔试挂','面试挂','主动放弃','超时无回应']
+const T_STATE=['等消息','等我回复','等待中','待投递','待确认','等待开始','待参加','已考待结果','已过','已结束','未过','未通过','被调剂','已放弃','解约','无回应']
 const T_NEXT=['测评','笔试','面试·AI面','面试·一面','面试·二面','面试·三面','面试·终面','面试·HR面','体检','背调','offer审批','待回复','无']
 const T_EMPLOYER=['央国企','市属国企','省属国企','私企','外企','事业单位','科研','医院','高校','国际组织','其他','待确认']
 const T_CHANNEL=['企业官网','校招平台','招聘平台','内推','双选会','其他']
 const T_TERM=['简历挂','笔试挂','面试挂','主动放弃','超时无回应']
-const T_ACTION=['待投递','待答复','等我回复','待参加','等待开始']
+const T_ACTION=['待投递','待答复','等我回复','待参加','等待开始','待确认']
 const T_COLS=[['company','单位'],['industry','行业'],['role','岗位'],['city','就业地点'],['employer','雇主类型'],['url','投递链接'],['appliedAt','投递时间'],['channel','渠道'],['cvName','简历版本'],['progress','进展'],['progressState','进展状态'],['updatedAt','状态更新日'],['nextType','下一节点类型'],['nextDate','下一节点日期'],['intent','意向度'],['source','来源'],['note','备注']]
 const T_FIELDS=['industry','employer','appliedAt','channel','progressState','updatedAt','nextType','nextDate','intent','source']
 let boardSort={k:'',asc:true},boardQ='',boardProg=''
@@ -20,14 +20,18 @@ function tChannelOf(j){
 function tProgressOf(j){
  let t=j.track||{}
  if(t.progress)return t.progress
+ if(j.outreach?.status==='待核对')return '投递待核对'
  if(j.outreach?.status==='已投递'||j.platformCV)return '已投递'
+ if(j.status===2)return '草稿待核'
+ if(j.af&&String(j.af.code)==='0')return '草稿待核'
  if(j.outreach?.status==='已打招呼'&&j.status<3)return '已发现(待投递)'
- return ({0:'已发现(待投递)',1:'已发现(待投递)',2:'已发现(待投递)',3:'已投递',4:'笔试',5:'面试',6:'offer',7:'已结束'})[j.status]||'已发现(待投递)'
+ return ({0:'已发现(待投递)',1:'已发现(待投递)',2:'草稿待核',3:'已投递',4:'笔试',5:'面试',6:'offer',7:'已结束'})[j.status]||'已发现(待投递)'
 }
 function tStateOf(j,t){
  if(t.progressState)return t.progressState
  let p=t.progress,n=t.nextType
  if(p==='已发现(待投递)')return '待投递'
+ if(p==='草稿待核'||p==='投递待核对')return '待确认'
  if(p==='已投递'||p==='筛选中')return '等待中'
  if(p==='测评'||p==='笔试'||p.startsWith('面试'))return ['待回复','无',''].includes(n||'')?'已考待结果':'待参加'
  if(p==='offer')return '待答复'
@@ -58,6 +62,7 @@ function trackView(j){
 }
 function tStageOf(p){
  if(p==='已发现(待投递)')return 1
+ if(p==='草稿待核'||p==='投递待核对')return 2
  if(p==='已投递'||p==='筛选中')return 3
  if(p==='测评'||p==='笔试')return 4
  if(p.startsWith('面试'))return 5
@@ -95,6 +100,12 @@ function trackSet(k,field,val){
  }
  save();if(page==='board'){let y=$('main').scrollTop;refreshBoard();$('main').scrollTop=y}
 }
+function trackAuto(k){
+ let j=job(k);if(!j||!j.track)return
+ delete j.track.progress
+ save();if(page==='board'){let y=$('main').scrollTop;refreshBoard();$('main').scrollTop=y}
+ toast('已恢复自动：进展跟随网申队列与平台投递。')
+}
 function trackProg(p){boardProg=boardProg===p?'':p;refreshBoard()}
 function trackSort(k){boardSort.asc=boardSort.k===k?!boardSort.asc:true;boardSort.k=k;refreshBoard()}
 function trackSearch(v){boardQ=v;refreshBoard()}
@@ -117,6 +128,7 @@ function trackTableRow(v){
  if(j.status<3)ops+=B('改简历','startEdit(\''+idAttr+'\',\''+E(j.cv||'')+'\')','tiny')
  if(j.status===5)ops+=B('面试','coachFor(\''+idAttr+'\')','tiny')
  if(j.status<3)ops+=B('网申','enqueue([\''+idAttr+'\'])','tiny')
+ if(j.track?.progress)ops+=B('恢复自动','trackAuto(\''+idAttr+'\')','tiny')
  let urlCell=j.url&&safe(j.url)?'<button type="button" class="tiny" title="'+E(j.url)+'" onclick="openSite(\''+idAttr+'\',false)">打开 ↗</button>':(j.url?'<small>链接待核</small>':'')
  let cvOpts=opt('','未选','')+db.cvs.map(c=>opt(c.id,c.name,j.platformCV?'':j.cv)).join('')+(j.platformCV||j.outreach?.status==='已投递'?opt('__platform','平台在线简历',j.platformCV?'__platform':''):'')
  let progOpts=T_PROGRESS.map(x=>opt(x,x,t.progress)).join('')+(t.progress&&!T_PROGRESS.includes(t.progress)?opt(t.progress,t.progress,t.progress):'')
@@ -132,7 +144,7 @@ function trackTableRow(v){
   '<td><input type="date" value="'+E(t.appliedAt)+'" onchange="trackSet(\''+idAttr+'\',\'appliedAt\',this.value)"></td>'+
   '<td><select onchange="trackSet(\''+idAttr+'\',\'channel\',this.value)">'+tOpts(T_CHANNEL,t.channel,'未填')+'</select></td>'+
   '<td><select onchange="trackSet(\''+idAttr+'\',\'cvName\',this.value)">'+cvOpts+'</select></td>'+
-  '<td><select class="colProg" aria-label="进展" onchange="trackSet(\''+idAttr+'\',\'progress\',this.value)">'+progOpts+'</select></td>'+
+  '<td><select class="colProg" aria-label="进展" title="'+(j.track?.progress?'手动设置（点「恢复自动」可跟随队列与平台记录）':'自动同步：跟随网申队列与平台投递记录')+'" onchange="trackSet(\''+idAttr+'\',\'progress\',this.value)">'+progOpts+'</select></td>'+
   '<td><select aria-label="进展状态" onchange="trackSet(\''+idAttr+'\',\'progressState\',this.value)">'+stateOpts+'</select></td>'+
   '<td><input type="date" value="'+E(t.updatedAt)+'" onchange="trackSet(\''+idAttr+'\',\'updatedAt\',this.value)"></td>'+
   '<td><select onchange="trackSet(\''+idAttr+'\',\'nextType\',this.value)">'+tOpts(T_NEXT,t.nextType,'无')+'</select></td>'+
@@ -178,7 +190,7 @@ function board(){
  let chips='<button type="button" class="chip'+(boardProg?'':' on')+'" onclick="boardProg=\'\';refreshBoard()">全部 '+total+'</button>'+T_PROGRESS.filter(p=>count[p]).map(p=>'<button type="button" class="chip'+(boardProg===p?' on':'')+'" onclick="trackProg(\''+E(p)+'\')">'+E(p)+' '+count[p]+'</button>').join('')
  let thead='<tr><th class="selCell"><input type="checkbox" aria-label="全选本页" '+(filtered.length>0&&filtered.every(v=>marked.has(v.j.id)||v.j.status>=3)?'checked':'')+' onchange="boardMarkAll(this.checked)"></th>'+T_COLS.map(([k,label])=>'<th'+(k==='company'?' class="colCo"':'')+'><button type="button" class="thSort" onclick="trackSort(\''+k+'\')">'+E(label)+(boardSort.k===k?(boardSort.asc?' ↑':' ↓'):'')+'</button></th>').join('')+'<th>操作</th></tr>'
  let body=filtered.map(trackTableRow).join('')||'<tr><td colspan="19" class="mini">当前筛选没有记录。点「手动加岗」录入，或到「岗位筛选」勾选岗位加入看板。</td></tr>'
- return title('投递看板','与 LYSKILL-apply-track 台账 17 列同构：单元格可直接改，保存即写入看板；进展状态留空时按「进展＋下一节点」自动派生。',B('手动加岗','detail()','','plus')+P('加入网申队列 ('+marked.size+')','enqueue([...marked])','queue')+
+ return title('投递看板','与 LYSKILL-apply-track 台账 17 列同构：单元格可直接改，保存即写入看板；进展状态留空时按「进展＋下一节点」自动派生。进展默认跟随网申队列与平台投递自动更新，手动改过后以手动为准。',B('手动加岗','detail()','','plus')+P('加入网申队列 ('+marked.size+')','enqueue([...marked])','queue')+
   '<label class="upload">导入台账 CSV<input type="file" accept=".csv" hidden onchange="importTrack(this.files[0]);this.value=null"></label>')+
  '<div class="trackTop">'+
   '<div class="trackOv"><div><small>总条数</small><b>'+total+'</b></div><div class="track"><small>在跟踪（未进终态）</small><b>'+(total-term)+'</b></div><div class="act"><small>需行动（待投递/待参加/待答复等）</small><b>'+act+'</b></div><div class="term"><small>终态（挂/放弃/无回应）</small><b>'+term+'</b></div></div>'+
@@ -186,8 +198,9 @@ function board(){
    '<input id="boardQ" type="search" placeholder="全局搜索：单位、岗位、进展、备注…" value="'+E(boardQ)+'" onkeydown="if(event.key===\'Enter\')trackSearch(this.value)" onchange="trackSearch(this.value)">'+
    B('搜索','trackSearch(v(\'boardQ\'))','tiny')+B('清空','boardQ=\'\';boardProg=\'\';boardSort={k:\'\',asc:true};refreshBoard()','tiny')+'<span id="boardCount" class="mini">显示 '+filtered.length+' / '+total+' 条</span></div>'+
   '<div class="chips trackChips">'+chips+'</div>'+
- '</div>'+dupBar()+
- '<div class="trackWrap"><table class="trackTable"><thead>'+thead+'</thead><tbody>'+body+'</tbody></table></div>'+
+'</div>'+dupBar()+
+'<p class="mini">自动联动：网申队列自动填写完成 / 登记草稿待核 → 草稿待核；网申队列「本人已提交」或平台确认投递 → 已投递（回写投递时间与简历版本）；平台投递待核对 → 投递待核对。手动选过进展后以手动为准，行尾「恢复自动」可改回跟随记录。</p>'+
+'<div class="trackWrap"><table class="trackTable"><thead>'+thead+'</thead><tbody>'+body+'</tbody></table></div>'+
  (boardSort.k||boardQ||boardProg?'':'')
 }
 function refreshBoard(){let el=$('main');if(el&&page==='board')el.innerHTML=board()}
