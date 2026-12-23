@@ -262,6 +262,14 @@ partial class LY{
   }
  }
 
+ static void AfCdpOpen(string url){
+  try{
+   if(String.IsNullOrEmpty(url)||url.IndexOf("http",StringComparison.OrdinalIgnoreCase)!=0)return;
+   var req=(System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:9333/json/new?"+Uri.EscapeDataString(url));
+   req.Method="PUT";req.Timeout=4000;req.ReadWriteTimeout=4000;req.Proxy=null;req.ContentLength=0;
+   using(var resp=req.GetResponse()){}
+  }catch(Exception ex){AfSay("未能在登录浏览器里自动打开岗位页（"+ex.Message+"）。请把岗位链接粘贴到浏览器地址栏。");}
+ }
  static IEnumerable<object> AfArr(object o){
   if(o==null)return new object[0];
   if(o is object[])return (object[])o;
@@ -422,7 +430,10 @@ partial class LY{
    AfSet("正在打开专属登录浏览器…");
    string o;int c=AfExec(py2,AfQ(AfApplyRun())+" --prepare-only --recover",AfWork(),180000,true,out o);
    lock(afSync){afCode=c.ToString();}
-   AfSet(c==0?"登录浏览器已打开。登录并打开岗位页后，回工作台点「自动填写」。":"打开登录浏览器失败（退出码 "+c+"），请看下方输出。");
+   if(c==0){
+    try{string co,ro,u,cv2,md;AfFindJob(jobId,out co,out ro,out u,out cv2,out md);if(u!="")AfCdpOpen(u);}catch{}
+   }
+   AfSet(c==0?"登录浏览器已打开，并已尝试打开本岗位官网（若窗口空白，请把岗位链接粘到地址栏）。登录并核对岗位页后，回工作台点「自动填写」。":"打开登录浏览器失败（退出码 "+c+"），请看下方输出。");
    return;
   }
   string company,role,url,cv,mode;
@@ -430,32 +441,21 @@ partial class LY{
   if(kind=="run"){
    if(String.IsNullOrEmpty(url)||url.IndexOf("http",StringComparison.OrdinalIgnoreCase)!=0)throw new Exception("这个岗位还没有官网链接，请先在岗位详情里补全。");
    string py=AfPick(true);
-   if(py=="")throw new Exception("还没有安装填表依赖（playwright）。请先点「安装填表依赖」，或改用「生成待填清单」。");
+   if(py=="")throw new Exception("还没有安装填表依赖（playwright）。请先点「安装填表依赖」。");
    int filled;bool created;AfProfileMerge(out filled,out created);
    if(created)AfSay("已用「我的资料」建立本机档案，共 "+filled+" 项有值。要填更多字段，请打开档案文件补全。");
    string stamp=DateTime.Now.ToString("yyyyMMdd-HHmmss");
    string report=Path.Combine(AfWork(),"填表报告_"+stamp+".json");
    string shot="已填_"+stamp+".png";
-   string cdp=WebCdpUrl(url);
-   bool inPane=cdp!=null&&File.Exists(AfAutoFillScript());
-   string args;
-   if(inPane){
-    string state=Path.Combine(AfWork(),"_运行状态","apply_"+stamp+".json");
-    try{Directory.CreateDirectory(Path.GetDirectoryName(state));}catch{}
-    string host="";try{host=new Uri(url).Host;}catch{}
-    args=AfQ(AfAutoFillScript())+" --quiet --student --cdp "+AfQ(cdp)+" --url "+AfQ(url)+(host.Length>0?" --page-key "+AfQ(host):"")+" --profile "+AfQ(AfProfileFile())+" --workdir "+AfQ(AfWork())+" --company "+AfQ(company)+" --job "+AfQ(role)+" --out "+AfQ(report)+" --screenshot "+AfQ(shot)+" --state "+AfQ(state);
-    AfSet("正在工作台内置网页里按档案填表（最多 10 分钟）…");
-   }else{
-    args=AfQ(AfApplyRun())+" --url "+AfQ(url)+" --profile "+AfQ(AfProfileFile())+" --workdir "+AfQ(AfWork())+" --company "+AfQ(company)+" --job "+AfQ(role)+" --student --out "+AfQ(report)+" --screenshot "+AfQ(shot)+" --recover";
-    AfSet("正在启动浏览器、接管页面并填表（最多 10 分钟）…");
-   }
+   string args=AfQ(AfApplyRun())+" --url "+AfQ(url)+" --profile "+AfQ(AfProfileFile())+" --workdir "+AfQ(AfWork())+" --company "+AfQ(company)+" --job "+AfQ(role)+" --student --out "+AfQ(report)+" --screenshot "+AfQ(shot)+" --recover";
+   AfSet("正在接管登录浏览器并按档案填表（最多 10 分钟）…");
    string o;int c=AfExec(py,args,AfWork(),600000,true,out o);
    lock(afSync){afCode=c.ToString();afShot="";afReport="";}
    string[] cands={Path.Combine(AfWork(),"_截图",shot),Path.Combine(AfWork(),shot)};
    foreach(string p2 in cands)if(File.Exists(p2)){lock(afSync){afShot=p2;break;}}
    string summary=AfReportSummary(report);
    if(summary.Length>0){AfSay("—— 报告摘要 ——");AfSay(summary);lock(afSync){afReport=summary;}}
-   AfSet(c==0?(inPane?"已填完并停在提交前。请在工作台内置网页里核对，提交由本人完成。":"已填完并停在提交前。请到浏览器窗口核对，提交由本人完成。"):"未完成（退出码 "+c+"）。看下方输出，或改用「生成待填清单」。");
+   AfSet(c==0?"已填完并停在提交前。请到登录浏览器窗口核对，提交由本人完成。":"未完成（退出码 "+c+"）。看下方输出。");
    return;
   }
   if(kind=="sheet"){

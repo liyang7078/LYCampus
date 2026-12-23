@@ -40,11 +40,6 @@ async function afStart(kind){
  if(kind!=='install'&&needPack('lyskill-apply'))return
  let j=afQueueJob();if(!j)return toast('先在左侧选一个岗位。');
  if(kind==='run'&&!j.url)return toast('先到岗位详情补全官网链接。');
- if(kind==='run'&&!demo()&&!host.lab&&safe(j.url)&&typeof openWeb==='function'){
-  afStatus={busy:true,kind,job:j.id,stage:'正在工作台内置网页打开官网并准备填表…',log:''};renderAf();
-  try{let ok=await openWeb(j.url);if(!ok)throw Error('工作台内置网页没有打开，请检查链接。')}catch(e){afStatus=null;renderAf();return toast(e.message)}
-  await new Promise(r=>setTimeout(r,1200));
- }
  afStatus={busy:kind!=='install',installing:kind==='install',kind,job:j.id,stage:kind==='install'?'正在安装依赖…':'正在开始…',log:''};
  renderAf();
  try{await call('autoFillStart',kind+'|'+j.id)}catch(e){afStatus=null;return toast(e.message)}
@@ -69,13 +64,11 @@ function afBoxInner(){
   acts+=P('① 打开登录浏览器（先登录官网）',"afStart('prepare')");
   acts+=(i.python&&i.playwright)?B('② 自动填写',"afStart('run')"):B('② 自动填写（缺依赖）',"afStart('run')");
   if(i.python&&!i.playwright&&!i.builtin)acts+=B('安装填表依赖',"afStart('install')");
-  if(i.python)acts+=L('生成待填清单（降级）',"afStart('sheet')");
-  acts+=L('打开本机档案',"call('autoFillOpen','profile').catch(e=>toast(e.message))");
  }
  let out='<div class="divider"></div><div class="line">'+badges.join('')+'</div>'+
-  '<p class="mini">顺序：① 先在内置网页登录企业官网 → ② 回来点自动填写。LYSKILL-apply 引擎接管页面、按档案填表、回读校验，停在提交前，提交由本人点。档案真值直接交给引擎，不经过对话模型。</p>';
+  '<p class="mini">顺序：① 打开登录浏览器（独立窗口，登录一次即可保留登录态）→ ② 回这里点自动填写。LYSKILL-apply 引擎接管这个浏览器、按档案填表、回读校验，停在提交前，提交由本人点。档案真值直接交给引擎，不经过对话模型。</p>';
  if(!i.skill)out+='<p class="mini">步骤：连接与设置 → LYSKILL 模块 → 导入考生版 ZIP。</p>';
- else if(!i.python)out+='<p class="mini">没有找到 Python 解释器，引擎无法运行。请先装 Python 3（或改用智能体对话让它执行 LYSKILL-apply）。</p>';
+ else if(!i.python)out+='<p class="mini">没有找到 Python 解释器，引擎无法运行。请先装 Python 3。</p>';
  else if(!i.playwright)out+='<p class="mini">'+(i.builtin?'内置运行环境缺少 playwright，请把 程序\\runtime 文件夹完整复制过来（或重新解压发布包）。':'「安装填表依赖」只给 Python 装 playwright 库，不下载浏览器内核（用本机 Edge/Chrome）。')+'</p>';
  if(!i.edge)out+='<p class="mini">没有找到 Edge 或 Chrome。网申填写用系统浏览器：先装 Microsoft Edge，再回这里点「打开登录浏览器」。<button type="button" class="tiny" onclick="chkOpen(\'https://www.microsoft.com/edge/download\')">下载 Edge</button></p>';
  out+='<div class="line gap">'+acts+'</div>';
