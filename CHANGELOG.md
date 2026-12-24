@@ -103,3 +103,13 @@
 - 需网申岗位识别：平台投递遇到要求选简历 / 附件简历 / 完善简历 / 填写问卷 / 本人确认等情形时，自动登记为「需网申」并提示原因（不再混入待核对、不熔断后续岗位）。
 - 网申链接与批量自动填写：岗位详情新增「网申链接」字段（网申自动填写优先使用该链接，平台岗位链接不会被当成官网直接填）；网申队列新增「批量自动填写」——对队列中带网申链接（或非招聘平台官网链接）的待处理岗位依次按网申档案自动填写，填完停在提交前，提交仍由本人核对后点；中途某岗位失败立即暂停并提示原因。
 - 其它：投递分析新增「需网申」筛选；图片简历与拟人节奏均按方案保存（「投递设置」页保存方案后生效）。
+
+## 0.4.30 · macOS 同源版（2026-12-24）
+- 新增 `mac/`：macOS 版用 Electron 封装同一套 `ui/`，界面脚本与 `call(op, arg)` 协议与 Windows 0.4.30 一致；`mac/app` 只做系统层移植。
+  - `main.cjs`（`LY.cs` 分发 + `Program.cs`）：窗口、IPC `local`/`nav`/`agent-progress`、目录、导出与 `工作台.json` 状态持久化；数据目录 `~/Library/Application Support/LYCareer`。
+  - `portal.cjs`（`Platforms.cs`）：招聘官网 BrowserWindow + 独立 session 分区、反自动化指纹（`AutomationControlled` + `dom-ready` 抹除 `navigator.webdriver`）、CDP 分段输入与图片简历注入（临时文件 + `DOM.setFileInputFiles`）。
+  - `skills.cjs`（`Modules.cs`）、`agents.cjs`（`Integration.cs` + `AgentStream.cs`）、`autofill.cjs`（`AutoFill.cs`）：技能包解包安装与 `模块说明.json`、五个智能体 CLI 探测/登录态/模型/流式输出与超时取消、本机档案合并与 `apply_run.py` / `manual_sheet.py` 工作流。
+  - `engine.cjs`（`Filter.cs` 规则部分）、`updates.cjs`（`Updater.cs`，读本仓库 Releases 的 macOS `.dmg`，仅打包后启用）。
+  - `ui/mac.js`：`window.chrome.webview` 假桥，把 Windows op 翻成 Electron IPC 或 IndexedDB 兜底；`sync.cjs` 从仓库根 `ui/` 同步前端、校验 `baseline.json` 哈希并生成单文件 `LY-Mac-0.4.html`。
+- 系统层差异：智能体 CLI 走 PATH + Homebrew 等目录、登录经 Terminal、取消/超时用独立进程组 `SIGKILL`；网申/筛岗引擎用本机 CPython 3.13（不随仓库分发运行时）；简历原件保存在渲染层 IndexedDB，`open` 改为另存副本。
+- 状态：源码同源移植，尚未在 macOS 实机验证运行/打包；暂无已签名 dmg 与 macOS Release。

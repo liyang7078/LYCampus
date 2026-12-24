@@ -1,0 +1,73 @@
+# LY 求职工作台 · macOS 版（同源版 0.4.30）
+
+macOS 版用 Electron 封装**同一套界面与业务逻辑**（仓库根 `ui/`），功能蓝本是本仓库的 Windows 0.4.30 源码；本目录只做系统层移植（窗口、文件对话框、本机智能体 CLI、内嵌浏览器、CDP、Python 引擎调度）。界面脚本与 `call(op, arg)` 协议与 Windows 版一致。
+
+许可：与仓库根 `LICENSE` 一致（PolyForm Noncommercial License 1.0.0，非商业）；内嵌的 `ui/fflate.js` 为 MIT（见 `ui/fflate-LICENSE.txt`）。
+
+## 文件与 Windows 源码对应
+
+| 本目录 | Windows 0.4.30 | 作用 |
+|---|---|---|
+| `app/main.cjs` | `src/LY.cs`（消息分发）+ `Program.cs` | 窗口、IPC `local`/`nav`/`agent-progress`、目录、导出、状态持久化 |
+| `app/preload.cjs` | — | 暴露 `lyDesktop.request / onAddress / onAgent / onCommand` |
+| `app/portal.cjs` | `src/Platforms.cs` | 招聘网站 BrowserWindow、隔离分区、CDP 注入（分段输入、图片注入）、反指纹 |
+| `app/engine.cjs` | `src/Filter.cs` / `Storage.cs`（规则部分） | 调用本机 Python 3.13 规则目录（授权校验 + `run.pyc`） |
+| `app/skills.cjs` | `src/Modules.cs` | ZIP 解析、考生版技能安装、`模块说明.json`、自动扫描技能包 |
+| `app/agents.cjs` | `src/Integration.cs` + `src/AgentStream.cs` | 智能体探测/登录态/模型/安装/流式调用/取消/超时 |
+| `app/autofill.cjs` | `src/AutoFill.cs` | 本机档案查找合并、Python 探测、`apply_run.py`/`manual_sheet.py` 工作流、报告摘要、CDP 9333 |
+| `app/updates.cjs` | `src/Updater.cs` | 更新检测（读本仓库 Releases 的 `.dmg`，仅打包后启用） |
+| `app/ui/mac.js` | — | `window.chrome.webview` 假桥：把 Windows op 翻成 Electron IPC 或浏览器 IndexedDB 兜底 |
+| `app/ui/index.html`、`app/ui/*.js` | `ui/`（同源） | 由 `sync.cjs` 从仓库根 `ui/` 拷贝，不在本目录重复存放 |
+| `app/ui/fflate.js` | 无 | 浏览器内 zip 处理（仅 Mac 用） |
+| `sync.cjs` | `src/build.ps1`（同类：组装共享前端） | 同步根 `ui/` 到 `app/ui`、校验基线、生成单文件 HTML |
+| `baseline.json` | — | 根 `ui/` 文件哈希基线（防前端静默漂移） |
+
+## 构建与运行（在 macOS 上）
+
+环境：macOS 13+、Node.js 20+（含 npm）。
+
+```sh
+cd mac
+node sync.cjs          # 同步仓库根 ui/ 到 app/ui，校验基线，生成单文件 LY-Mac-0.4.html
+cd app
+npm ci
+npm start
+```
+
+也可传入 Windows 0.4.30 开发目录做跨仓同步：
+
+```sh
+node sync.cjs /path/to/Windows/开发/源码043
+```
+
+打包 dmg（在 macOS 上执行，产物在 `app/dist/`）：
+
+```sh
+npm run dist:arm64     # Apple Silicon
+npm run dist:x64       # Intel
+```
+
+说明：目前没有 Apple 开发者签名 / 公证证书，产物为未签名 dmg；发布到本仓库 Release 时标签形如 `mac-v0.4.30`，资产名带 `arm64` / `x64`，Mac 端「检查更新」按芯片匹配对应 dmg（`app/updates.cjs`）。
+
+## 数据目录
+
+`~/Library/Application Support/LYCareer/本机数据`（`岗位下载 / 我的简历 / 定位成果 / 面试复盘 / 技能 / 模块说明.json` 等，与 Windows 版目录结构一致；窗口标题 `LY 求职工作台 · macOS`）。不登录、不上传；仅在你主动发送消息时，内容交给你自己选择的智能体 CLI 处理。
+
+## 与 Windows 版的系统层差异
+
+| 项目 | Windows 版 | macOS 版 |
+|---|---|---|
+| 内嵌浏览器 | WebView2 | Electron `BrowserWindow`（独立 session 分区） |
+| 反自动化标记 | 注入 `navigator.webdriver` 隐藏 + 开关 | 同口径（`AutomationControlled` 开关 + `dom-ready` 注入），不破解验证码/风控 |
+| 智能体 CLI | PATH + 常见安装目录 | PATH + Homebrew、`~/.local/bin`、npm 全局、nvm/volta/bun/asdf 等目录 |
+| 智能体登录 | 拉起终端命令 | 通过 Terminal（`osascript`）执行登录命令 |
+| 取消 / 超时 | JobObject 结束进程树 | 独立进程组 + `kill(-pid, SIGKILL)`（超时 240s） |
+| 筛岗 / 网申引擎 | 可带便携 Python 运行时 | 使用本机 CPython 3.13（framework / Homebrew / `/usr/local`），`builtin:false`，不随仓库分发运行时 |
+| 简历原件 | 磁盘文件（`chunk` 分段读取） | 原件保存在渲染层 IndexedDB；`open`（定位原件）改为另存副本，`chunk` 不再支持 |
+| 更新检测 | `version.json` | 读本仓库 Releases 的 macOS `.dmg`（仅 `app.isPackaged` 时启用） |
+
+## 状态说明
+
+- 本目录为**源码同源移植**：界面与功能对照 Windows 0.4.30 逐项移植，尚未在 macOS 实机做运行 / 打包 / 智能体登录与调用 / 网申脚本实跑验证。
+- 暂无已签名的 macOS 安装包；Releases 目前只发布 Windows 安装包。
+- 依赖的外部资产（LYSKILL 技能包、校招日更表、规则引擎目录）不随仓库分发，按界面提示导入或由作者授权提供。

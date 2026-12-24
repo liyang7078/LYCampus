@@ -33,3 +33,15 @@ LYTest.exe.config
 *.cer
 *.key
 .env
+
+# macOS 同源版（mac/）：依赖与 sync.cjs 生成的副本
+node_modules/
+mac/app/ui/*
+!mac/app/ui/mac.js
+!mac/app/ui/mac.css
+!mac/app/ui/fflate.js
+!mac/app/ui/fflate-LICENSE.txt
+mac/app/platform-page.js
+mac/app/avatar.png
+mac/LY-Mac-0.4.html
+mac/app/dist/

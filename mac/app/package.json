@@ -1,0 +1,42 @@
+{
+  "name": "lycareer-mac",
+  "productName": "LY 求职工作台",
+  "version": "0.4.30",
+  "description": "LY 求职工作台 macOS 桌面版（功能基准 Windows 0.4.30）",
+  "author": "LY",
+  "private": true,
+  "license": "UNLICENSED",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist:arm64": "electron-builder --mac dmg --arm64 --publish never",
+    "dist:x64": "electron-builder --mac dmg --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.lycareer.mac",
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "avatar.png",
+      "engine.cjs",
+      "rules-manifest.json",
+      "ui/**/*",
+      "!ui/mac.css",
+      "portal.cjs",
+      "platform-page.js",
+      "updates.cjs",
+      "skills.cjs",
+      "agents.cjs",
+      "autofill.cjs"
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "avatar.png",
+      "hardenedRuntime": true
+    }
+  }
+}

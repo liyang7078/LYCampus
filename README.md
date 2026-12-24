@@ -1,6 +1,6 @@
 # LY 求职工作台
 
-一个面向求职者的 **Windows 本地求职工作台**：把简历、岗位筛选、投递看板、平台投递、网申填写、面试练习放在同一个桌面窗口里，并通过本机已登录的 AI 智能体（CodeBuddy / Codex / Claude Code）接入技能工作流。
+一个面向求职者的**本地求职工作台**（Windows 原生版 + macOS 同源 Electron 版，功能同为 0.4.30）：把简历、岗位筛选、投递看板、平台投递、网申填写、面试练习放在同一个桌面窗口里，并通过本机已登录的 AI 智能体（CodeBuddy / Codex / Claude Code / Gemini / DeepSeek Harness）接入技能工作流。
 
 > 本仓库是工作台的「外壳 + 界面 + 平台适配 + 本地存储 + 智能体接入」源码，**非商业许可（PolyForm Noncommercial 1.0.0）**。
 > 仓库**只包含参考案例（虚构）数据**：不含 LYSKILL 技能包、不含校招岗位数据、不含任何真实简历或个人信息。
@@ -16,6 +16,7 @@
   - 永久链接：GitHub 会把 `/releases/latest/` 自动指向当前最新正式版，下载到的文件名固定为 `LYCampus-Setup.exe`，发出去不用随版本改，也不需要登录 GitHub。
 - 发布页（可看版本说明与历史版本）：<https://github.com/liyang7078/LYCampus/releases/latest>
 - 下载后双击安装即可；已装旧版的电脑启动后会自动检测新版并弹窗提醒。安装包不内置技能包与岗位数据，装好后按界面提示导入。
+- **macOS 版**：目前为同源 Electron 源码（`mac/`），需在 macOS 上构建与打包，暂无已签名的安装包；说明见 [`mac/README.md`](mac/README.md)。
 
 ---
 
@@ -41,7 +42,8 @@
 │  ├─ build.ps1          构建脚本（csc）
 │  ├─ LY.cs / LY.manifest / LY.config / LY.ico
 │  └─ …                  其余 .cs 源文件
-├─ ui/                   WebView 界面（HTML / CSS / JS / PDF.js / cmaps）
+├─ ui/                   WebView 界面（HTML / CSS / JS / PDF.js / cmaps），Windows / macOS 共用
+├─ mac/                  macOS 同源版（Electron 壳 + 共享 ui/，见 mac/README.md）
 ├─ licenses/             第三方许可原文（WebView2、PDF.js 等）
 ├─ examples/             参考案例（虚构岗位表 + 虚构简历）
 ├─ docs/                 架构说明、数据边界
@@ -51,6 +53,8 @@
 ```
 
 ## 从源码构建
+
+### Windows（.NET Framework + WebView2）
 
 **环境要求**
 
@@ -84,6 +88,20 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 - `ui/` 与 `WebView2Loader.dll`（随 WebView2 SDK / 运行时提供）和 `LYCampus.exe` 放在同一目录
 - 可选：`runtime/python` 便携运行时（网申自动填表引擎需要，非必需）
 - 可选：LYSKILL 技能包（在「连接与设置 → LYSKILL 模块 → 导入考生版 ZIP」导入；未导入时相关功能会弹窗提示）
+
+### macOS（Electron 同源版）
+
+需在 macOS 上执行（Node.js 20+）：
+
+```sh
+cd mac
+node sync.cjs          # 同步仓库根 ui/ 到 app/ui，校验基线，生成单文件 LY-Mac-0.4.html
+cd app
+npm ci
+npm start              # 运行；打包：npm run dist:arm64 / npm run dist:x64（electron-builder，产物在 app/dist）
+```
+
+系统层差异（内嵌窗口、智能体 CLI 路径、Python 3.13、原件保存、更新检测）与待验证项见 [`mac/README.md`](mac/README.md)。
 
 ## 数据与许可
 
