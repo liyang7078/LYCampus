@@ -113,3 +113,7 @@
   - `ui/mac.js`：`window.chrome.webview` 假桥，把 Windows op 翻成 Electron IPC 或 IndexedDB 兜底；`sync.cjs` 从仓库根 `ui/` 同步前端、校验 `baseline.json` 哈希并生成单文件 `LY-Mac-0.4.html`。
 - 系统层差异：智能体 CLI 走 PATH + Homebrew 等目录、登录经 Terminal、取消/超时用独立进程组 `SIGKILL`；网申/筛岗引擎用本机 CPython 3.13（不随仓库分发运行时）；简历原件保存在渲染层 IndexedDB，`open` 改为另存副本。
 - 状态：源码同源移植，尚未在 macOS 实机验证运行/打包；暂无已签名 dmg 与 macOS Release。
+
+## 0.4.30 · 固定下载页（2026-12-24）
+- 新增 `docs/index.html` + `docs/.nojekyll`（GitHub Pages，固定地址 <https://liyang7078.github.io/LYCampus/>）：打开后按访问设备把对应系统排到最前；Windows 走固定直链 `…/releases/latest/download/LYCampus-Setup.exe`，macOS 实时读取 Releases 自动匹配最新发布里对应芯片的 `.dmg`（尚无 macOS 安装包时显示源码构建说明），纯静态、无统计脚本。
+- `README.md`、`docs/RELEASE.md`、`mac/README.md` 补充固定下载地址与 macOS 资产命名规则（`mac-v<版本>`、资产名带 `arm64`/`x64` 或 `universal`）。

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>下载 · LY 求职工作台</title>
+<meta name="description" content="LY 求职工作台固定下载地址：自动识别 Windows 或 macOS，给出对应系统的最新正式版安装包。">
+<meta name="theme-color" content="#f4f3ee">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23181716'/%3E%3Ctext x='32' y='42' font-family='Arial,Helvetica,sans-serif' font-size='26' font-weight='700' fill='%23ffffff' text-anchor='middle'%3ELY%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f4f3ee; --bg-glow:#e3efe8; --ink:#1a1917; --muted:#6f6c65;
+  --line:#e3e0d7; --card:#ffffff; --card-2:#faf9f6;
+  --accent:#177a58; --accent-ink:#ffffff; --accent-soft:#e5f2ec; --accent-line:#bfe0d2;
+  --shadow:0 12px 34px rgba(26,25,23,.07),0 1px 2px rgba(26,25,23,.05);
+  --radius:20px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#131311; --bg-glow:#11241c; --ink:#f1efe9; --muted:#a39f96;
+    --line:#2c2b26; --card:#1d1c19; --card-2:#22211d;
+    --accent:#3ed3a0; --accent-ink:#06130d; --accent-soft:#13291f; --accent-line:#1f4a37;
+    --shadow:0 14px 40px rgba(0,0,0,.45);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; min-height:100vh; color:var(--ink); line-height:1.55;
+  background:radial-gradient(820px 400px at 12% -8%, var(--bg-glow), transparent 65%), var(--bg);
+  background-attachment:fixed;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+[hidden]{display:none !important}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:880px;margin:0 auto;padding:44px 20px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px 20px;flex-wrap:wrap;margin-bottom:26px}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.mark{width:46px;height:46px;border-radius:13px;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;letter-spacing:.5px;flex:none}
+.brand-txt h1{margin:0;font-size:21px;letter-spacing:.2px;line-height:1.3}
+.brand-txt p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.detect{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13px;color:var(--muted);max-width:100%}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px 22px 20px;box-shadow:var(--shadow)}
+.card.picked{border-color:var(--accent-line);box-shadow:0 0 0 2px var(--accent-soft),var(--shadow)}
+.grid.mac-first #card-mac{order:-1}
+.grid.win-first #card-win{order:-1}
+.tag{display:inline-block;margin:0 0 10px;padding:3px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line);font-size:12px;font-weight:600}
+.card-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.card h2{margin:0;font-size:19px}
+.chip{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.meta{margin:8px 0 16px;font-size:13px;color:var(--muted);min-height:20px}
+.actions{display:flex;flex-direction:column;gap:10px;margin-bottom:4px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;padding:11px 16px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-size:15px;font-weight:600;text-decoration:none;transition:transform .12s ease,filter .15s ease}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent)}
+.empty{margin:2px 0 12px;padding:14px;border:1px dashed var(--line);border-radius:12px;background:var(--card-2);display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.empty strong{color:var(--ink);font-size:14px}
+.links{margin-top:10px;font-size:13px}
+.links a{color:var(--accent);text-decoration:none}
+.links a:hover{text-decoration:underline}
+.note{margin:12px 0 0;font-size:12.5px;color:var(--muted);line-height:1.65}
+.note:empty{display:none}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:.92em}
+.foot{margin-top:26px}
+.addr{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.addr-txt{min-width:0}
+.addr-label{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
+.addr code{font-size:14px;color:var(--ink);word-break:break-all}
+.copy{flex:none;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:8px 14px;font-size:13px;cursor:pointer;font-family:inherit}
+.copy:hover{border-color:var(--accent-line);color:var(--accent);background:var(--accent-soft)}
+.foot-note{margin:12px 4px 0;font-size:12.5px;color:var(--muted);line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">LY</div>
+      <div class="brand-txt">
+        <h1>LY 求职工作台</h1>
+        <p>Windows 与 macOS 桌面版 · 一个地址，自己认系统</p>
+      </div>
+    </div>
+    <div class="detect" id="detect"><span class="dot" aria-hidden="true"></span><span id="detectText">正在识别你的系统…</span></div>
+  </header>
+
+  <main class="grid" id="grid">
+    <article class="card" id="card-win" aria-labelledby="h-win">
+      <div class="tag" id="tag-win" hidden>已识别为你的系统</div>
+      <div class="card-head">
+        <h2 id="h-win">Windows 版</h2>
+        <span class="chip">Windows 10 / 11 · x64</span>
+      </div>
+      <p class="meta" id="winMeta">最新正式版安装包</p>
+      <div class="actions">
+        <a class="btn" id="winBtn" href="https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe">下载 Windows 版（.exe）</a>
+      </div>
+      <div class="links">
+        <a href="https://github.com/liyang7078/LYCampus/releases/latest" target="_blank" rel="noopener">版本说明与历史版本 <span aria-hidden="true">↗</span></a>
+      </div>
+      <p class="note">固定文件名 <code>LYCampus-Setup.exe</code>，下载后双击安装；已装旧版的电脑启动后会自动检查新版。安装包不内置技能包与岗位数据，装好后按界面提示导入。</p>
+    </article>
+
+    <article class="card" id="card-mac" aria-labelledby="h-mac">
+      <div class="tag" id="tag-mac" hidden>已识别为你的系统</div>
+      <div class="card-head">
+        <h2 id="h-mac">macOS 版</h2>
+        <span class="chip">Apple 芯片 / Intel</span>
+      </div>
+      <p class="meta" id="macMeta">正在查找 macOS 安装包…</p>
+      <div class="actions" id="macActions" hidden></div>
+      <div class="empty" id="macEmpty" hidden>
+        <strong>macOS 安装包尚未发布</strong>
+        <span>macOS 版源码已开放在仓库的 <code>mac/</code> 目录，需在 macOS 上构建打包；发布后本页会自动识别并给出下载按钮。</span>
+      </div>
+      <div class="links" id="macLinks">
+        <a id="macSource" href="https://github.com/liyang7078/LYCampus/tree/main/mac" target="_blank" rel="noopener">查看 mac/ 源码与构建说明 <span aria-hidden="true">↗</span></a>
+      </div>
+      <p class="note" id="macNote"></p>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <div class="addr">
+      <div class="addr-txt">
+        <span class="addr-label">固定地址 · 永久不变</span>
+        <code id="addr">https://liyang7078.github.io/LYCampus/</code>
+      </div>
+      <button class="copy" id="copy" type="button">复制地址</button>
+    </div>
+    <p class="foot-note">转发这一个地址即可：在 Windows 上打开会给出 Windows 安装包，在 Mac 上打开会给出 macOS 安装包。Windows 为 GitHub 固定直链（始终最新正式版）；macOS 每次从本仓库 Releases 里匹配最新发布、按芯片选择 <code>.dmg</code>。</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var REPO='liyang7078/LYCampus';
+  var GITHUB='https://github.com/'+REPO;
+  function $(id){return document.getElementById(id)}
+  function fmtSize(n){ if(!n||n<1024)return ''; if(n>=1048576)return (n/1048576).toFixed(1)+' MB'; return Math.round(n/1024)+' KB'; }
+
+  /* 1. 识别访问设备 */
+  var os='other';
+  try{
+    var ua=navigator.userAgent||'';
+    var plat=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'';
+    if(/Windows|Win32|Win64/i.test(plat)||/Windows NT/i.test(ua))os='win';
+    else if(/iPad|iPhone|iPod/i.test(ua)||(plat==='MacIntel'&&navigator.maxTouchPoints>1))os='ios';
+    else if(/Mac/i.test(plat)||/Macintosh|Mac OS X/i.test(ua))os='mac';
+  }catch(e){}
+  var detectText=$('detectText'),grid=$('grid');
+  if(os==='win'){detectText.textContent='已识别：Windows';grid.classList.add('win-first');$('card-win').classList.add('picked');$('tag-win').hidden=false;}
+  else if(os==='mac'){detectText.textContent='已识别：macOS';grid.classList.add('mac-first');$('card-mac').classList.add('picked');$('tag-mac').hidden=false;}
+  else if(os==='ios'){detectText.textContent='手机 / 平板暂不支持，请用电脑打开';}
+  else{detectText.textContent='未识别到系统，请按设备选择';}
+
+  /* 2. macOS：按仓库 Releases 实时匹配（规则与 mac/app/updates.cjs 一致） */
+  function pickMac(releases){
+    var tagRe=/^(?:mac(?:os)?[-_])?v?(\d+\.\d+\.\d+(?:\.\d+)?)(?:-mac(?:os)?)?$/i;
+    var urlRe=new RegExp('^https://github\\.com/'+REPO+'/releases/download/[A-Za-z0-9._-]+/[A-Za-z0-9%._+-]+\\.dmg$','i');
+    function newer(a,b){var x=a.split('.'),y=b.split('.');for(var i=0;i<Math.max(x.length,y.length);i++){var d=Number(x[i]||0)-Number(y[i]||0);if(d)return d>0;}return false;}
+    var best=null;
+    (releases||[]).forEach(function(r){
+      if(!r||r.prerelease||r.draft)return;
+      var m=String(r.tag_name||'').match(tagRe),v=m&&m[1]; if(!v)return;
+      var assets=(r.assets||[]).filter(function(a){return /\.dmg$/i.test(a.name||'')&&urlRe.test(a.browser_download_url||'')});
+      if(!assets.length)return;
+      if(best&&!newer(v,best.v))return;
+      var uni=assets.filter(function(a){return /universal/i.test(a.name)})[0]||null;
+      var arm=assets.filter(function(a){return /(^|[-_. ])(arm64|aarch64|apple[-_ ]?silicon)([-_. ]|$)/i.test(a.name)})[0]||uni;
+      var x64=assets.filter(function(a){return /(^|[-_. ])(intel|x64|x86_64|amd64)([-_. ]|$)/i.test(a.name)})[0]||uni;
+      best={v:v,page:GITHUB+'/releases/tag/'+encodeURIComponent(r.tag_name),assets:assets,arm:arm,x64:x64,uni:uni};
+    });
+    return best;
+  }
+
+  function renderMac(state,data){
+    var meta=$('macMeta'),actions=$('macActions'),empty=$('macEmpty'),links=$('macLinks'),note=$('macNote');
+    if(state==='found'){
+      meta.textContent='最新版 v'+data.v+' · '+(data.assets.length)+' 个安装包';
+      var html='';
+      if(data.arm){
+        var armTag=(data.uni&&data.arm===data.uni)?'universal':'arm64';
+        html+='<a class="btn" href="'+data.arm.browser_download_url+'" data-chip="arm">下载 Apple 芯片版（'+armTag+'，'+fmtSize(data.arm.size)+'）</a>';
+      }
+      if(data.x64){
+        var xTag=(data.uni&&data.x64===data.uni)?'universal':'x64';
+        html+='<a class="btn'+(data.arm?' ghost':'')+'" href="'+data.x64.browser_download_url+'" data-chip="x64">下载 Intel 版（'+xTag+'，'+fmtSize(data.x64.size)+'）</a>';
+      }
+      if(!data.arm&&!data.x64)html+='<a class="btn" href="'+data.page+'" target="_blank" rel="noopener">打开该版本发布页选择安装包</a>';
+      actions.innerHTML=html;actions.hidden=false;empty.hidden=true;
+      links.innerHTML='<a href="'+data.page+'" target="_blank" rel="noopener">版本说明与历史版本 <span aria-hidden="true">↗</span></a>';
+      note.textContent='不确定芯片？Apple M 系列（M1 及以后）选 Apple 芯片版，2020 年及更早的 Intel 机型选 Intel 版。';
+    }else if(state==='none'){
+      meta.textContent='暂无可用安装包';
+      actions.hidden=true;actions.innerHTML='';
+      empty.hidden=false;note.textContent='';
+    }else{
+      meta.textContent='暂时无法读取版本信息';
+      actions.innerHTML='<a class="btn ghost" href="'+GITHUB+'/releases" target="_blank" rel="noopener">在 GitHub 发布页查看</a>';
+      actions.hidden=false;empty.hidden=true;
+      note.textContent='网络受限时可在发布页手动查找 macOS 安装包；若发布页只有 Windows 安装包，说明 macOS 版尚未发布。';
+    }
+  }
+
+  function renderWin(releases){
+    var found=null;
+    (releases||[]).forEach(function(r){
+      if(found||!r||r.prerelease||r.draft)return;
+      var a=(r.assets||[]).filter(function(x){return x.name==='LYCampus-Setup.exe'})[0];
+      if(a)found={tag:r.tag_name,size:a.size};
+    });
+    if(found){
+      var m=String(found.tag||'').match(/(\d+\.\d+\.\d+)/);
+      $('winMeta').textContent=(m?'最新正式版 v'+m[1]:'最新正式版')+(found.size?' · '+fmtSize(found.size):'');
+    }
+  }
+
+  function load(){
+    if(!window.fetch){renderMac('error');return;}
+    var ctl=window.AbortController?new AbortController():null;
+    var timer=setTimeout(function(){try{if(ctl)ctl.abort()}catch(e){}},9000);
+    fetch('https://api.github.com/repos/'+REPO+'/releases?per_page=30',{headers:{Accept:'application/vnd.github+json'},signal:ctl?ctl.signal:undefined})
+      .then(function(r){if(!r.ok)throw Error('http '+r.status);return r.json()})
+      .then(function(list){
+        clearTimeout(timer);
+        if(!Array.isArray(list))throw Error('bad list');
+        renderWin(list);
+        var b=pickMac(list);
+        renderMac(b?'found':'none',b);
+      })
+      .catch(function(){clearTimeout(timer);renderMac('error')});
+  }
+  load();
+
+  /* 3. 复制固定地址 */
+  var copyBtn=$('copy');
+  copyBtn.addEventListener('click',function(){
+    var text=($('addr').textContent||'').trim();
+    function done(ok){copyBtn.textContent=ok?'已复制':'请手动选中复制';setTimeout(function(){copyBtn.textContent='复制地址'},1600);}
+    function fallback(){
+      try{
+        var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+        document.body.appendChild(ta);ta.select();var ok=document.execCommand('copy');document.body.removeChild(ta);done(ok);
+      }catch(e){done(false);}
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){done(true);},fallback);
+    }else fallback();
+  });
+})();
+</script>
+</body>
+</html>

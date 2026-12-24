@@ -6,17 +6,28 @@
 > 仓库**只包含参考案例（虚构）数据**：不含 LYSKILL 技能包、不含校招岗位数据、不含任何真实简历或个人信息。
 
 - 作者微信：**liyang7078**（导入 lySkill、校招日更表，或商业授权）
-- GitHub 仓库：**https://github.com/liyang7078/LYCampus**（安装包见 Releases；程序启动后会自动检测该仓库的新版本并在发现新版时弹窗提醒）
+- GitHub 仓库：**https://github.com/liyang7078/LYCampus**（固定下载地址：<https://liyang7078.github.io/LYCampus/> ；程序启动后会自动检测该仓库的新版本并在发现新版时弹窗提醒）
 
 ---
 
-## 下载安装（Windows x64）
+## 下载安装
 
-- **永远最新版（推荐，可直接转发）**：<https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe>
+**固定下载地址（永久不变，自动识别 Windows / macOS，推荐只转发这一条）**：<https://liyang7078.github.io/LYCampus/>
+
+- 在 Windows 上打开 → 给出 Windows 安装包；在 Mac 上打开 → 给出 macOS 安装包（发布后自动按 Apple 芯片 / Intel 给出对应下载按钮）。
+- 该页面由本仓库 [`docs/index.html`](docs/index.html) 经 GitHub Pages 提供，地址不含版本号、长期有效。
+
+### Windows（x64）
+
+- **永远最新版直链（固定不变）**：<https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe>
   - 永久链接：GitHub 会把 `/releases/latest/` 自动指向当前最新正式版，下载到的文件名固定为 `LYCampus-Setup.exe`，发出去不用随版本改，也不需要登录 GitHub。
 - 发布页（可看版本说明与历史版本）：<https://github.com/liyang7078/LYCampus/releases/latest>
 - 下载后双击安装即可；已装旧版的电脑启动后会自动检测新版并弹窗提醒。安装包不内置技能包与岗位数据，装好后按界面提示导入。
-- **macOS 版**：目前为同源 Electron 源码（`mac/`），需在 macOS 上构建与打包，暂无已签名的安装包；说明见 [`mac/README.md`](mac/README.md)。
+
+### macOS
+
+- 固定下载地址会自动匹配最新发布里对应芯片的 `.dmg`（`arm64` / `x64` / `universal`）。
+- 目前暂无已签名的 macOS 安装包：同源 Electron 源码在 `mac/`，需在 macOS 上构建与打包；说明见 [`mac/README.md`](mac/README.md)。
 
 ---
 
@@ -46,7 +57,7 @@
 ├─ mac/                  macOS 同源版（Electron 壳 + 共享 ui/，见 mac/README.md）
 ├─ licenses/             第三方许可原文（WebView2、PDF.js 等）
 ├─ examples/             参考案例（虚构岗位表 + 虚构简历）
-├─ docs/                 架构说明、数据边界
+├─ docs/                 架构说明、数据边界、下载页（index.html → GitHub Pages）
 ├─ README.md / LICENSE / NOTICE / DISCLAIMER.md / PRIVACY.md
 ├─ CONTRIBUTING.md / SECURITY.md / THIRD-PARTY-NOTICES.md / CHANGELOG.md
 └─ .gitignore / .gitattributes / .editorconfig

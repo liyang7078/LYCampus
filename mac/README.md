@@ -47,7 +47,7 @@ npm run dist:arm64     # Apple Silicon
 npm run dist:x64       # Intel
 ```
 
-说明：目前没有 Apple 开发者签名 / 公证证书，产物为未签名 dmg；发布到本仓库 Release 时标签形如 `mac-v0.4.30`，资产名带 `arm64` / `x64`，Mac 端「检查更新」按芯片匹配对应 dmg（`app/updates.cjs`）。
+说明：目前没有 Apple 开发者签名 / 公证证书，产物为未签名 dmg；发布到本仓库 Release 时标签形如 `mac-v0.4.30`，资产名带 `arm64` / `x64`（或 `universal`），Mac 端「检查更新」按芯片匹配对应 dmg（`app/updates.cjs`）；固定下载页 <https://liyang7078.github.io/LYCampus/>（`docs/index.html`）也会自动匹配并给出对应芯片的下载按钮，发布后无需改页面或链接。
 
 ## 数据目录
 

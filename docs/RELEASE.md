@@ -10,6 +10,18 @@ https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.e
 
 `/releases/latest/` 由 GitHub 自动指向当前最新正式版，资产名固定为 `LYCampus-Setup.exe`，所以版本升级时链接不用改。
 
+## 固定下载页（自动识别 Windows / macOS）
+
+```
+https://liyang7078.github.io/LYCampus/
+```
+
+- 页面为 `docs/index.html`（GitHub Pages，源为 `main` 分支 `/docs` 目录，含 `docs/.nojekyll`）；对外只发这一条地址，不随版本变化。
+- 打开时按访问设备自动把对应系统排到最前：Windows 用上面的永久直链；macOS 每次实时读取本仓库 Releases，挑选最新正式发布里符合命名规则的 `.dmg`（Apple 芯片 `arm64`/`aarch64`/`apple-silicon`，Intel `x64`/`intel`/`amd64`/`x86_64`，或 `universal`）。
+- 发布 macOS 版时沿用固定命名规则：Release 标签形如 `mac-v<版本>`（或 `v<版本>-mac`），资产为 `.dmg` 且名称带 `arm64` / `x64`（或 `universal`）；上传后下载页与 Mac 端「检查更新」（`mac/app/updates.cjs`）会自动识别，无需改页面或链接。
+- 未发布 macOS 安装包前，下载页只在 macOS 卡片显示「尚未发布」与 `mac/` 源码说明；不要为占位上传空文件或假资产。
+- 下载页只做展示与跳转，不存储安装包，不含统计脚本。
+
 ## 每次发版的步骤
 
 1. **本地打包**：`开发/源码043/release.ps1` 产出 `交付记录/LYCampus-<ver>-Setup.exe`，并用 `--install-only --target=…\程序\<ver>` 验证安装；本地归档文件名保留版本号，便于回滚。
