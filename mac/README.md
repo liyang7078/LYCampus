@@ -47,7 +47,11 @@ npm run dist:arm64     # Apple Silicon
 npm run dist:x64       # Intel
 ```
 
-说明：目前没有 Apple 开发者签名 / 公证证书，产物为未签名 dmg；发布到本仓库 Release 时标签形如 `mac-v0.4.30`，资产名带 `arm64` / `x64`（或 `universal`），Mac 端「检查更新」按芯片匹配对应 dmg（`app/updates.cjs`）；固定下载页 <https://liyang7078.github.io/LYCampus/>（`docs/index.html`）也会自动匹配并给出对应芯片的下载按钮，发布后无需改页面或链接。
+说明：没有 Apple 开发者签名 / 公证证书，产物为 **ad-hoc 签名 dmg**；发布到本仓库 Release 时标签形如 `mac-v0.4.30`，或把资产追加到已有的 `v<版本>` Release（0.4.30 即追加在 `v0.4.30`，不动 `/releases/latest`）；资产名带 `arm64` / `x64`（或 `universal`），Mac 端「检查更新」按芯片匹配对应 dmg（`app/updates.cjs`），固定下载页 <https://liyang7078.github.io/LYCampus/>（`docs/index.html`）也会自动匹配并给出对应芯片的下载按钮，发布后无需改页面或链接。
+
+### 在 GitHub Actions 上打包（无需 Mac 本机）
+
+仓库 `.github/workflows/macos-dmg.yml`：Actions → **macOS dmg** → Run workflow，输入要追加资产的 Release 标签（如 `v0.4.30`）。运行器（`macos-latest`）依次执行：`node mac/sync.cjs` 合成共享 `ui/` → `npm ci` → `electron-builder --mac dir` 出 arm64 与 x64 两个 `.app` → `codesign --force --deep --sign -` ad-hoc 签名 → `hdiutil` 生成 `dist/LYCampus-<version>-arm64.dmg` / `-x64.dmg` → `gh release upload --clobber` 追加到该 Release，并保留 workflow artifact 7 天。
 
 ## 数据目录
 
@@ -68,6 +72,9 @@ npm run dist:x64       # Intel
 
 ## 状态说明
 
-- 本目录为**源码同源移植**：界面与功能对照 Windows 0.4.30 逐项移植，尚未在 macOS 实机做运行 / 打包 / 智能体登录与调用 / 网申脚本实跑验证。
-- 暂无已签名的 macOS 安装包；Releases 目前只发布 Windows 安装包。
+- 本目录为**源码同源移植**：界面与功能对照 Windows 0.4.30 逐项移植；打包已由 GitHub Actions macOS 运行器完成，但尚未在 macOS 实机验证启动、界面、智能体登录与调用、网申脚本实跑（🕐待核）。
+- 已发布 macOS 安装包（2026-12-24，追加在 Release `v0.4.30`，与 Windows 资产同一 Release）：
+  - `LYCampus-0.4.30-arm64.dmg`（Apple 芯片）135,237,414 B，sha256 `d0a5dc27d099fc2684f51f5c7739452feeb65642a2675d0be242b5a2057bce30`
+  - `LYCampus-0.4.30-x64.dmg`（Intel）143,500,106 B，sha256 `56256dbd4a10c87268396bc2f470859ba22cc215a5bc863d3b8fb7a2f5fb1057`
+  - ad-hoc 签名、未公证：首次打开若提示「无法验证开发者 / 已损坏」，右键 App 选「打开」或到「系统设置 → 隐私与安全性」点「仍要打开」。
 - 依赖的外部资产（LYSKILL 技能包、校招日更表、规则引擎目录）不随仓库分发，按界面提示导入或由作者授权提供。

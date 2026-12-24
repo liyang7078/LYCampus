@@ -117,3 +117,8 @@
 ## 0.4.30 · 固定下载页（2026-12-24）
 - 新增 `docs/index.html` + `docs/.nojekyll`（GitHub Pages，固定地址 <https://liyang7078.github.io/LYCampus/>）：打开后按访问设备把对应系统排到最前；Windows 走固定直链 `…/releases/latest/download/LYCampus-Setup.exe`，macOS 实时读取 Releases 自动匹配最新发布里对应芯片的 `.dmg`（尚无 macOS 安装包时显示源码构建说明），纯静态、无统计脚本。
 - `README.md`、`docs/RELEASE.md`、`mac/README.md` 补充固定下载地址与 macOS 资产命名规则（`mac-v<版本>`、资产名带 `arm64`/`x64` 或 `universal`）。
+
+## 0.4.30 · macOS 安装包发布（2026-12-24）
+- 新增 `.github/workflows/macos-dmg.yml`：Actions 手动触发（输入已有 Release 标签，默认 `v0.4.30`），在 GitHub 托管 macOS 运行器上 `node mac/sync.cjs` → `npm ci` → `electron-builder --mac dir`（arm64 + x64）→ ad-hoc `codesign` → `hdiutil` 出 dmg → `gh release upload` 追加资产。
+- Release `v0.4.30` 新增两个资产（与 Windows `LYCampus-Setup.exe` 同一 Release，`/releases/latest` 不变）：`LYCampus-0.4.30-arm64.dmg`（135,237,414 B，sha256 `d0a5dc27…ce30`）、`LYCampus-0.4.30-x64.dmg`（143,500,106 B，sha256 `56256dbd…1057`）；ad-hoc 签名、未公证。固定下载页与 Mac 端「检查更新」按命名自动匹配，无需改链接。
+- `README.md`、`docs/RELEASE.md`、`mac/README.md` 同步 macOS 下载说明、Actions 打包方式与「macOS 资产不要单独新建最新 Release」注意项；`docs/index.html` 在匹配到 macOS 安装包时补充首次打开提示（右键打开 / 隐私与安全性仍要打开）。

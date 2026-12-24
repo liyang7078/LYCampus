@@ -196,7 +196,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",mo
       if(!data.arm&&!data.x64)html+='<a class="btn" href="'+data.page+'" target="_blank" rel="noopener">打开该版本发布页选择安装包</a>';
       actions.innerHTML=html;actions.hidden=false;empty.hidden=true;
       links.innerHTML='<a href="'+data.page+'" target="_blank" rel="noopener">版本说明与历史版本 <span aria-hidden="true">↗</span></a>';
-      note.textContent='不确定芯片？Apple M 系列（M1 及以后）选 Apple 芯片版，2020 年及更早的 Intel 机型选 Intel 版。';
+      note.textContent='不确定芯片？Apple M 系列（M1 及以后）选 Apple 芯片版，2020 年及更早的 Intel 机型选 Intel 版。首次打开若提示“无法验证开发者”或“已损坏”，请在 App 上右键选「打开」，或到「系统设置 → 隐私与安全性」点「仍要打开」（ad-hoc 签名、未做 Apple 公证，请确认文件来自本仓库 Release）。';
     }else if(state==='none'){
       meta.textContent='暂无可用安装包';
       actions.hidden=true;actions.innerHTML='';
