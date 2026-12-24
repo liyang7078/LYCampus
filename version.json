@@ -1,7 +1,7 @@
 {
-  "version": "0.4.30",
-  "tag": "v0.4.30",
-  "note": "投递设置新增图片简历（打招呼先发图片再发招呼语，平台没有图片入口时自动只发文字）；新增防检测拟人节奏（随机等待、长休息、分段输入、风控提示即停）；需网申岗位自动登记并可在网申队列批量自动填写，停在提交前由本人核对提交。",
+  "version": "0.4.31",
+  "tag": "v0.4.31",
+  "note": "平台默认打开直达职位列表页（智联招聘 sou.zhaopin.com、前程无忧 we.51job.com/pc/search、猎聘 liepin.com/zhaopin、应届生 q.yingjiesheng.com/jobs/search，BOSS 不变）；开始自动投递第一弹窗改为「核对扫描结果（未过滤）」，显示读到 / 预计可投 / 预计过滤 / 本轮最多执行数量并逐条标注预计状态，预计过滤的默认不勾；投递设置与核对弹窗明确提示页面扫描读不到哪些字段，以及已选条件是不生效还是会全部排除。",
   "page": "https://github.com/liyang7078/LYCampus/releases",
   "setup": "https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe"
 }

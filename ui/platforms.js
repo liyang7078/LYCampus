@@ -140,7 +140,7 @@ function enterPlatform(){
  go('delivery')
  if(!batch&&!demo()&&!platformURL&&!loadingPortal)togglePortal(portalKey())
 }
-async function platformOpen(k=portalKey(),url=portals[k],slot='search',restore=false){
+async function platformOpen(k=portalKey(),url=portalLists[k]||portals[k],slot='search',restore=false){
  if(!k||!portals[k]||hostnameKey(url)!==k)return toast('请输入当前招聘平台的职位链接。')
  if(batch||loadingPortal)return
  let seq=++portalEpoch
@@ -159,7 +159,7 @@ async function platformOpen(k=portalKey(),url=portals[k],slot='search',restore=f
  }catch(e){toast(e.message)}
  finally{if(seq===portalEpoch){loadingPortal=false;frameFit.last='';if(page==='delivery'&&!$('dialog').open)go()}}
 }
-function togglePortal(k){return platformOpen(k,searchTabs.get(k)||portals[k],'search',searchTabs.has(k))}
+function togglePortal(k){return platformOpen(k,searchTabs.get(k)||portalLists[k]||portals[k],'search',searchTabs.has(k))}
 function returnSearch(){return togglePortal(portalKey())}
 function restoreChoice(){
  const k=portalKey()
@@ -173,7 +173,7 @@ function autoPrefs(){
 }
 function modeChange(k){autoPrefs().action=k;save()}
 function platformMore(){
- let k=portalKey(),address=observedAddress||platformURL||portals[k]
+ let k=portalKey(),address=observedAddress||platformURL||portalLists[k]||portals[k]
  modal('平台与方案','<p class="mini">投递判断：'+(agentReady()?'已接入 '+E(agentBank())+'（脚本判不清或结果不明时由它看页面决定，成功必须有页面原文证据）':'未接入智能体（按内置规则，遇歧义会停下待核对）')+'</p><div class="two"><label>当前方案'+pickPlan()+'</label><label>每轮岗位数<input min="1" max="100" type="number" value="'+Number(autoPrefs().limit)+'" id="runCount"></label></div>'+
  (demo()?'<p>当前使用示例数据，不连接外部平台。</p>':field('当前页面','portalUrl',address)+'<div class="line gap">'+B('打开页面',"platformOpen(portalKey(),v('portalUrl'))")+B('返回上一页',"closeD();platformCall('back')")+B('刷新',"closeD();platformCall('reload')")+L('关闭这个网页','dropPortal()')+'</div>')+
  '<div class="divider"></div><div class="line">'+B('查回复·自动发简历','checkReplies()')+B('按档案填平台简历','fillPlatformProfile()')+B('招呼语','greetSettings()')+B('投递设置',"go('rules')")+B('投递分析',"go('stats')")+B('手动加岗','detail()')+transferButton()+'</div>',B('取消','closeD()')+P('保存配置','savePortalMode()'))
@@ -246,9 +246,10 @@ function pendingRound(k){
  let r=db.roundsBySite?.[k]
  return r?.items?.length?r:null
 }
-function offerRound(rows,k,why=[],hello=false){
+function offerRound(rows,k,why=[],hello=false,scanned=false){
  reviewedBatch={rows,k,space:db}
- modal((demo()?'本地演练 · ':'')+k+' · '+(hello?'发送招呼语':'投递平台在线简历'),'<div class="warn">'+(demo()?'模拟结果仅用于演练。':hello?'将逐个点击沟通入口并发送下列文字。打开沟通本身也可能通知对方。':'将逐个点击投递按钮，使用该平台当前账号的在线简历。不会自动上传工作台中的附件。请先核对平台账号与在线简历。')+'</div>'+(hello&&!demo()&&k==='BOSS直聘'?'<div class="warn gap">注意：BOSS直聘点击「立即沟通」会先自动发送平台默认招呼语，随后再补发上方自定义招呼语，对方将看到两条消息。</div>':'')+(hello&&!demo()&&k!=='前程无忧'?'<div class="warn gap">'+(db.imgCV&&plan().imgFirst!==false?'已开启图片简历：每个岗位会先发图片简历，再发招呼语；平台聊天窗没有图片入口时自动只发文字。':'未开启图片简历：只发文字招呼语。可在「投递设置 → 图片简历」上传。')+'</div>':'')+(hello&&!demo()?'<div class="line gap mini"><button type="button" class="tiny" id="aiGreetBtn" onclick="aiGreetings()">智能体按岗位写招呼语</button><small>只填入下方输入框，逐条核对后才会发送；改过的内容以输入框为准。</small></div>':'')+rows.map((r,i)=>'<article><label><input class="batchPick" type="checkbox" value="'+i+'" checked> '+E(r.company+' · '+r.role)+'</label>'+(hello?area('招呼语','msg'+i,r.message,2):'')+(!demo()?'<small>'+E(new URL(r.url).hostname)+'</small>':'')+'</article>').join('')+(why.length?'<details><summary>过滤 '+why.length+' 个岗位</summary>'+E(why.join('；'))+'</details>':'')+'<p>如遇登录、验证、额外确认或不明结果会停止。离开页面会停止后续操作，未处理的岗位可在首页继续。</p>',B('取消','closeD()')+P(demo()?'开始演练':hello?'确认并发送招呼':'确认并投递','executeBatch()'))
+ let gap=scanned?scanGapLines(plan()):[]
+ modal((demo()?'本地演练 · ':'')+k+' · '+(hello?'发送招呼语':'投递平台在线简历'),'<div class="warn">'+(demo()?'模拟结果仅用于演练。':hello?'将逐个点击沟通入口并发送下列文字。打开沟通本身也可能通知对方。':'将逐个点击投递按钮，使用该平台当前账号的在线简历。不会自动上传工作台中的附件。请先核对平台账号与在线简历。')+'</div>'+(gap.length?'<div class="warn gap">本轮岗位来自页面扫描：'+E(gap.join('；'))+'</div>':'')+(hello&&!demo()&&k==='BOSS直聘'?'<div class="warn gap">注意：BOSS直聘点击「立即沟通」会先自动发送平台默认招呼语，随后再补发上方自定义招呼语，对方将看到两条消息。</div>':'')+(hello&&!demo()&&k!=='前程无忧'?'<div class="warn gap">'+(db.imgCV&&plan().imgFirst!==false?'已开启图片简历：每个岗位会先发图片简历，再发招呼语；平台聊天窗没有图片入口时自动只发文字。':'未开启图片简历：只发文字招呼语。可在「投递设置 → 图片简历」上传。')+'</div>':'')+(hello&&!demo()?'<div class="line gap mini"><button type="button" class="tiny" id="aiGreetBtn" onclick="aiGreetings()">智能体按岗位写招呼语</button><small>只填入下方输入框，逐条核对后才会发送；改过的内容以输入框为准。</small></div>':'')+rows.map((r,i)=>'<article><label><input class="batchPick" type="checkbox" value="'+i+'" checked> '+E(r.company+' · '+r.role)+'</label>'+(hello?area('招呼语','msg'+i,r.message,2):'')+(!demo()?'<small>'+E(new URL(r.url).hostname)+'</small>':'')+'</article>').join('')+(why.length?'<details><summary>过滤 '+why.length+' 个岗位</summary>'+E(why.join('；'))+'</details>':'')+'<p>如遇登录、验证、额外确认或不明结果会停止。离开页面会停止后续操作，未处理的岗位可在首页继续。</p>',B('取消','closeD()')+P(demo()?'开始演练':hello?'确认并发送招呼':'确认并投递','executeBatch()'))
 }
 function greetBad(t){
  return !t||t.length<20||t.length>500||/仅凭|现有信息|建议你|你可以提供|请提供|需要你提供|我无法|无法确认|匹配点|简历匹配|分析|要求.*但|略带|待处理|不执行|未明确|希望我|作为数据|数据处理|补充你|抱歉|对不起|作为AI|语言模型|无法完成|不能完成|不能协助/.test(t)||/^[「"“]/.test(t)
@@ -411,8 +412,18 @@ async function readPortalJobs(andRun=false){
  let space=db,k=portalKey(),res=await platformCall('scan',portals[k])
  if(space!==db||k!==portalKey()||page!=='delivery')return
  if(!res?.list?.length)return modal('没有读到可确认的岗位',E(res?.stop||'请先搜索职位并等页面加载。当前布局可能不支持自动识别，可粘贴岗位详情链接到看板。'),B('返回','closeD()')+P('手动加岗','detail()'))
- selectedSheet=res.list.filter(x=>hostnameKey(x.url)===k).map(x=>({...x,id:id(),rev:0,kind:'',status:0,cv:'',site:k,raw:[['月薪',x.pay]]}))
- modal('核对岗位列表','<p>仅选择单位和岗位正确的记录，按链接及同公司同岗去重后加入看板。</p>'+selectedSheet.map((j,i)=>'<label><input type="checkbox" class="portalItem" value="'+i+'" checked> '+E(jn(j))+'　'+E(j.city)+' '+E(j.pay)+'</label>').join(''),B('返回','closeD()')+P('加入看板并核对本轮','collectSelected()'))
+ selectedSheet=res.list.filter(x=>hostnameKey(x.url)===k).map(x=>({...x,id:id(),rev:0,kind:'',status:0,cv:'',site:k,scan:1,raw:[['月薪',x.pay]]}))
+ let p={...plan(),portal:k},prefs=autoPrefs(),hello=prefs.action==='hello'
+ let resolved=selectedSheet.map(x=>db.board.find(j=>j.url===x.url||hostnameKey(j.url)===k&&j.company===x.company&&j.role===x.role)||x)
+ let pre=roundScreen(resolved,k,hello,p,true),limit=Math.max(1,+prefs.limit||1),seenPass=0,gaps=scanGapLines(p)
+ let rows=selectedSheet.map((j,i)=>{
+  let b=pre.blocked.get(resolved[i]),over=false;if(!b){seenPass++;over=seenPass>limit}
+  let tag=b?'<span class="warn">预计过滤：'+E(b)+'</span>':over?'<span class="mini">可投 · 超出本轮 '+limit+' 个，留到下一轮</span>':'<span class="mini">预计可投</span>'
+  return '<label><input type="checkbox" class="portalItem" value="'+i+'"'+(b?'':' checked')+'> '+E(jn(j))+'　'+E(j.city)+' '+E(j.pay)+' '+tag+'</label>'
+ }).join('')
+ let summary='<p>页面读到 <b>'+selectedSheet.length+'</b> 个 · 预计可投 <b>'+pre.pass+'</b> 个 · 预计过滤 <b>'+pre.why.length+'</b> 个 · 本轮最多执行 <b>'+Math.min(pre.pass,limit)+'</b> 个（每轮岗位数 '+limit+'）。</p><p class="mini">这是未按投递方案过滤的扫描结果；预计过滤的默认不勾。确认后仍会按方案过滤并按数量截取，以下一步核对名单为准。</p>'
+ if(gaps.length)summary+='<div class="warn gap">页面扫描读不到所选筛选字段：'+E(gaps.join('；'))+'</div>'
+ modal('核对扫描结果（未过滤）',summary+rows,B('返回','closeD()')+P('加入看板并核对本轮','collectSelected()'))
 }
 function collectSelected(){
  let a=[]
@@ -422,24 +433,30 @@ function collectSelected(){
  a.push(old||x)
  }
  if(!a.length)return toast('请选择岗位。')
- db.recentLists??={};db.recentLists[portalKey()]=[...new Set(a.map(j=>j.id))];selectedSheet=[];go();reviewBatch(a)
+ db.recentLists??={};db.recentLists[portalKey()]=[...new Set(a.map(j=>j.id))];selectedSheet=[];go();reviewBatch(a,null,true)
 }
-function reviewBatch(candidates,prior=null){
- if(batch)return
- let k=portalKey(),prefs=autoPrefs(),p={...plan(),portal:k},hello=prefs.action==='hello'
+function roundScreen(source,k,hello,p,full=false){
+ let prefs=autoPrefs()
  let seen=new Set(db.board.filter(j=>j.status>=3&&j.status<7||j.outreach?.status==='已打招呼').map(j=>j.company))
- let source=candidates||(demo()?sampleList():usable().filter(j=>hostnameKey(j.url)===k))
- let why=[],rows=[],urls=new Set()
+ let why=[],blocked=new Map(),rows=[],urls=new Set(),pass=0
  for(let j of source){
  let block=demo()?'':hostnameKey(j.url)!==k?'非本平台':j.outreach?.status==='待核对'?'上次操作尚未确认':hello&&j.outreach?.status==='已打招呼'?'已打招呼':blockReason(j,p,seen)
- if(!demo()&&!hello&&j.outreach?.status==='已打招呼'&&!db.board.some(x=>x!==j&&x.company===j.company&&(x.status>=3||x.outreach?.status==='已打招呼'))&&!rows.some(x=>x.company===j.company))block=blockReason(j,p,new Set());if(!demo()&&db.board.some(x=>x.id!==j.id&&x.url===j.url&&(x.status>=3||x.outreach?.status)))block='相同链接已有操作记录';if(!demo()&&urls.has(j.url))block='重复链接';if(block){why.push(jn(j)+' · '+block);continue}
- seen.add(j.company);urls.add(j.url);rows.push({id:j.id,url:j.url,company:j.company,role:j.role,rev:j.rev,message:hello?prefs.greeting.replaceAll('{公司}',()=>j.company).replaceAll('{岗位}',()=>j.role):'',jd:String(j.jd||'').slice(0,700),action:prefs.action,imgFirst:hello&&plan().imgFirst!==false&&!!(db.imgCV&&db.imgCV.path)?1:0,imgPath:hello&&db.imgCV?String(db.imgCV.path||''):''})
- if(rows.length>=+prefs.limit)break
+ if(!demo()&&!hello&&j.outreach?.status==='已打招呼'&&!db.board.some(x=>x!==j&&x.company===j.company&&(x.status>=3||x.outreach?.status==='已打招呼'))&&!rows.some(x=>x.company===j.company))block=blockReason(j,p,new Set());if(!demo()&&db.board.some(x=>x.id!==j.id&&x.url===j.url&&(x.status>=3||x.outreach?.status)))block='相同链接已有操作记录';if(!demo()&&urls.has(j.url))block='重复链接';if(block){why.push(jn(j)+' · '+block);blocked.set(j,block);continue}
+ seen.add(j.company);urls.add(j.url);pass++
+ if(rows.length<+prefs.limit)rows.push({id:j.id,url:j.url,company:j.company,role:j.role,rev:j.rev,message:hello?prefs.greeting.replaceAll('{公司}',()=>j.company).replaceAll('{岗位}',()=>j.role):'',jd:String(j.jd||'').slice(0,700),action:prefs.action,imgFirst:hello&&plan().imgFirst!==false&&!!(db.imgCV&&db.imgCV.path)?1:0,imgPath:hello&&db.imgCV?String(db.imgCV.path||''):''})
+ if(!full&&rows.length>=+prefs.limit)break
  }
+ return {rows,why,blocked,pass,scanned:source.some(j=>j.scan)}
+}
+function reviewBatch(candidates,prior=null,fromScan=false){
+ if(batch)return
+ let k=portalKey(),prefs=autoPrefs(),p={...plan(),portal:k},hello=prefs.action==='hello'
+ let source=candidates||(demo()?sampleList():usable().filter(j=>hostnameKey(j.url)===k))
  if(!source.length&&platformURL)return readPortalJobs(true)
+ let {rows,why,scanned}=roundScreen(source,k,hello,p)
  if(!rows.length)return modal('没有可执行的岗位',why.length?why.map(x=>'<p>'+E(x)+'</p>').join(''):'请先打开招聘平台，在搜索结果页读取列表。',B('返回','closeD()')+P('投递设置',"go('rules')"))
  if(prior)for(let r of rows){let old=prior.items.find(x=>x.id===r.id);if(old)r.message=old.message}
- offerRound(rows,k,why,hello)
+ offerRound(rows,k,why,hello,fromScan||scanned)
 }
 let reviewedBatch
 function delayPortal(ms){return new Promise(r=>setTimeout(r,ms))}
@@ -721,7 +738,7 @@ async function runScheduledRound(pl,s){
   go('delivery')
   toast('定时投递 · '+pl.name+' · '+s.time)
   if(!platformURL||hostnameKey(platformURL)!==k){
-   let url=pl.listUrl&&hostnameKey(pl.listUrl)===k?pl.listUrl:portals[k]
+   let url=pl.listUrl&&hostnameKey(pl.listUrl)===k?pl.listUrl:portalLists[k]||portals[k]
    await platformOpen(k,url,'search')
    await delayPortal(2500)
   }
@@ -735,7 +752,7 @@ async function runScheduledRound(pl,s){
   for(let x of res.list){
    if(hostnameKey(x.url)!==k)continue
    let j=db.board.find(o=>o.url===x.url||hostnameKey(o.url)===k&&o.company===x.company&&o.role===x.role)
-   if(!j){j={...x,id:id(),rev:0,kind:'',status:0,cv:'',site:k,raw:[['月薪',x.pay]]};db.board.push(j)}
+   if(!j){j={...x,id:id(),rev:0,kind:'',status:0,cv:'',site:k,scan:1,raw:[['月薪',x.pay]]};db.board.push(j)}
    if(j.outreach?.status==='待核对'||urls.has(j.url)||j.status>=3)continue
    let why=hello&&j.outreach?.status==='已打招呼'?'已打招呼':blockReason(j,p,seen)
    if(why)continue

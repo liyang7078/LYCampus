@@ -122,3 +122,10 @@
 - 新增 `.github/workflows/macos-dmg.yml`：Actions 手动触发（输入已有 Release 标签，默认 `v0.4.30`），在 GitHub 托管 macOS 运行器上 `node mac/sync.cjs` → `npm ci` → `electron-builder --mac dir`（arm64 + x64）→ ad-hoc `codesign` → `hdiutil` 出 dmg → `gh release upload` 追加资产。
 - Release `v0.4.30` 新增两个资产（与 Windows `LYCampus-Setup.exe` 同一 Release，`/releases/latest` 不变）：`LYCampus-0.4.30-arm64.dmg`（135,237,414 B，sha256 `d0a5dc27…ce30`）、`LYCampus-0.4.30-x64.dmg`（143,500,106 B，sha256 `56256dbd…1057`）；ad-hoc 签名、未公证。固定下载页与 Mac 端「检查更新」按命名自动匹配，无需改链接。
 - `README.md`、`docs/RELEASE.md`、`mac/README.md` 同步 macOS 下载说明、Actions 打包方式与「macOS 资产不要单独新建最新 Release」注意项；`docs/index.html` 在匹配到 macOS 安装包时补充首次打开提示（右键打开 / 隐私与安全性仍要打开）。
+
+## 0.4.31（2026-12-24）
+- 平台默认页：首次打开平台改为直达职位列表页——智联招聘 `https://sou.zhaopin.com/`、前程无忧 `https://we.51job.com/pc/search`、猎聘 `https://www.liepin.com/zhaopin/`、应届生 `https://q.yingjiesheng.com/jobs/search/`，BOSS 直聘不变；已打开的标签页仍优先，定时投递同样使用列表页。域名归属判断仍按原主域名。
+- 扫描预筛：开始自动投递第一弹窗改为「核对扫描结果（未过滤）」，顶部显示页面读到 / 预计可投 / 预计过滤 / 本轮最多执行数量，逐条标注「预计可投」「预计过滤：原因」「超出本轮，留到下一轮」；预计过滤的默认不勾选，超出本轮数量的仍会加入看板留到下一轮。预览与实际执行共用同一段过滤规则。
+- 字段缺口提示：投递设置「精准过滤」卡片新增说明——页面扫描读不到学历、经验、公司规模、每周到岗、实习时长、更新时间、工时、近期活跃、双休、仅收藏等字段；已选这些条件时按是否勾选「缺少所选条件也排除」分别提示「不生效」还是「会全部排除」。核对弹窗在扫描来源下同步提示。
+- 源码同源：`ui/app.js`、`ui/delivery.js`、`ui/platforms.js`、`src/LY.cs`、`src/Storage.cs` 与 Windows 0.4.31 同步；macOS 端版本号升至 0.4.31；Windows 安装包 `LYCampus-0.4.31-Setup.exe` 与 macOS dmg 追加在 Release `v0.4.31`。
+- 待核：5 个默认列表页地址尚未逐一在真实平台窗口验证能否直出岗位卡片；macOS 包仍为 ad-hoc 签名、未公证，未在 macOS 实机验证。

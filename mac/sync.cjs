@@ -1,4 +1,4 @@
-// 同源同步：把共享前端（本仓库根 ui/ 或 Windows 0.4.30 开发目录 ui/）拷入 app/ui，
+// 同源同步：把共享前端（本仓库根 ui/ 或 Windows 0.4.31 开发目录 ui/）拷入 app/ui，
 // 校验界面脚本清单与基线哈希，并生成单文件浏览版 LY-Mac-0.4.html。
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto')
 const root=__dirname,app=path.join(root,'app'),dir=path.join(app,'ui')
@@ -7,15 +7,15 @@ const read=x=>fs.readFileSync(x,'utf8')
 const digest=x=>crypto.createHash('sha256').update(fs.readFileSync(x)).digest('hex')
 const arg=process.argv[2]
 const src=arg?path.resolve(arg):(fs.existsSync(path.join(root,'..','src'))?path.join(root,'..'):'')
-if(!src){console.error('用法: node sync.cjs <Windows 0.4.30 开发目录 | 本仓库根>');process.exit(1)}
+if(!src){console.error('用法: node sync.cjs <Windows 0.4.31 开发目录 | 本仓库根>');process.exit(1)}
 const base=path.join(src,'ui')
 const csharpFile=[path.join(src,'source','LY.cs'),path.join(src,'src','LY.cs')].find(f=>fs.existsSync(f))
-if(!csharpFile)throw Error('未找到 LY.cs：需要 Windows 0.4.30 源码目录或本仓库根')
+if(!csharpFile)throw Error('未找到 LY.cs：需要 Windows 0.4.31 源码目录或本仓库根')
 const doc=read(path.join(base,'index.html'))
 const names=Array.from(doc.matchAll(/<script src="?([\w-]+\.js)"?>/g),x=>x[1])
 const list=read(csharpFile).match(/foreach\(string name in new\[\]\{("affields"[^}]+)\}/)?.[1]
 if(!list||JSON.parse('['+list+']').map(x=>x+'.js').join()!==names.join())throw Error('script order differs')
-if(!read(path.join(base,'app.js')).includes("APP_VER='0.4.30'"))throw Error('Review version before switching')
+if(!read(path.join(base,'app.js')).includes("APP_VER='0.4.31'"))throw Error('Review version before switching')
 fs.mkdirSync(dir,{recursive:true})
 for(let file of [...names,'reader.js','style.css','LY.png','pdf.mjs','pdf.worker.mjs','cmaps']){
  if(file==='cmaps'){
@@ -27,7 +27,7 @@ fs.copyFileSync(path.join(src,'licenses','PDFjs.txt'),path.join(dir,'PDFjs.txt')
 fs.copyFileSync(path.join(base,'platform-page.js'),path.join(app,'platform-page.js'))
 fs.copyFileSync(path.join(base,'LY.png'),path.join(app,'avatar.png')) // 打包图标与界面 Logo 同图，仓库不重复存一份
 const sha=Object.fromEntries([...names,'style.css','reader.js','LY.png','pdf.mjs','pdf.worker.mjs'].map(k=>[k,digest(path.join(base,k))]))
-fs.writeFileSync(baseline,JSON.stringify({version:'0.4.30',names,sha,platform:digest(path.join(app,'platform-page.js'))},null,2))
+fs.writeFileSync(baseline,JSON.stringify({version:'0.4.31',names,sha,platform:digest(path.join(app,'platform-page.js'))},null,2))
 fs.writeFileSync(dest,doc.replace('<script src=affields.js>','<script src="fflate.js"></script><script src=affields.js>').replace('<script>boot()','<script src="mac.js"></script><script>boot()'))
 const {sha:expected,names:mods,platform}=JSON.parse(fs.readFileSync(baseline,'utf8'))
 if(digest(path.join(app,'platform-page.js'))!==platform)throw Error('Platform adapter changed')

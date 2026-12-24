@@ -1,5 +1,8 @@
 'use strict'
 const portals={'BOSS直聘':'https://www.zhipin.com/web/geek/jobs','智联招聘':'https://www.zhaopin.com/','前程无忧':'https://www.51job.com/','猎聘':'https://www.liepin.com/','应届生':'https://www.yingjiesheng.com/'}
+// 默认打开直达职位列表页；portals 仍作域名基准（平台归属判断/登录态清理依赖它，不能换）
+const portalLists={'BOSS直聘':'https://www.zhipin.com/web/geek/jobs','智联招聘':'https://sou.zhaopin.com/','前程无忧':'https://we.51job.com/pc/search','猎聘':'https://www.liepin.com/zhaopin/','应届生':'https://q.yingjiesheng.com/jobs/search/'}
+function portalHome(k){return portalLists[k]||portals[k]||''}
 function platformOf(j){
 if(j.site&&/boss/i.test(j.site))return 'BOSS直聘';let domain=safe(j.url)?new URL(j.url).hostname:''
 return Object.entries(portals).find(([k,u])=>domain&&('.'+domain).endsWith('.'+new URL(u).hostname.replace(/^www\./,''))||j.site===k)?.[0]||'企业官网'}
@@ -36,6 +39,20 @@ if(p.hours&&!has(rawValue(j,['工作时间','工时','作息','上班时间'])+'
 if(p.active&&!/刚刚|今日|近3天|活跃中/.test(rawValue(j,['HR活跃','活跃时间'])))return '活跃度待核'
 if(p.recent){let d=Date.parse(rawValue(j,['更新日期','刷新日期']));if(!Number.isFinite(d)?p.strict:Date.now()-d>86400000*p.recent)return '更新时间'}
 return ''}
+// 页面扫描岗位只有 公司/岗位/城市/薪资/卡片文字，以下已选条件读不到字段
+function scanGapList(p){
+let a=[],add=(on,name,mode)=>{if(on)a.push({name,mode})}
+add(p.education,'学历要求','strict');add(p.experience,'工作经验','strict');add(p.size,'公司规模','strict');add(p.days,'实习每周到岗','strict');add(p.duration,'实习时长','strict');add(p.recent,'最近更新','strict')
+add(p.weekend,'有双休标注','always');add(p.hours,'作息 / 工时','always');add(p.active,'有近期活跃标注','always');add(p.star,'仅收藏','always')
+if(p.kind==='campus')a.push({name:'招聘类型（校招）',mode:'always'})
+if(p.kind==='other')a.push({name:'招聘类型（其他）',mode:'always'})
+return a}
+function scanGapLines(p){
+let a=scanGapList(p);if(!a.length)return []
+let lines=[],always=a.filter(x=>x.mode==='always').map(x=>x.name),strict=a.filter(x=>x.mode==='strict').map(x=>x.name)
+if(always.length)lines.push('扫描岗位会被全部排除：'+always.join('、'))
+if(strict.length)lines.push((p.strict?'已勾「缺少所选条件也排除」→ 会全部排除：':'未勾「缺少所选条件也排除」→ 不生效：')+strict.join('、'))
+return lines}
 function deliveries(){
 let p=plan(),seen=new Set(db.board.filter(x=>x.status>=3&&x.status<7).map(x=>x.company)),pass=[],skip=[]
 for(let j of usable()){
@@ -103,7 +120,7 @@ function clearCvImage(){
 }
 function deliveryRules(){
 let p=plan(),pref=autoPrefs(),f=(n,k,ph='')=>field(n,'z_'+k,p[k],ph),check=(k,n)=>'<label class="pill"><input type="checkbox" id="z_'+k+'" '+(p[k]?'checked':'')+'>'+n+'</label>'
-let sum=(p.schedules||[]).reduce((t,s)=>t+(+s.qty||0),0),nx=nextSchedule(p)
+let sum=(p.schedules||[]).reduce((t,s)=>t+(+s.qty||0),0),nx=nextSchedule(p),gaps=scanGapLines(p)
 return title('投递设置','上方管方案（筛选与节奏），下方管当前平台（动作、每轮数量、招呼语），切换平台互不影响。',pickPlan()+B('新建方案','makePlan()')+B('重命名','renamePlan()')+L('删除','removePlan()')+P('保存方案','commitPlan()'))+
 '<div class="two">'+platformPanel(pref)+
 card('<h2>投递方案</h2><div class="two">'+f('方案名称','name')+f('职位列表地址','listUrl',p.listUrl,'定时投递时自动打开，可留空')+selectOf('z_portal','分析范围',platformList(),p.portal)+field('每日上限','z_dailyCap',p.dailyCap||40,'1—200')+selectOf('z_pace','投递节奏',[['1.5','保守（间隔更长）'],['1','标准'],['0.6','快（间隔更短）']],String(p.pace||'1'))+'<label>招聘类型'+kindSelect(p.kind,'').replace('<select','<select id=z_kind')+'</label></div>'+f('提醒时间','times','例如 09:30 14:00')+'<p>到点仅提醒，开始前核对本轮岗位。</p><div>'+check('unique','同公司不重复')+check('star','仅收藏')+'</div>'+area('跟进语（可用 {公司} 和 {岗位}）','z_later',p.later,2)+selectOf('z_delay','提交多久后提示跟进',[12,24,48,72].map(x=>[String(x),x+' 小时']),p.delay)+'<p>切换方案用右上角下拉；精准过滤与名单由每个方案各自保存。</p>')+'</div>'+
@@ -119,7 +136,7 @@ card('<h2>精准过滤</h2><p>不选即不限，可多选（命中任一即通�
  '<div class="filterItem"><span class="tagLabel">最低月薪 K</span><input id="z_low" type="number" min="0" placeholder="不限" value="'+E(p.low||'')+'"></div>'+
  '<div class="filterItem"><span class="tagLabel">最高月薪 K</span><input id="z_high" type="number" min="0" placeholder="不限" value="'+E(p.high||'')+'"></div>'+
  '<div class="filterItem"><span class="tagLabel">作息 / 工时</span><input id="z_hours" placeholder="如 双休 9:00-18:00" value="'+E(p.hours||'')+'"></div>'+
- '</div><div class="line gap">'+check('weekend','有双休标注')+check('active','有近期活跃标注')+check('strict','缺少所选条件也排除')+'</div><p>行业表格可能不含薪资、活跃度或排班信息。双休和近期活跃需有明确标注。</p><div class="line gap">'+P('保存并去投递','commitPlan(true)')+'</div>')+
+ '</div><div class="line gap">'+check('weekend','有双休标注')+check('active','有近期活跃标注')+check('strict','缺少所选条件也排除')+'</div><p>行业表格可能不含薪资、活跃度或排班信息。双休和近期活跃需有明确标注。</p><p class="mini">自动投递只读取招聘页面的岗位卡片：公司、岗位、城市、薪资文本、卡片文字可用；学历、经验、规模、到岗、实习时长、更新时间、工时、活跃、双休、仅收藏等字段读不到（招聘类型只有「实习」可按岗位名判断）。</p>'+(gaps.length?'<p class="warn gap">当前方案已选中的条件在扫描岗位上：'+E(gaps.join('；'))+'</p>':'')+'<div class="line gap">'+P('保存并去投递','commitPlan(true)')+'</div>')+
 card('<h2>回复与简历</h2><p>对方在沟通里索要简历时，由工作台在平台聊天页自动回应。只发平台账号里已有的在线/附件简历，不会替你在平台新建简历；平台在线简历用「投递首页 → 填平台简历」按网申档案填写。</p><div class="line gap"><label class="pill"><input type="checkbox" id="z_autoResume" '+(p.autoResume!==false?'checked':'')+'> 对方索要简历时自动发送</label>'+'</div><p class="mini">只有 1 份简历时默认直接发；有多份简历时按当前岗位/公司匹配方向版或岗位专版，匹配不出唯一一份就不自动发，登记后由本人处理。平台按钮和页面结构未在全部平台真机验收。</p>')+
 cvImgCard(p)+humanizeCard(p)+card('<h2>名单管理</h2><p>白名单是必须满足的条件（命中任一）；黑名单命中任一即排除。每个词不含空格。</p><div class="two">'+
  tagField('include','岗位白名单','岗位名关键词，如 会计')+tagField('whiteCo','公司白名单','公司名关键词')+tagField('banCo','排除公司','不投的公司名')+tagField('ban','排除关键词','岗位或描述中出现即排除')+'</div>')+

@@ -1,5 +1,5 @@
 {
-  "version": "0.4.30",
+  "version": "0.4.31",
   "names": [
     "affields.js",
     "app.js",
@@ -25,7 +25,7 @@
   ],
   "sha": {
     "affields.js": "4cae5785c9aae67cf480a25fe581bbd489a8b9852872ad58c19e506879da8716",
-    "app.js": "b2c6093b051c212574d0ba4baca3fe4304dcebcbaeb3abaedf1c4b6bfca0a6d1",
+    "app.js": "dd80669ad22f513ae37bf89d69e608a19d75079c745bc9bf2841e21182d778d7",
     "resumes.js": "38cb06a108496dc74d170f107783dd1a12ffa86f374fd4cf68439088b591b405",
     "jobs.js": "3fdafcc5fb557a47c5acbdeb7ffe3d42e6bbd744a7658c7d111c0ac338a5d403",
     "match.js": "3200a2bfc7d6d519ebcedc34879457f938a333c8e654e7134c2652df2dc68fa4",
@@ -34,13 +34,13 @@
     "chat.js": "31af6dab232f3b49ab435432e3c70e5d1eaae396148219851ceaeb5819ed18a3",
     "intake.js": "1047d8025185f9f9c7fe2d3a2901f9dee6dbcb8c625b6962df5002c215dcd894",
     "bots.js": "155a84565e676461b7f1d8a1f71fe8f1bca13df93dc9e40612deeb79076e097c",
-    "delivery.js": "34dd19b65be5c173bda8144e6a09ef786d9cfae7878de2d8735167491fb54bf9",
+    "delivery.js": "1f64b7d040660a4a0db370d63fd72924fbf21e8f68628c87edd0586dfc5c50ef",
     "modules.js": "be79423254650b523bc8267651eaeae792078061ba36365b6ea940232cb28a58",
     "training.js": "1954ec0f90bd163132e5854999d2b074d0f9fa25e0aea60fe1ee0ee6f4e05894",
     "sheets.js": "7a21e03019941086bc31b9308474a01493afb85c0f584e072c4b1dc28f16113f",
     "studio.js": "c14f35a580c75cf633df8e9af7e4e65f4e00d79a1b65c01393f2f4c63cd5f2c7",
     "track.js": "14ebc3188da6b01d4e45eb79798c3d3944c5585931000a63054cce1d106328ef",
-    "platforms.js": "2e6efebe1cee03535c5c480e97a862cfa01bed31cb5bab3aa409b67a0b012d89",
+    "platforms.js": "7b9872a2ad07222a8f21ab5570241b4d95e91c4fedf0f47b01ded21942a662a7",
     "autofill.js": "dd61a310576551deabef25d259eff3f6e240413595a1c6c21e9721cb58292836",
     "conversation.js": "7a4f0a2c2dc70a03a718591d1921f83a8df43102055e670863e99daeac8eacbd",
     "checkup.js": "26ae095b205a09fbf7a052b69988cb7c0ad5037e7dac07b42c308f1bf2788b5c",
