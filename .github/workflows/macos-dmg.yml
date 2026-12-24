@@ -1,0 +1,93 @@
+name: macOS dmg
+
+# 在 GitHub 托管的 macOS 机器上构建 macOS 版 .dmg，并追加到已有 Release（默认 v0.4.30）。
+# 资产命名：LYCampus-<version>-arm64.dmg / LYCampus-<version>-x64.dmg
+# 固定下载页（docs/index.html）与 Mac 端更新检测（mac/app/updates.cjs）会按此命名自动识别。
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 要追加 dmg 的 Release 标签（需已存在，如 v0.4.30）
+        required: true
+        default: v0.4.30
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Assemble shared ui / platform-page / avatar
+        run: node mac/sync.cjs
+
+      - name: Install build dependencies
+        working-directory: mac/app
+        run: npm ci
+
+      - name: Build .app bundles (arm64 + x64)
+        working-directory: mac/app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          set -euo pipefail
+          npx electron-builder --mac dir --arm64 --publish never
+          npx electron-builder --mac dir --x64 --publish never
+          ls -la dist
+          find dist -maxdepth 2 -name '*.app'
+
+      - name: Ad-hoc sign and build dmg
+        working-directory: mac/app
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          ARM_APP=$(find dist/mac-arm64 -maxdepth 1 -name '*.app' | head -n 1)
+          X64_APP=$(find dist/mac -maxdepth 1 -name '*.app' | head -n 1)
+          test -n "$ARM_APP" && test -n "$X64_APP"
+          echo "arm64 app: $ARM_APP"
+          echo "x64 app:   $X64_APP"
+          make_dmg() {
+            arch="$1"; app="$2"
+            codesign --force --deep --sign - "$app"
+            codesign --verify --deep --strict "$app"
+            stage="dist/stage-$arch"
+            rm -rf "$stage"; mkdir -p "$stage"
+            cp -R "$app" "$stage/"
+            ln -s /Applications "$stage/Applications"
+            out="dist/LYCampus-${version}-${arch}.dmg"
+            rm -f "$out"
+            hdiutil create -volname "LY 求职工作台" -srcfolder "$stage" -ov -format UDZO "$out"
+            rm -rf "$stage"
+          }
+          make_dmg arm64 "$ARM_APP"
+          make_dmg x64 "$X64_APP"
+          ls -la dist/LYCampus-*.dmg
+
+      - name: Upload dmg to Release
+        working-directory: mac/app
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
+          gh release upload "$TAG" dist/LYCampus-*.dmg --repo "$GITHUB_REPOSITORY" --clobber
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,assets --jq '{tag:.tagName, assets:[.assets[]|{name,size}]}'
+
+      - name: Keep dmg as workflow artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-dmg
+          path: mac/app/dist/LYCampus-*.dmg
+          if-no-files-found: warn
+          retention-days: 7
