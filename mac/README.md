@@ -74,8 +74,8 @@ npm run dist:x64       # Intel
 
 - 本目录为**源码同源移植**：界面与功能对照 Windows 0.4.31 逐项移植；打包已由 GitHub Actions macOS 运行器完成，但尚未在 macOS 实机验证启动、界面、智能体登录与调用、网申脚本实跑（🕐待核）。
 - 已发布 macOS 安装包（2026-12-24，追加在 Release `v0.4.31`，与 Windows 资产同一 Release）：
-  - `LYCampus-0.4.31-arm64.dmg`（Apple 芯片）待构建回填
-  - `LYCampus-0.4.31-x64.dmg`（Intel）待构建回填
+  - `LYCampus-0.4.31-arm64.dmg`（Apple 芯片）135,233,069 B，sha256 `4689a425f8da7f78f3f24b7a4551831659c62d957bfab1207d3b22aa7793401a`
+  - `LYCampus-0.4.31-x64.dmg`（Intel）144,120,355 B，sha256 `def768eb6a17d4532bf42dc71947ce8c865bfaa4fe76e4543e17cfdba7e1ecb3`
   - 历史：`LYCampus-0.4.30-arm64.dmg`（135,237,414 B，sha256 `d0a5dc27…ce30`）、`LYCampus-0.4.30-x64.dmg`（143,500,106 B，sha256 `56256dbd…1057`）
   - ad-hoc 签名、未公证：首次打开若提示「无法验证开发者 / 已损坏」，右键 App 选「打开」或到「系统设置 → 隐私与安全性」点「仍要打开」。
 - 依赖的外部资产（LYSKILL 技能包、校招日更表、规则引擎目录）不随仓库分发，按界面提示导入或由作者授权提供。

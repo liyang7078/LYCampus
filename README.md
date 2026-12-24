@@ -27,8 +27,8 @@
 ### macOS
 
 - 固定下载地址会自动匹配最新发布里对应芯片的 `.dmg`（`arm64` / `x64` / `universal`），按芯片给出两个按钮：
-  - Apple 芯片（M 系列）：`…/releases/download/v0.4.31/LYCampus-0.4.31-arm64.dmg`（待构建回填）
-  - Intel 芯片：`…/releases/download/v0.4.31/LYCampus-0.4.31-x64.dmg`（待构建回填）
+  - Apple 芯片（M 系列）：`…/releases/download/v0.4.31/LYCampus-0.4.31-arm64.dmg`（135,233,069 B，sha256 `4689a425…401a`）
+  - Intel 芯片：`…/releases/download/v0.4.31/LYCampus-0.4.31-x64.dmg`（144,120,355 B，sha256 `def768eb…ecb3`）
 - 安装包由 GitHub Actions `macos-dmg` 工作流在 macOS 运行器上打包，追加到对应 Release；新版本发布后固定下载页会自动换成新版按钮。
 - 安装包为 **ad-hoc 签名、未做 Apple 开发者签名与公证**：首次打开若提示「无法验证开发者 / 已损坏」，请在 App 上右键选「打开」，或到「系统设置 → 隐私与安全性」点「仍要打开」。源码与构建说明见 [`mac/README.md`](mac/README.md)。
 
