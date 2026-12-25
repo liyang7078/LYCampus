@@ -191,7 +191,7 @@ async function dropPortal(){
  platformURL='';observedAddress='';activeSlot='search';go()
 }
 function portalNav(op){if(batch)return toast('本轮投递进行中，结束后再操作页面。');if(!platformURL)return toast('请先打开平台页面。');platformCall(op,platformURL).catch(e=>toast(e.message))}
-function portalGo(){if(batch)return toast('本轮投递进行中，结束后再操作页面。');let u=v('portalUrl');if(!safe(u))return toast('请输入完整 HTTPS 链接。');let k=hostnameKey(u);if(!k)return toast('只支持 BOSS直聘 / 智联招聘 / 前程无忧 / 猎聘 / 应届生。');db.portalChoice=k;platformOpen(k,u,'search')}
+function portalGo(){if(batch)return toast('本轮投递进行中，结束后再操作页面。');let u=v('portalUrl');if(!safe(u))return toast('请输入完整 HTTPS 链接。');let k=hostnameKey(u);if(!k)return toast('只支持 '+platformNames.join(' / ')+'。');db.portalChoice=k;platformOpen(k,u,'search')}
 function platformToolbar(){
  let k=portalKey(),p=autoPrefs(),task=activeSlot==='task'&&k===taskKey
  let pending=pendingRound(k)
@@ -700,7 +700,7 @@ async function executeItems(a,items){
 
 function platformOptions(p){
  let k=portalKey()
- return '<h3 class="gap">'+E(k)+' · 投递选项</h3><div class="actionPick">'+[['hello-img','打招呼并发送简历图片'],['hello-text','仅发送文字招呼'],['apply','投递在线简历']].map(([key,name])=>'<label class="pill"><input type=radio name=runMode value="'+key+'" '+((p.action==='apply'?key==='apply':key===(plan().imgFirst!==false?'hello-img':'hello-text'))?'checked':'')+(k==='BOSS直聘'&&key==='apply'?' disabled':'')+'>'+name+'</label>').join('')+'</div>'+(k==='BOSS直聘'?'<p class="mini">BOSS 直聘以沟通为主，通常无在线投递入口，「投递在线简历」已置灰。</p>':'')+(!db.imgCV?.path?'<p class="mini">提示：发送简历图片需先在下方「图片简历」上传；未上传时自动只发文字招呼。</p>':'')
+ return '<h3 class="gap">'+E(k)+' · 投递选项</h3><div class="actionPick">'+[['hello-img','打招呼并发送简历图片'],['hello-text','仅发送文字招呼'],['apply','投递在线简历']].map(([key,name])=>'<label class="pill"><input type=radio name=runMode value="'+key+'" '+((p.action==='apply'?key==='apply':key===(plan().imgFirst!==false?'hello-img':'hello-text'))?'checked':'')+((k==='BOSS直聘'&&key==='apply')||(NO_GREET.includes(k)&&key!=='apply')?' disabled':'')+'>'+name+'</label>').join('')+'</div>'+(k==='BOSS直聘'?'<p class="mini">BOSS 直聘以沟通为主，通常无在线投递入口，「投递在线简历」已置灰。</p>':NO_GREET.includes(k)?'<p class="mini">'+E(k)+' 没有站内打招呼 / 发图简历入口，只能选「投递在线简历」。该平台暂无自动投递适配：多数岗位要跳到招聘平台或雇主官网完成投递，工作台只做打开页面、扫岗与记录，投递请按页面提示本人完成。</p>':'')+(!db.imgCV?.path&&!NO_GREET.includes(k)?'<p class="mini">提示：发送简历图片需先在下方「图片简历」上传；未上传时自动只发文字招呼。</p>':'')
 }
 function platformSwitch(){
  return '<div class="platformSwitch">'+platformNames.map((k,i)=>B(k,'switchConfig('+i+')',portalKey()===k?'sel':'')).join('')+'</div>'

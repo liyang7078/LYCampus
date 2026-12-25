@@ -6,7 +6,7 @@
 function platformTask(a){
  const txt=x=>String(x||'').replace(/\s+/g,'').trim(),flat=x=>String(x||'').replace(/\s+/g,' ').trim(),doc=document.body
  if(!doc||document.readyState==='loading')return {wait:true}
- const host=new URL(a.url),family=u=>['zhipin.com','zhaopin.com','liepin.com','51job.com','yingjiesheng.com'].find(d=>u.hostname===d||u.hostname.endsWith('.'+d))
+ const host=new URL(a.url),family=u=>['zhipin.com','zhaopin.com','liepin.com','51job.com','yingjiesheng.com','waiqi.com','linkedin.com','indeed.com'].find(d=>u.hostname===d||u.hostname.endsWith('.'+d))
  if(!family(host)||family(host)!==family(location)||location.protocol!=='https:')return null
  const visible=e=>e&&e.isConnected&&e.getClientRects().length&&e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})&&!e.disabled&&e.getAttribute('aria-disabled')!=='true'
  const find=(r,s)=>[...r.querySelectorAll(s)].filter(visible)
@@ -507,16 +507,16 @@ const ADAPTER=ADAPTERS[plat]||null
  if(a.op==='scan'){
   if(ADAPTER&&ADAPTER.scan){let r=ADAPTER.scan();if(r)return r}
   let seen=new Set(),list=[]
-  let links=find(doc,'a[href]').filter(e=>/\/job[_-]?detail[\/.?-]|jobs\.51job\.com\/[^/]+\/\d|jobs\.zhaopin\.com\/|\/job\/|\/jobinfo[\/.?-]|\/job-\d|\/jobclass\/|\/jobsearch\/job-detail/i.test(e.href))
+  let links=find(doc,'a[href]').filter(e=>/\/job[_-]?detail[\/.?-]|jobs\.51job\.com\/[^/]+\/\d|jobs\.zhaopin\.com\/|\/job\/|\/jobinfo[\/.?-]|\/job-\d|\/jobclass\/|\/jobsearch\/job-detail|\/jobs\/view\/[^/?#]+|\/viewjob\?|[?&]jk=|\/m\/viewjob|\/position\/[0-9A-Za-z_-]{2,}/i.test(e.href))
   for(let link of links){
    let u=new URL(link.href)
    if(u.protocol!=='https:'||family(u)!==family(host)||u.username||u.password||u.port||seen.has(u.href))continue
-   let box=link.closest('li,article,.job-card-wrapper,.job-card-box,.joblist-item,.joblist-box__item,.job-card,.job_item,.j_joblist,.job-item,.job-info-item,.job-card-pc-container,.job-card-body,.job-card-container,.position-card,.position-list__item,.job-list-item')||link.parentElement
+   let box=link.closest('li,article,.job-card-wrapper,.job-card-box,.joblist-item,.joblist-box__item,.job-card,.job_item,.j_joblist,.job-item,.job-info-item,.job-card-pc-container,.job-card-body,.job-card-container,.position-card,.position-list__item,.job-list-item,.job_seen_beacon,.jobs-search-results__list-item,.scaffold-layout__list-item,[data-jk],[data-job-id]')||link.parentElement
    if(!box||box.innerText.length>1450)continue
    const field=s=>find(box,s)[0]?.innerText?.trim().split('\n')[0]||''
    let role=field('.job-name,.job-title,.job-title-box,.job-title-info,.jobinfo__top,.jname,.jobinfo__name,.jobinfo__name a,.jobinfo__top a,.jobinfo__top h3,.job-title-text,.joblist-item__name,.job-name-box,.position-card__job-name,.job-list-item-title-t,.job-list-item-title .text-cut,h3')||link.innerText.trim().split('\n')[0]
-   let company=field('.company-name,.company-name-box,.company-title,.company-info__name,.cname,.comp-name,.company-name-text,.company-name-link,.company-name a,.company-logo-title,.companyname,.job-comp-name,.job-card-comp-name,.company,.companyinfo__name,.position-card__company__name,.coname,[class*=companyName],a[href*="/gongsi/"],a[href*="/company/"]')
-   let city=field('.job-area,.job-address,.job-area-wrapper,.area,.city,.jobinfo__other-info-item,.job-location,[class*=city]')
+   let company=field('.company-name,.company-name-box,.company-title,.company-info__name,.cname,.comp-name,.company-name-text,.company-name-link,.company-name a,.company-logo-title,.companyname,.job-comp-name,.job-card-comp-name,.company,.companyinfo__name,.position-card__company__name,.coname,[class*=companyName],a[href*="/gongsi/"],a[href*="/company/"],.artdeco-entity-lockup__subtitle,.job-card-container__primary-description,[data-testid="company-name"],.companyName')
+   let city=field('.job-area,.job-address,.job-area-wrapper,.area,.city,.jobinfo__other-info-item,.job-location,[class*=city],.job-card-container__metadata-item,[data-testid="text-location"],.companyLocation')
    let pay=field('.salary,.sal,.job-salary,.jobinfo__salary,.job-salary-text,[class*=salary]')
    if(!role||!company||company.length>80||role.length>80||company===role)continue
    seen.add(u.href);list.push({url:u.href,role,company,city,pay,jd:box.innerText.slice(0,600)});if(list.length>=100)break

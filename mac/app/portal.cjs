@@ -2,11 +2,11 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto')
 const {WebContentsView,session}=require('electron')
 const script=fs.readFileSync(path.join(__dirname,'platform-page.js'),'utf8')
-const domains=['zhipin.com','zhaopin.com','51job.com','liepin.com','yingjiesheng.com']
+const domains=['zhipin.com','zhaopin.com','51job.com','liepin.com','yingjiesheng.com','waiqi.com','linkedin.com','indeed.com']
 const commands=new Set(['scan','inspect','act','result','replies','replyAccept','fillProfile','snapshot','agentAct'])
 // 0.4.30 反自动化指纹（与 Windows Platforms.cs 同一脚本）：抹掉 webdriver/cdc 标记，不解验证码、不绕风控
 const antiPrint="(function(){try{Object.defineProperty(navigator,'webdriver',{get:function(){return undefined},configurable:true});}catch(e){}try{delete window.cdc_adoQpoasnfa76pfcZLmcfl_Array;delete window.cdc_adoQpoasnfa76pfcZLmcfl_Promise;delete window.cdc_adoQpoasnfa76pfcZLmcfl_Symbol;}catch(e){}})();"
-// 内置网页槽（slot=web）可打开任意外部 HTTPS 官网；招聘平台槽只认 5 个招聘域名
+// 内置网页槽（slot=web）可打开任意外部 HTTPS 官网；招聘平台槽只认 8 个招聘域名
 function siteAddress(input){
  try{
   const u=new URL(input)

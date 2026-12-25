@@ -1,7 +1,9 @@
 'use strict'
-const portals={'BOSS直聘':'https://www.zhipin.com/web/geek/jobs','智联招聘':'https://www.zhaopin.com/','前程无忧':'https://www.51job.com/','猎聘':'https://www.liepin.com/','应届生':'https://www.yingjiesheng.com/'}
+const portals={'BOSS直聘':'https://www.zhipin.com/web/geek/jobs','智联招聘':'https://www.zhaopin.com/','前程无忧':'https://www.51job.com/','猎聘':'https://www.liepin.com/','应届生':'https://www.yingjiesheng.com/','神仙外企':'https://www.waiqi.com/','LinkedIn':'https://www.linkedin.com/','Indeed':'https://www.indeed.com/'}
+// 无站内打招呼 / 发图简历入口的平台：只保留「投递在线简历」
+const NO_GREET=['神仙外企','LinkedIn','Indeed']
 // 默认打开直达职位列表页；portals 仍作域名基准（平台归属判断/登录态清理依赖它，不能换）
-const portalLists={'BOSS直聘':'https://www.zhipin.com/web/geek/jobs','智联招聘':'https://sou.zhaopin.com/','前程无忧':'https://we.51job.com/pc/search','猎聘':'https://www.liepin.com/zhaopin/','应届生':'https://q.yingjiesheng.com/jobs/search/'}
+const portalLists={'BOSS直聘':'https://www.zhipin.com/web/geek/jobs','智联招聘':'https://sou.zhaopin.com/','前程无忧':'https://we.51job.com/pc/search','猎聘':'https://www.liepin.com/zhaopin/','应届生':'https://q.yingjiesheng.com/jobs/search/','神仙外企':'https://www.waiqi.com/position','LinkedIn':'https://www.linkedin.com/jobs/','Indeed':'https://www.indeed.com/jobs'}
 function portalHome(k){return portalLists[k]||portals[k]||''}
 function platformOf(j){
 if(j.site&&/boss/i.test(j.site))return 'BOSS直聘';let domain=safe(j.url)?new URL(j.url).hostname:''
@@ -80,9 +82,9 @@ function tagAdd(id){let el=$('#tag_in_'+id),x=(el?.value||'').trim();if(!x)retur
 function tagField(id,label,ph){return '<div class="tagField"><span class="tagLabel">'+E(label)+'</span><input type="hidden" id="z_'+id+'" value="'+E(plan()[id]||'')+'"><div class="chips tags" id="tags_'+id+'">'+tagsHtml(id)+'</div><div class="tagAdd"><input id="tag_in_'+id+'" placeholder="'+E(ph)+'" onkeydown="if(event.key===\'Enter\'&&!event.isComposing){tagAdd(\''+id+'\')}"><button type="button" class="tiny" onclick="tagAdd(\''+id+'\')">添加</button></div></div>'}
 function platformPanel(a){let k=portalKey()
 return card('<h2>当前平台 · '+E(k)+'</h2>'+platformSwitch()+
- '<h3 class="gap">投递选项</h3><div class="actionPick">'+[['hello-img','打招呼并发送简历图片'],['hello-text','仅发送文字招呼'],['apply','投递在线简历']].map(([key,name])=>'<label class="pill"><input type=radio name=runMode value="'+key+'" '+((a.action==='apply'?key==='apply':key===(plan().imgFirst!==false?'hello-img':'hello-text'))?'checked':'')+(k==='BOSS直聘'&&key==='apply'?' disabled':'')+'>'+name+'</label>').join('')+'</div>'+
- (k==='BOSS直聘'?'<p class="mini">BOSS 直聘以沟通为主，通常无在线投递入口，「投递在线简历」已置灰。</p>':'')+
- (!db.imgCV?.path?'<p class="mini">提示：发送简历图片需先在下方「图片简历」上传；未上传时自动只发文字招呼。</p>':'')+
+ '<h3 class="gap">投递选项</h3><div class="actionPick">'+[['hello-img','打招呼并发送简历图片'],['hello-text','仅发送文字招呼'],['apply','投递在线简历']].map(([key,name])=>'<label class="pill"><input type=radio name=runMode value="'+key+'" '+((a.action==='apply'?key==='apply':key===(plan().imgFirst!==false?'hello-img':'hello-text'))?'checked':'')+((k==='BOSS直聘'&&key==='apply')||(NO_GREET.includes(k)&&key!=='apply')?' disabled':'')+'>'+name+'</label>').join('')+'</div>'+
+ (k==='BOSS直聘'?'<p class="mini">BOSS 直聘以沟通为主，通常无在线投递入口，「投递在线简历」已置灰。</p>':NO_GREET.includes(k)?'<p class="mini">'+E(k)+' 没有站内打招呼 / 发图简历入口，只能选「投递在线简历」。该平台暂无自动投递适配：多数岗位要跳到招聘平台或雇主官网完成投递，工作台只做打开页面、扫岗与记录，投递请按页面提示本人完成。</p>':'')+
+ (!db.imgCV?.path&&!NO_GREET.includes(k)?'<p class="mini">提示：发送简历图片需先在下方「图片简历」上传；未上传时自动只发文字招呼。</p>':'')+
  '<label>每轮岗位数<input id="pf_limit" min="1" max="100" type="number" value="'+Number(a.limit)+'"></label>'+
  '<input class="ratioBar" type="range" min=1 max=100 id="pfSlider" aria-label="每轮岗位数" oninput="document.getElementById(\'pf_limit\').value=this.value" value="'+Number(a.limit)+'">'+
  area('招呼语（可用 {公司} 和 {岗位}）','pf_greeting',a.greeting,3)+

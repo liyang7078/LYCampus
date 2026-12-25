@@ -102,7 +102,7 @@ partial class LY {
   };
   cookieTimer.Start();
  }
- static readonly string[] domains={"zhipin.com","zhaopin.com","51job.com","liepin.com","yingjiesheng.com"};
+ static readonly string[] domains={"zhipin.com","zhaopin.com","51job.com","liepin.com","yingjiesheng.com","waiqi.com","linkedin.com","indeed.com"};
  static string RecruitDomain(string url){
  if(!SiteOK(url))return null;
  var u=new Uri(url);if(!u.IsDefaultPort)return null;
