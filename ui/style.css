@@ -440,3 +440,48 @@ main.boardPage>.trackWrap{flex:1 1 auto;min-height:160px;max-height:none}
 .cvThumb{max-width:108px;max-height:150px;border:1px solid var(--l,#e3d5c3);border-radius:6px;object-fit:cover;background:#faf6ef;display:block}
 .cvThumb.ph{width:108px;height:150px;display:flex;align-items:center;justify-content:center;color:#999;font-size:12px}
 .cvImgWrap small{color:#777}
+
+/* 0.4.33 视觉分级：主行动 cta / 次行动 soft / 指路块 guideCallout / 步骤块 wStep */
+button.cta{background:var(--p);color:#fff;font-weight:700;font-size:calc(var(--text) + 1px);padding:11px 20px;border:0;border-radius:10px;box-shadow:0 2px 8px #b06a2440}
+button.cta:hover{background:#96561c;color:#fff}
+button.soft{background:var(--v);border:1.5px solid #d99a7f;color:#8a5216;font-weight:600;font-size:var(--text);padding:9px 16px}
+button.soft:hover{background:#f6dccb;border-color:var(--p);color:#7a4414}
+header button.obHead{background:var(--p);color:#fff;border:0;font-weight:700;font-size:var(--small);padding:7px 12px}
+header button.obHead:hover{background:#96561c;color:#fff}
+.guideCallout{background:#fff4e9;border-left:5px solid var(--p);border-radius:0 10px 10px 0;padding:12px 16px;color:#6b3d10;font-size:calc(var(--text) + 1px);line-height:1.7;margin:10px 0}
+.guideCallout b{color:#8a5216}
+.wStep{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 12px;align-items:start;padding:11px 0;border-bottom:1px dashed var(--l)}
+.wStep:last-child{border-bottom:0}
+.wStep .wNum{width:26px;height:26px;border-radius:50%;background:var(--p);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1}
+.wStep .wT{font-size:calc(var(--text) + 1px);font-weight:700;color:var(--ink);display:block;line-height:1.5}
+.wStep p{margin:4px 0 0;color:#46556d}
+.wStep .line{margin:7px 0 0;gap:7px}
+.agentState{display:inline-block;font-size:var(--small);font-weight:700;border-radius:6px;padding:2px 9px;margin-left:8px;vertical-align:middle}
+
+/* 0.4.33 投递首页：投递前 3 件事（均指在招聘平台操作） */
+.portalPrep{display:grid;gap:11px;width:100%;max-width:920px;text-align:left;margin:4px 0 2px}
+.portalPrep .prepIntro{font-size:var(--text);font-weight:700;color:#8a5216;margin:0}
+.prepCard{display:grid;grid-template-columns:32px minmax(0,1fr);gap:2px 12px;background:#fff;border:1px solid var(--l);border-left:5px solid var(--p);border-radius:12px;padding:13px 16px;box-shadow:0 2px 6px #1c25300f}
+.prepNum{width:30px;height:30px;border-radius:50%;background:var(--p);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px}
+.prepCard h2{font-size:calc(var(--text) + 2px);margin:2px 0 0;color:var(--ink)}
+.prepTag{display:inline-block;background:var(--v);color:#8a5216;font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;margin-right:6px;vertical-align:middle}
+.prepCard p{margin:4px 0 0;color:#3f4c63;max-width:none}
+.prepCard .prepSt{font-size:var(--small);font-weight:700;color:#8a5216;white-space:nowrap}
+.prepNote{margin:2px 0 0;font-size:var(--small);color:#46556d}
+
+/* 0.4.33 新手引导：半透明聚光遮罩 + 气泡卡 */
+.obMask{position:fixed;inset:0;z-index:120;background:transparent}
+.obSpot{position:fixed;z-index:121;pointer-events:none;border:2.5px solid var(--p);border-radius:12px;box-shadow:0 0 0 9999px #0d1426bf;transition:left .18s,top .18s,width .18s,height .18s}
+.obCard{position:fixed;z-index:122;width:min(430px,92vw);max-height:82vh;overflow:auto;background:#fff;border:1px solid var(--l);border-radius:14px;box-shadow:0 14px 44px #0d142666;padding:16px 18px 14px}
+.obCard .obHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.obNo{font-size:var(--small);font-weight:700;color:#8a5216;background:var(--v);border-radius:6px;padding:2px 9px}
+.obCard h3{font-size:calc(var(--text) + 3px);margin:9px 0 0;line-height:1.45}
+.obCard p{margin:7px 0 0;color:#3f4c63;line-height:1.75}
+.obCard .obSt{font-size:var(--small);font-weight:700}
+.obCard .obSt.ok{color:#0f5132}
+.obCard .obSt.no{color:#8a5216}
+.obCard .obFoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--l)}
+.obCard .obFoot .line{gap:8px}
+.obCard .obBullets{margin:8px 0 0;padding-left:22px;display:grid;gap:5px;line-height:1.7;color:#3f4c63}
+.obCard .obBullets li::marker{color:var(--p);font-weight:700}
+.portalHome button.tiny.soft{font-size:var(--small);padding:5px 10px;font-weight:600}

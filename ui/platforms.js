@@ -209,7 +209,7 @@ function platformToolbar(){
  (batch?'<b id="batchHint">'+E((batch.paused?'已暂停 · ':'')+batch.hint)+'</b>'+B(batch.paused?'继续':'暂停','togglePause()','tiny')+B(batch.stop?'正在停止':'停止本轮','stopPlatform()','tiny'):
   (pending?B('继续上轮 · '+pending.items.length,'resumeRound()','tiny sel'):'')+
   B('查回复','checkReplies()','tiny','ai')+B('填平台简历','fillPlatformProfile()','tiny','edit')+
-  B('上次列表','lastPortalList()','tiny')+B('记录','platformLog()','tiny')+B('更多','platformMore()','tiny')+
+  B('上次列表','lastPortalList()','tiny')+B('记录','platformLog()','tiny')+B('投递指引','portalPrepHelp()','tiny soft')+B('更多','platformMore()','tiny')+
   P(demo()?'演练投递':platformURL&&activeSlot==='search'?'开始自动投递':'开始自动投递','beginPortal()'))+
  '<button class="tiny" id="wideBtn" onclick="fullscreenPortal()">'+(expandedPortal?'退出大屏':'大屏')+'</button>'+
  '</div></div>'+
@@ -233,8 +233,20 @@ function deliveryHome(){
  let active=!!platformURL&&hostnameKey(platformURL)===portalKey()
  let k=portalKey()
  return '<div class="portalHome">'+platformToolbar()+'<div id="siteBox">'+
- (demo()?sampleShell():loadingPortal?'<p>正在打开 '+E(k)+'…</p>':active?'<p>网页已打开，收起对话即可返回。</p>':'<div class="portalIdle"><h1>'+E(k)+' · 职位</h1><p>点「打开职位页」进入平台，搜索岗位并核对后投递；也可在上方地址栏粘贴职位列表链接。</p>'+P('打开职位页','returnSearch()')+'</div>')+'</div></div>'
+ (demo()?sampleShell():loadingPortal?'<p>正在打开 '+E(k)+'…</p>':active?'<p>网页已打开，收起对话即可返回。</p>':'<div class="portalIdle" id="portalPrep"><h1>'+E(k)+' · 职位</h1>'+portalPrepHtml(false)+'</div>')+'</div></div>'
 }
+function portalPrepHtml(compact){
+ let img=!!(db.imgCV&&db.imgCV.path)
+ let cards=[
+  ['1','在平台做好自己的简历','进平台「我的简历 / 在线简历」新建或编辑一份完整简历——平台自动投递用的就是这份在线简历。工具栏「填平台简历」只按网申档案补空白字段，不能替代制作。','自己核对'],
+  ['2','在平台账号里编辑求职意向','在平台「求职意向」里设期望岗位、城市、薪资；它决定平台推荐与搜索默认条件。工作台不读取、不代改、不写回平台设置。','自己操作'],
+  ['3','先自己在平台筛选岗位','在平台里搜索、筛选、翻页，<b>当前页面显示出来的岗位才是可投的</b>；再回工作台点「开始自动投递」。','未打开职位页']
+ ]
+ return '<div class="portalPrep">'+'<p class="prepIntro">投递前 3 件事（都在招聘平台里完成）</p>'+cards.map(([n,t,body,st])=>'<div class="prepCard"><span class="prepNum">'+n+'</span><div><h2><span class="prepTag">在招聘平台</span>'+E(t)+'</h2><p>'+body+'</p><p class="prepSt">'+E(st)+'</p></div></div>').join('')+
+  '<p class="prepNote">若要用「打招呼先发图片简历」，到「投递设置 → 图片简历」上传图片简历'+(img?'（已上传）':'（未上传）')+'；图片简历属工作台侧附件，不是「制作简历」。</p>'+
+  (compact?'':'<div class="line" style="justify-content:center"><button type="button" class="cta" onclick="returnSearch()">打开职位页</button><button type="button" class="soft" onclick="onboardStart(\'portal\')">看平台投递指引</button></div>')+'</div>'
+}
+function portalPrepHelp(){modal('投递前 3 件事（都在招聘平台里完成）',portalPrepHtml(true),B('看平台投递指引',"closeD();onboardStart('portal')",'soft')+B('关闭','closeD()'))}
 function lastPortalList(){
  if(demo())return reviewBatch(sampleList())
  let k=portalKey(),prev=db.recentLists?.[k],a=prev?prev.map(job).filter(j=>j&&hostnameKey(j.url)===k):usable().filter(j=>hostnameKey(j.url)===k)

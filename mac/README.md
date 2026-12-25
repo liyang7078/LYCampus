@@ -1,12 +1,12 @@
-# LY 求职工作台 · macOS 版（同源版 0.4.32）
+# LY 求职工作台 · macOS 版（同源版 0.4.33）
 
-macOS 版用 Electron 封装**同一套界面与业务逻辑**（仓库根 `ui/`），功能蓝本是本仓库的 Windows 0.4.32 源码；本目录只做系统层移植（窗口、文件对话框、本机智能体 CLI、内嵌浏览器、CDP、Python 引擎调度）。界面脚本与 `call(op, arg)` 协议与 Windows 版一致。
+macOS 版用 Electron 封装**同一套界面与业务逻辑**（仓库根 `ui/`），功能蓝本是本仓库的 Windows 0.4.33 源码；本目录只做系统层移植（窗口、文件对话框、本机智能体 CLI、内嵌浏览器、CDP、Python 引擎调度）。界面脚本与 `call(op, arg)` 协议与 Windows 版一致。
 
 许可：与仓库根 `LICENSE` 一致（PolyForm Noncommercial License 1.0.0，非商业）；内嵌的 `ui/fflate.js` 为 MIT（见 `ui/fflate-LICENSE.txt`）。
 
 ## 文件与 Windows 源码对应
 
-| 本目录 | Windows 0.4.32 | 作用 |
+| 本目录 | Windows 0.4.33 | 作用 |
 |---|---|---|
 | `app/main.cjs` | `src/LY.cs`（消息分发）+ `Program.cs` | 窗口、IPC `local`/`nav`/`agent-progress`、目录、导出、状态持久化 |
 | `app/preload.cjs` | — | 暴露 `lyDesktop.request / onAddress / onAgent / onCommand` |
@@ -34,7 +34,7 @@ npm ci
 npm start
 ```
 
-也可传入 Windows 0.4.32 开发目录做跨仓同步：
+也可传入 Windows 0.4.33 开发目录做跨仓同步：
 
 ```sh
 node sync.cjs /path/to/Windows/开发/源码043
@@ -47,11 +47,11 @@ npm run dist:arm64     # Apple Silicon
 npm run dist:x64       # Intel
 ```
 
-说明：没有 Apple 开发者签名 / 公证证书，产物为 **ad-hoc 签名 dmg**；发布到本仓库 Release 时标签形如 `mac-v0.4.32`，或把资产追加到已有的 `v<版本>` Release（0.4.32 即追加在 `v0.4.32`，不动 `/releases/latest`）；资产名带 `arm64` / `x64`（或 `universal`），Mac 端「检查更新」按芯片匹配对应 dmg（`app/updates.cjs`），固定下载页 <https://liyang7078.github.io/LYCampus/>（`docs/index.html`）也会自动匹配并给出对应芯片的下载按钮，发布后无需改页面或链接。
+说明：没有 Apple 开发者签名 / 公证证书，产物为 **ad-hoc 签名 dmg**；发布到本仓库 Release 时标签形如 `mac-v0.4.33`，或把资产追加到已有的 `v<版本>` Release（0.4.33 即追加在 `v0.4.33`，不动 `/releases/latest`）；资产名带 `arm64` / `x64`（或 `universal`），Mac 端「检查更新」按芯片匹配对应 dmg（`app/updates.cjs`），固定下载页 <https://liyang7078.github.io/LYCampus/>（`docs/index.html`）也会自动匹配并给出对应芯片的下载按钮，发布后无需改页面或链接。
 
 ### 在 GitHub Actions 上打包（无需 Mac 本机）
 
-仓库 `.github/workflows/macos-dmg.yml`：Actions → **macOS dmg** → Run workflow，输入要追加资产的 Release 标签（如 `v0.4.32`）。运行器（`macos-latest`）依次执行：`node mac/sync.cjs` 合成共享 `ui/` → `npm ci` → `electron-builder --mac dir` 出 arm64 与 x64 两个 `.app` → `codesign --force --deep --sign -` ad-hoc 签名 → `hdiutil` 生成 `dist/LYCampus-<version>-arm64.dmg` / `-x64.dmg` → `gh release upload --clobber` 追加到该 Release，并保留 workflow artifact 7 天。
+仓库 `.github/workflows/macos-dmg.yml`：Actions → **macOS dmg** → Run workflow，输入要追加资产的 Release 标签（如 `v0.4.33`）。运行器（`macos-latest`）依次执行：`node mac/sync.cjs` 合成共享 `ui/` → `npm ci` → `electron-builder --mac dir` 出 arm64 与 x64 两个 `.app` → `codesign --force --deep --sign -` ad-hoc 签名 → `hdiutil` 生成 `dist/LYCampus-<version>-arm64.dmg` / `-x64.dmg` → `gh release upload --clobber` 追加到该 Release，并保留 workflow artifact 7 天。
 
 ## 数据目录
 
@@ -72,7 +72,7 @@ npm run dist:x64       # Intel
 
 ## 状态说明
 
-- 本目录为**源码同源移植**：界面与功能对照 Windows 0.4.32 逐项移植；打包已由 GitHub Actions macOS 运行器完成，但尚未在 macOS 实机验证启动、界面、智能体登录与调用、网申脚本实跑（🕐待核）。
+- 本目录为**源码同源移植**：界面与功能对照 Windows 0.4.33 逐项移植；打包已由 GitHub Actions macOS 运行器完成，但尚未在 macOS 实机验证启动、界面、智能体登录与调用、网申脚本实跑（🕐待核）。
 - 已发布 macOS 安装包（2026-12-25，追加在 Release `v0.4.32`，与 Windows 资产同一 Release）：
   - `LYCampus-0.4.32-arm64.dmg`（Apple 芯片）134,358,392 B，sha256 `dd3d85b78a8937eecccce3fa1c7ea637c49a78a98523fd6af538848bfb1fdddf`
   - `LYCampus-0.4.32-x64.dmg`（Intel）143,540,861 B，sha256 `51ead56d283ddaa4a313a95c8824744f7e0bca79a532f440f28c9fd7b15ba012`

@@ -4,9 +4,11 @@ function chkLogin(id){try{loginAgent(id)}catch(e){toast(e.message)}}
 function chkUse(k){chooseModel(k,'');chkPaint();toast('已设为当前智能体：'+(brands[k]||k))}
 function chkImport(){closeD();readModules()}
 function chkRow(ok,label,detail,extra){return '<div class="chkRow">'+T(ok?'通过':'需处理',ok?'green':'gold')+' <b>'+E(label)+'</b><span class="mini"> '+E(detail||'')+'</span>'+extra+'</div>'}
-async function openCheckup(){
+async function openCheckup(welcome){
  chk.data=null;chk.cli=null;chk.af=null;
- modal('环境自检','<div id="chkBody"><p class="mini">正在检查本机环境…</p></div>',B('重新检查','openCheckup()')+B('关闭','closeD()','tiny'));
+ let lead=welcome?'<div class="guideCallout"><b>先花 2 分钟看一遍怎么用</b>，再顺手看本机环境是否就绪。两条线互不为前置：<b>求职线</b>做校招网申（资料 → 筛岗 → 定位 → 改稿）；<b>平台投递线</b>在招聘平台里自动打招呼 / 投递。随时可跳过。</div>':'';
+ let acts=welcome?(B('开始新手引导 · 求职线',"closeD();onboardStart('job')",'cta')+B('看平台投递线指引',"closeD();onboardStart('portal')",'soft')+B('先自己逛逛','closeD()')):(B('重新检查','openCheckup()','soft')+B('关闭','closeD()'));
+ modal(welcome?'欢迎使用 · 环境自检':'环境自检',lead+'<div id="chkBody"><p class="mini">正在检查本机环境…</p></div>',acts);
  let d=null,af=null;
  try{d=await call('envInfo')}catch(e){d={error:e.message}}
  if(!host.lab){
@@ -53,7 +55,7 @@ function chkBody(){
   ag+='<div class="line gap">'+T(agentStateLabel(k),st==='ready'?'green':st==='noauth'?'gold':'muted')+' <b>'+E(x.name)+'</b> <span class="mini">'+E(st==='ready'?x.path:(st==='missing'?'未安装':'无法运行'))+'</span>'+act+'</div>';
  }
  if(chk.cli&&(chk.cli.busy||chk.cli.code!=null))ag+='<div class="'+(chk.cli.busy||chk.cli.code===0?'notice':'warn')+' gap">'+(chk.cli.busy?('正在安装 '+E(chk.cli.id)+'…（不要关闭工作台）'):(chk.cli.code===0?'安装完成。':'安装未完成（退出码 '+chk.cli.code+'）。'))+(chk.cli.log?'<pre class="afLog">'+E(String(chk.cli.log).slice(-1200))+'</pre>':'')+'</div>';
- ag+='<div class="line gap">'+B('接入向导（复制命令 / 登录）','closeD();agentWizard()','tiny')+'</div>';
+ ag+='<div class="line gap">'+B('接入向导（复制命令 / 登录）','closeD();agentWizard()','soft')+'</div>';
  let anyReady=Object.keys(brands).some(k=>agentState(k)==='ready');
  out+=chkRow(anyReady,'智能体（对话功能）',anyReady?'至少一个已接入':'都还没有接入，对话功能暂不可用',ag);
  let inst=skillList(),missing=SKILL_ALL.filter(k=>!hasSkill(k));

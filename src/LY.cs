@@ -12,9 +12,9 @@ using System.Diagnostics;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly: System.Reflection.AssemblyTitle("LY 求职工作台")]
-[assembly: System.Reflection.AssemblyVersion("0.4.32")]
-[assembly: System.Reflection.AssemblyFileVersion("0.4.32")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.4.32")]
+[assembly: System.Reflection.AssemblyVersion("0.4.33")]
+[assembly: System.Reflection.AssemblyFileVersion("0.4.33")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.4.33")]
 partial class LY : Form {
  static string root=AppDomain.CurrentDomain.BaseDirectory;
  static string home;
@@ -46,7 +46,7 @@ partial class LY : Form {
  }
  [System.Runtime.InteropServices.DllImport("user32.dll")]static extern uint GetDpiForSystem();
  LY(){
- Text="LY 求职工作台    0.4.32    /    本机版";AutoScaleMode=AutoScaleMode.None;
+ Text="LY 求职工作台    0.4.33    /    本机版";AutoScaleMode=AutoScaleMode.None;
  double scale=1;try{scale=GetDpiForSystem()/96.0;}catch(EntryPointNotFoundException){}
  var area=Screen.PrimaryScreen.WorkingArea;
  Width=Math.Min((int)(1540*scale),area.Width-24);Height=Math.Min((int)(970*scale),area.Height-22);
@@ -128,7 +128,7 @@ partial class LY : Form {
 #endif
  if(!File.Exists(Path.Combine(root,"ui","app.js"))){
  var bundle=new StringBuilder();
- foreach(string name in new[]{"affields","app","resumes","jobs","match","position","coach","chat","intake","bots","delivery","modules","training","sheets","studio","track","platforms","autofill","conversation","checkup","afprofile"}){
+ foreach(string name in new[]{"affields","app","resumes","jobs","match","position","coach","chat","intake","bots","delivery","modules","training","sheets","studio","track","platforms","autofill","conversation","checkup","onboard","afprofile"}){
  using(var stream=typeof(LY).Assembly.GetManifestResourceStream("scripts."+name+".js"))
  using(var sr=new StreamReader(stream,utf)){bundle.AppendLine(sr.ReadToEnd());bundle.AppendLine(";");}}
  bundle.AppendLine("boot().catch(e=>toast(e.message))");

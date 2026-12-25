@@ -22,9 +22,9 @@ function agentGuide(){return ['我在 Windows 上使用 LY 求职工作台，本
 function copyGuide(){let t=agentGuide();let done=()=>toast('已复制配置指令，粘贴给你的智能体（如 WorkBuddy、CodeBuddy）发送即可。');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>toast('复制失败，请手动复制'));else toast('复制失败，请手动复制');return t}
 function agentWizard(){
 if(host.lab)return
-let rows=Object.keys(brands).map(k=>{let x=agentInfoOf(k),st=agentState(k);let acts=(st==='missing'||st==='broken'?B('复制安装命令',`copyCmd('${k}','install')`,'tiny'):'')+(st==='noauth'?B('打开登录窗口',`loginAgent('${k}')`,'tiny'):'')+(st==='ready'?B('设为当前',`chooseModel('${k}','')`,'tiny'):'')
+let rows=Object.keys(brands).map(k=>{let x=agentInfoOf(k),st=agentState(k);let acts=(st==='missing'||st==='broken'?B('复制安装命令',`copyCmd('${k}','install')`,'soft'):'')+(st==='noauth'?B('打开登录窗口',`loginAgent('${k}')`,'soft'):'')+(st==='ready'?B('设为当前',`chooseModel('${k}','')`,'soft'):'')
 return '<div class="well mini">'+row('<b>'+E(x.name)+' · '+agentStateLabel(k)+'</b><p>'+E(st==='ready'?x.path:st==='missing'?x.install:x.path||x.install)+'</p>',acts)+'</div>'}).join('')
-modal('首次使用 · 3 步接好智能体','<div id="wizard"><p><b>① 选一个智能体</b>：下面任选其一。已装好的显示「已接入」；没装的点「复制安装命令」在终端运行。</p>'+rows+'<p><b>② 登录授权</b>：状态为「未登录」时点「打开登录窗口」，在弹出的窗口里用官方账号登录。浏览器里点「同意」必须你本人操作，智能体不能代点。登录完回来点「重新检测」。</p><p><b>③ 试发一句</b>：关掉本窗口，在底部输入框发「你好」，收到回复就完成了。</p><p class="mini">不想自己弄：点下面「复制给智能体的配置指令」，发给你已有的智能体（WorkBuddy、CodeBuddy 等），让它帮你检查、安装和排错；只有浏览器授权那一下需要你本人点。</p></div>',B('复制给智能体的配置指令','copyGuide()')+B('重新检测','recheckAgents()','tiny')+B('稍后再说','closeD()','tiny'))
+modal('首次使用 · 3 步接好智能体','<div id="wizard"><div class="wStep"><span class="wNum">1</span><div><b class="wT">选一个智能体</b><p>下面任选其一。已装好的显示「已接入」；没装的点「复制安装命令」在终端运行。</p></div></div>'+rows+'<div class="wStep"><span class="wNum">2</span><div><b class="wT">登录授权</b><p>状态为「未登录」时点「打开登录窗口」，在弹出的窗口里用官方账号登录。浏览器里点「同意」必须你本人操作，智能体不能代点。登录完回来点「重新检测」。</p></div></div><div class="wStep"><span class="wNum">3</span><div><b class="wT">试发一句</b><p>关掉本窗口，在底部输入框发「你好」，收到回复就完成了。</p></div></div><div class="guideCallout"><b>不想自己弄？</b>把下面这条配置指令发给你已有的智能体（WorkBuddy、CodeBuddy 等），让它帮你检查、安装和排错；只有浏览器授权那一下需要你本人点。<div class="line gap" style="margin-top:10px">'+B('复制给智能体的配置指令','copyGuide()','cta')+'</div></div></div>',B('重新检测','recheckAgents()','soft')+B('稍后再说','closeD()'))
 if(!host.lab&&!probed&&!probing)probeAgents(()=>{if($('#wizard'))agentWizard()})
 }
 function agentCard(){let x=agent?agentInfoOf(agent):null,st=agent?agentState(agent):'',s='<div class="well gap">'+E(modelLabel())+'</div>'
@@ -33,13 +33,15 @@ else if(x&&st==='noauth')s+='<div class="warn">'+E(x.name)+' 已安装但未登�
 else if(x&&st==='broken')s+='<div class="warn">已找到 '+E(x.name)+'，但无法运行。请重新安装后点「重新检测」。</div>'
 else if(x)s+='<div class="warn">未检测到 '+E(x.name)+'。按 3 步接入：安装 → 登录 → 选择。</div>'
 else s+='<div class="warn">还没接入智能体。按 3 步完成：① 选择智能体 ② 按提示在终端安装或登录 ③ 点「重新检测」。</div>'
-return card(row('<h2>智能体</h2>',(x?B('管理智能体','pickAI()'):B('接入智能体','agentWizard()'))+(x?B('接入向导','agentWizard()','tiny'):''))+s+'<p class="mini">先在本机完成官方登录。名称和路径仅用于识别程序，每次发送前都能查看材料。</p>')}
+let badge=T(x?agentStateLabel(agent):'未接入',x&&st==='ready'?'green':x&&st==='noauth'?'gold':'muted')
+let acts=st==='ready'?(B('接入向导','agentWizard()','cta')+B('管理智能体','pickAI()','soft')):(B('接入向导 · 3 步搞定','agentWizard()','cta')+(x?B('管理智能体','pickAI()','soft'):''))
+return card(row('<h2>智能体 '+badge+'</h2>',acts)+s+'<p class="mini">先在本机完成官方登录。名称和路径仅用于识别程序，每次发送前都能查看材料。</p>')}
 function pickAI(k=agent||'codebuddy'){
 pickK=k
 if(busy())return
 if(demo())return modal('示例助手','示例只使用本机固定回复，不消耗额度。'+(host.lab?'测试区不连接智能体。':''),host.lab?'':P('切换到个人空间','changeMode()'))
 let x=agentInfoOf(k),st=agentState(k),ok=st==='ready'
-modal('选择智能体与模型','<input class="full" placeholder="搜索模型" id="lookup" oninput="filterModels()"><div class="line gap">'+Object.entries(brands).map(([s,n])=>{let q=agentState(s);return B(n+(q==='ready'?'':' · '+agentStateLabel(s)),`pickAI('${s}')`,s===k?'sel':'')}).join('')+'</div>'+agentHint(k)+'<div class="line gap">'+B('重新检测','recheckAgents()','tiny')+(st==='noauth'||st==='ready'?B('打开登录窗口',`loginAgent('${k}')`,'tiny'):'')+(st==='missing'||st==='broken'?B('复制安装命令',`copyCmd('${k}','install')`,'tiny'):'')+(st==='missing'||st==='broken'?B('复制登录命令',`copyCmd('${k}','login')`,'tiny'):'')+'</div><div id="models"></div>',B('接入向导','agentWizard()','tiny')+B('断开选择',`chooseModel('','')`)+L('连接设置',`go('settings')`))
+modal('选择智能体与模型','<input class="full" placeholder="搜索模型" id="lookup" oninput="filterModels()"><div class="line gap">'+Object.entries(brands).map(([s,n])=>{let q=agentState(s);return B(n+(q==='ready'?'':' · '+agentStateLabel(s)),`pickAI('${s}')`,s===k?'sel':'')}).join('')+'</div>'+agentHint(k)+'<div class="line gap">'+B('重新检测','recheckAgents()','soft')+(st==='noauth'||st==='ready'?B('打开登录窗口',`loginAgent('${k}')`,'soft'):'')+(st==='missing'||st==='broken'?B('复制安装命令',`copyCmd('${k}','install')`,'soft'):'')+(st==='missing'||st==='broken'?B('复制登录命令',`copyCmd('${k}','login')`,'soft'):'')+'</div><div id="models"></div>',B('接入向导','agentWizard()','cta')+B('断开选择',`chooseModel('','')`)+L('连接设置',`go('settings')`))
 if(!host.lab&&!probed&&!probing)probeAgents(()=>{if($('#agentHint'))pickAI(pickK)})
 let ids=k==='codex'?host.catalog:(k==='gemini'?((((host.agentInfo||{})[k]||{}).models)||[]):((k==='claude'||k==='dsh')?[]:buddyIDs))
 for(let m of ['',...ids]){let btn=document.createElement('button');btn.textContent=(m||((k==='claude'||k==='gemini'||k==='dsh')?'使用 CLI 默认模型':'工具默认模型'))+(k===agent&&m===modelID()?'  ✓':'');btn.className='modeloption'+(k===agent&&m===modelID()?' sel':'');btn.disabled=!ok;btn.onclick=()=>chooseModel(k,m);$('#models').append(btn)}
@@ -128,3 +130,7 @@ function dockSet(k){
  if(off){el.style.display='none';el.innerHTML='';dockSpace=null}
  else{el.style.display='';mountDock()}
 }
+
+// 0.4.33 从登录窗口切回时自动重测智能体状态，不再要求手动点「重新检测」
+let lastFocusProbe=0
+window.addEventListener('focus',()=>{if(typeof host==='undefined'||!host||host.lab||typeof saved==='undefined'||demo()||probing)return;let t=Date.now();if(t-lastFocusProbe<4000)return;lastFocusProbe=t;let before=Object.keys(brands).map(agentState).join(',');probeAgents(()=>{let after=Object.keys(brands).map(agentState).join(',');if($('#wizard'))agentWizard();else if(before!==after&&page==='settings'&&!$('dialog').open&&!busy())go()})})
