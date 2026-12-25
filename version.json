@@ -1,7 +1,7 @@
 {
-  "version": "0.4.31",
-  "tag": "v0.4.31",
-  "note": "平台默认打开直达职位列表页（智联招聘 sou.zhaopin.com、前程无忧 we.51job.com/pc/search、猎聘 liepin.com/zhaopin、应届生 q.yingjiesheng.com/jobs/search，BOSS 不变）；开始自动投递第一弹窗改为「核对扫描结果（未过滤）」，显示读到 / 预计可投 / 预计过滤 / 本轮最多执行数量并逐条标注预计状态，预计过滤的默认不勾；投递设置与核对弹窗明确提示页面扫描读不到哪些字段，以及已选条件是不生效还是会全部排除。",
+  "version": "0.4.32",
+  "tag": "v0.4.32",
+  "note": "投递选项改为三项（打招呼并发送简历图片 / 仅发送文字招呼 / 投递在线简历，BOSS 直聘下「投递在线简历」置灰说明）；平台账号求职意向与工作台投递方案分区说明，本机求职意向更名「本机求职意向（AI 与筛岗用）」，定时投递未填职位列表地址且已打开同平台页面时沿用当前页面；修复已导入岗位表重启后仍误弹「缺校招日更表」及缺表提示文案；面试教练「现在最卡什么？」改为可多选（「面后复盘」与其他项互斥）；定时投递接入智能体按岗位写招呼语，失败回落默认模板。",
   "page": "https://github.com/liyang7078/LYCampus/releases",
   "setup": "https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe"
 }

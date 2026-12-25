@@ -5,9 +5,21 @@ const caseQs=[
  {id:'round',q:'① 面到哪一轮？',opts:['AI 面初筛','初面','复面','终面','其他'],def:'初面',ph:'补充（选填）：如 二面业务面 / 终面 HR 面'},
  {id:'form',q:'② 什么面试形式？',opts:['一对一','多对一','无领导小组','电话','视频录制（AI 面）','已面完'],def:'一对一',ph:'补充（选填）：如 线上群面 6 人 / 电话面 20 分钟'},
  {id:'days',q:'③ 还有几天？',opts:['今天','1–3 天','一周内','一周以上','已面完'],def:'1–3 天',ph:'补充（选填）：如 明天上午 10 点'},
- {id:'stuck',q:'④ 现在最卡什么？',opts:['自我介绍','经历深挖','岗位理解','临场追问','群面插不上话','面后复盘'],def:'自我介绍',ph:'补充（选填）：如 一紧张就忘词 / 被问项目细节答不上'}
+ {id:'stuck',q:'④ 现在最卡什么？（可多选）',opts:['自我介绍','经历深挖','岗位理解','临场追问','群面插不上话','面后复盘'],def:'自我介绍',multi:true,ph:'补充（选填）：如 一紧张就忘词 / 被问项目细节答不上'}
 ]
 let coachPick=null
+// 0.4.32 卡点多选：统一成数组（兼容旧存档的字符串）；空/非法回落默认。面后复盘与其余互斥（见 casePick）
+function stuckList(c){
+ let s=c&&c.stuck
+ if(typeof s==='string'){let t=s.trim();if(t.startsWith('[')){try{s=JSON.parse(t)}catch(e){}}}
+ let v=Array.isArray(s)?s:(typeof s==='string'&&s?[s]:[])
+ v=v.filter(x=>caseQs[3].opts.includes(x))
+ return v.length?v:['自我介绍']
+}
+function caseVal(q,el,fallback){
+ if(!q.multi)return el&&el.value?el.value:(fallback||q.def)
+ return stuckList({stuck:el&&el.value?el.value:fallback})
+}
 function coachKey(){return db.practice||db.practiceCustom?.id||'standalone'}
 function coachTarget(){
  if(db.practice){let j=job(db.practice);if(j)return j}
@@ -17,19 +29,32 @@ function coachTarget(){
 function coachCase(){
  let c={notes:{}},d=db.coachAskDraft||{}
  for(let q of caseQs){
-  let el=$('#'+q.id+'Pick');c[q.id]=el&&el.value?el.value:(d[q.id]||q.def)
+  let el=$('#'+q.id+'Pick');c[q.id]=caseVal(q,el,d[q.id])
   let n=$('#'+q.id+'Note');c.notes[q.id]=n?String(n.value||'').trim():((d.notes&&d.notes[q.id])||'')
  }
  return c
 }
 function coachDraft(){
  let c={notes:{}}
- for(let q of caseQs){let el=$('#'+q.id+'Pick'),n=$('#'+q.id+'Note');c[q.id]=el&&el.value?el.value:q.def;c.notes[q.id]=n?String(n.value||'').trim():''}
+ for(let q of caseQs){let el=$('#'+q.id+'Pick'),n=$('#'+q.id+'Note');c[q.id]=caseVal(q,el);c.notes[q.id]=n?String(n.value||'').trim():''}
  db.coachAskDraft=c;return c
 }
 function casePick(id,val,silent){
- let el=$('#'+id+'Pick');if(el)el.value=val
- let row=$('#case_'+id)
+ let q=caseQs.find(x=>x.id===id),el=$('#'+id+'Pick'),row=$('#case_'+id)
+ if(q&&q.multi){
+  let cur=caseVal(q,el),on=!cur.includes(val)
+  if(!on&&cur.length<=1){if(!silent)toast('至少保留一个卡点。');return}
+  let next=cur.filter(x=>x!==val)
+  if(on){
+   next.push(val)
+   if(val==='面后复盘')next=['面后复盘']
+   else next=next.filter(x=>x!=='面后复盘')
+  }
+  if(el)el.value=JSON.stringify(next)
+  if(row)row.querySelectorAll('.chip').forEach(b=>{let k=next.includes(b.getAttribute('data-v'));b.classList.toggle('on',k);b.setAttribute('aria-pressed',k?'true':'false')})
+  coachDraft();if(!silent)save();return
+ }
+ if(el)el.value=val
  if(row)row.querySelectorAll('.chip').forEach(b=>{let on=b.getAttribute('data-v')===val;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')})
  if(val==='已面完'){
   let other=id==='form'?'days':'form',o=$('#'+other+'Pick')
@@ -41,23 +66,26 @@ function casePick(id,val,silent){
  }
  coachDraft();if(!silent)save()
 }
-function syncCasePicks(){for(let q of caseQs){let el=$('#'+q.id+'Pick');if(el)casePick(q.id,el.value||q.def,true)}}
+function syncCasePicks(){for(let q of caseQs){let el=$('#'+q.id+'Pick');if(!el)continue
+ if(q.multi){let v=stuckList({stuck:el.value}),row=$('#case_stuck');if(row)row.querySelectorAll('.chip').forEach(b=>{let on=v.includes(b.getAttribute('data-v'));b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});continue}
+ casePick(q.id,el.value||q.def,true)}}
 function caseChips(c){
  if(!c)return ''
- return [['轮次',c.round,'round'],['形式',c.form,'form'],['时间',c.days,'days'],['卡点',c.stuck,'stuck']]
+ return [['轮次',c.round,'round'],['形式',c.form,'form'],['时间',c.days,'days'],['卡点',stuckList(c).join('、'),'stuck']]
   .map(([k,v,id])=>T(k+' · '+v+(c.notes&&c.notes[id]?'（'+c.notes[id]+'）':''),'muted')).join('')
 }
 function caseMode(c){
- if(c.form==='无领导小组'||c.stuck==='群面插不上话')return 4
+ let st=stuckList(c)
+ if(c.form==='无领导小组'||st.includes('群面插不上话'))return 4
  if(c.form==='视频录制（AI 面）')return 5
- if(c.form==='已面完'||c.days==='已面完'||c.stuck==='面后复盘')return 0
- if(c.days==='今天'&&c.stuck==='自我介绍')return 5
- if(c.stuck==='岗位理解'&&c.round!=='终面')return 3
+ if(c.form==='已面完'||c.days==='已面完'||st.includes('面后复盘'))return 0
+ if(c.days==='今天'&&st.includes('自我介绍'))return 5
+ if(st.includes('岗位理解')&&c.round!=='终面')return 3
  if(c.round==='终面')return 6
  return 0
 }
 function caseWhy(c,m){
- let base='你的情况：'+[c.round,c.form,'还有 '+c.days,'最卡 '+c.stuck].filter(Boolean).join(' · ')+'。'
+ let base='你的情况：'+[c.round,c.form,'还有 '+c.days,'最卡 '+stuckList(c).join('、')].filter(Boolean).join(' · ')+'。'
  let why={4:'无领导小组考的是先立标准、回应异议、把讨论收成结论，所以直接进群面实战。',
   5:'视频录制 / AI 面多是限时口述，先用 AI 面逐字稿把一段真实经历压成 60 秒能说清的话。',
   6:'终面更看动机、选择和长期发展，按 HR 面与终面练说法前后一致。',
@@ -73,10 +101,11 @@ function caseQuestion(c,role,story,jd){
  if(m===5)return '（限时口述 60 秒）请介绍一次与'+role+'相关的真实经历，重点讲你的行动和结果'+(snip?'——岗位要求里提到「'+snip+'」，尽量对上。':'。')
  if(m===6)return '在多份机会之间，选择'+role+'时你最看重什么？有哪次真实选择能证明？'
  if(m===3)return (snip?'岗位要求里提到「'+snip+'」。':'')+'针对'+role+'这项关键能力，如果没有直接实践，你有哪些可迁移的经历？还缺哪一步验证？'
- if(c.stuck==='经历深挖')return '挑一段你写在简历上的经历'+(snip?'（岗位要求提到「'+snip+'」，尽量挑能对上的一条）':'')+'：你具体负责什么？遇到的最大困难是什么？最后怎么验证结果？'
- if(c.stuck==='岗位理解')return (snip?'岗位要求里写着「'+snip+'」。':'')+'你理解的'+role+'平常交付什么成果才算做得好？你有哪些证据？'
- if(c.stuck==='临场追问')return '面试官追问：「你说这件事你负责，那别人做了什么？」请就一段真实经历说清分工'+(snip?'，尽量贴近「'+snip+'」。':'。')
- if(c.stuck==='面后复盘')return '把刚结束那场面试里最没答好的一题复述一下：当时问什么、你怎么答、卡在哪？'
+ let st=stuckList(c)
+ if(st.includes('经历深挖'))return '挑一段你写在简历上的经历'+(snip?'（岗位要求提到「'+snip+'」，尽量挑能对上的一条）':'')+'：你具体负责什么？遇到的最大困难是什么？最后怎么验证结果？'
+ if(st.includes('岗位理解'))return (snip?'岗位要求里写着「'+snip+'」。':'')+'你理解的'+role+'平常交付什么成果才算做得好？你有哪些证据？'
+ if(st.includes('临场追问'))return '面试官追问：「你说这件事你负责，那别人做了什么？」请就一段真实经历说清分工'+(snip?'，尽量贴近「'+snip+'」。':'。')
+ if(st.includes('面后复盘'))return '把刚结束那场面试里最没答好的一题复述一下：当时问什么、你怎么答、卡在哪？'
  return '请用一分钟做自我介绍，说明你为什么适合'+role+(snip?'（岗位要求提到「'+snip+'」）':'')+'，结合一段具体经历。'
 }
 function casePlan(s){
@@ -155,7 +184,15 @@ function coachSourceLine(j){
 function coachAskHtml(){
  let d=db.coachAskDraft||{}
  return '<div class="caseBox" id="caseBox">'+caseQs.map(q=>{
-  let val=d[q.id]||q.def,note=(d.notes&&d.notes[q.id])||''
+  let note=(d.notes&&d.notes[q.id])||''
+  if(q.multi){
+   let cur=stuckList({stuck:d[q.id]||q.def})
+   return '<div class="caseRow" id="case_'+q.id+'"><div class="caseQ">'+E(q.q)+'</div>'+
+    '<input type="hidden" id="'+q.id+'Pick" value="'+E(JSON.stringify(cur))+'">'+
+    '<div class="chips">'+q.opts.map(x=>{let on=cur.includes(x);return '<button type="button" class="chip'+(on?' on':'')+'" data-v="'+E(x)+'" aria-pressed="'+on+'" onclick="casePick(\''+q.id+'\',this.getAttribute(\'data-v\'))">'+E(x)+'</button>'}).join('')+'</div>'+
+    '<input class="caseNote" id="'+q.id+'Note" value="'+E(note)+'" placeholder="'+E(q.ph)+'"></div>'
+  }
+  let val=d[q.id]||q.def
   if(!q.opts.includes(val))val=q.def
   return '<div class="caseRow" id="case_'+q.id+'"><div class="caseQ">'+E(q.q)+'</div>'+
    '<select hidden id="'+q.id+'Pick" onchange="casePick(\''+q.id+'\',this.value)">'+q.opts.map(x=>opt(x,x,val)).join('')+'</select>'+
@@ -182,7 +219,7 @@ let sel=$('#trainMode');if(sel)sel.value=String(mode)
 let first=caseQuestion(c,role,story,j?.jd)
 let session=sessionStart(role,first);if(!session)return
 session.case=c;session.baseline=coachPick==null
-let ans=['轮次 '+(c.round+(c.notes&&c.notes.round?'（'+c.notes.round+'）':'')),'形式 '+(c.form+(c.notes&&c.notes.form?'（'+c.notes.form+'）':'')),'还有 '+(c.days+(c.notes&&c.notes.days?'（'+c.notes.days+'）':'')),'卡点 '+(c.stuck+(c.notes&&c.notes.stuck?'（'+c.notes.stuck+'）':''))]
+let ans=['轮次 '+(c.round+(c.notes&&c.notes.round?'（'+c.notes.round+'）':'')),'形式 '+(c.form+(c.notes&&c.notes.form?'（'+c.notes.form+'）':'')),'还有 '+(c.days+(c.notes&&c.notes.days?'（'+c.notes.days+'）':'')),'卡点 '+(stuckList(c).join('、')+(c.notes&&c.notes.stuck?'（'+c.notes.stuck+'）':''))]
 coachLog().unshift({...session,story,date:new Date().toLocaleDateString('zh-CN'),role,cv:j?.cv||'',answers:ans,qa:[]});coachPick=null;save();go()}
 function evaluateAnswer(){
 let s=coachLog()[0],ans=v('ans');if(!ans)return toast('请先写下你的回答。')

@@ -99,7 +99,7 @@ async function handle(ev,op,arg){
  switch(op){
  case 'info':case 'install':{
   if(op==='install'){
-   const r=await dialog.showOpenDialog(w,{properties:['openDirectory'],title:'选择已授权的 0.4.31 独立规则目录'})
+   const r=await dialog.showOpenDialog(w,{properties:['openDirectory'],title:'选择已授权的 0.4.32 独立规则目录'})
    if(!r.canceled)await engine.install(r.filePaths[0])
   }
   const s=await engine.status()

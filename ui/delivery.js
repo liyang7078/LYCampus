@@ -80,10 +80,13 @@ function tagAdd(id){let el=$('#tag_in_'+id),x=(el?.value||'').trim();if(!x)retur
 function tagField(id,label,ph){return '<div class="tagField"><span class="tagLabel">'+E(label)+'</span><input type="hidden" id="z_'+id+'" value="'+E(plan()[id]||'')+'"><div class="chips tags" id="tags_'+id+'">'+tagsHtml(id)+'</div><div class="tagAdd"><input id="tag_in_'+id+'" placeholder="'+E(ph)+'" onkeydown="if(event.key===\'Enter\'&&!event.isComposing){tagAdd(\''+id+'\')}"><button type="button" class="tiny" onclick="tagAdd(\''+id+'\')">添加</button></div></div>'}
 function platformPanel(a){let k=portalKey()
 return card('<h2>当前平台 · '+E(k)+'</h2>'+platformSwitch()+
- '<h3 class="gap">投递选项</h3><div class="actionPick">'+[['hello','自动打招呼'],['apply','投递在线简历']].map(([key,name])=>'<label class="pill"><input type=radio name=runMode value="'+key+'" '+(a.action===key?'checked':'')+'>'+name+'</label>').join('')+'</div>'+
+ '<h3 class="gap">投递选项</h3><div class="actionPick">'+[['hello-img','打招呼并发送简历图片'],['hello-text','仅发送文字招呼'],['apply','投递在线简历']].map(([key,name])=>'<label class="pill"><input type=radio name=runMode value="'+key+'" '+((a.action==='apply'?key==='apply':key===(plan().imgFirst!==false?'hello-img':'hello-text'))?'checked':'')+(k==='BOSS直聘'&&key==='apply'?' disabled':'')+'>'+name+'</label>').join('')+'</div>'+
+ (k==='BOSS直聘'?'<p class="mini">BOSS 直聘以沟通为主，通常无在线投递入口，「投递在线简历」已置灰。</p>':'')+
+ (!db.imgCV?.path?'<p class="mini">提示：发送简历图片需先在下方「图片简历」上传；未上传时自动只发文字招呼。</p>':'')+
  '<label>每轮岗位数<input id="pf_limit" min="1" max="100" type="number" value="'+Number(a.limit)+'"></label>'+
  '<input class="ratioBar" type="range" min=1 max=100 id="pfSlider" aria-label="每轮岗位数" oninput="document.getElementById(\'pf_limit\').value=this.value" value="'+Number(a.limit)+'">'+
  area('招呼语（可用 {公司} 和 {岗位}）','pf_greeting',a.greeting,3)+
+ '<p class="mini">这是默认话术（兜底）：手动一轮可在核对弹窗点「智能体按岗位写招呼语」按岗位重写（需先在「连接与设置」接入智能体）；定时投递接入智能体后会优先按岗位生成，不合格或失败时回落此模板。</p>'+
  '<p>只保存 '+E(k)+' 的动作、每轮数量和招呼语。切换平台后各自保留；单岗招呼语也读取这里。</p><div class="line gap">'+P('保存本平台设置','commitPlatform()')+'</div>')}
 // 0.4.30 图片简历（打招呼先发图）+ 防检测拟人节奏设置
 let cvImgInfo=null
@@ -123,7 +126,7 @@ let p=plan(),pref=autoPrefs(),f=(n,k,ph='')=>field(n,'z_'+k,p[k],ph),check=(k,n)
 let sum=(p.schedules||[]).reduce((t,s)=>t+(+s.qty||0),0),nx=nextSchedule(p),gaps=scanGapLines(p)
 return title('投递设置','上方管方案（筛选与节奏），下方管当前平台（动作、每轮数量、招呼语），切换平台互不影响。',pickPlan()+B('新建方案','makePlan()')+B('重命名','renamePlan()')+L('删除','removePlan()')+P('保存方案','commitPlan()'))+
 '<div class="two">'+platformPanel(pref)+
-card('<h2>投递方案</h2><div class="two">'+f('方案名称','name')+f('职位列表地址','listUrl',p.listUrl,'定时投递时自动打开，可留空')+selectOf('z_portal','分析范围',platformList(),p.portal)+field('每日上限','z_dailyCap',p.dailyCap||40,'1—200')+selectOf('z_pace','投递节奏',[['1.5','保守（间隔更长）'],['1','标准'],['0.6','快（间隔更短）']],String(p.pace||'1'))+'<label>招聘类型'+kindSelect(p.kind,'').replace('<select','<select id=z_kind')+'</label></div>'+f('提醒时间','times','例如 09:30 14:00')+'<p>到点仅提醒，开始前核对本轮岗位。</p><div>'+check('unique','同公司不重复')+check('star','仅收藏')+'</div>'+area('跟进语（可用 {公司} 和 {岗位}）','z_later',p.later,2)+selectOf('z_delay','提交多久后提示跟进',[12,24,48,72].map(x=>[String(x),x+' 小时']),p.delay)+'<p>切换方案用右上角下拉；精准过滤与名单由每个方案各自保存。</p>')+'</div>'+
+card('<h2>投递方案</h2><div class="two">'+f('方案名称','name')+f('职位列表地址','listUrl',p.listUrl,'定时投递时自动打开，可留空')+selectOf('z_portal','分析范围',platformList(),p.portal)+field('每日上限','z_dailyCap',p.dailyCap||40,'1—200')+selectOf('z_pace','投递节奏',[['1.5','保守（间隔更长）'],['1','标准'],['0.6','快（间隔更短）']],String(p.pace||'1'))+'<label>招聘类型'+kindSelect(p.kind,'').replace('<select','<select id=z_kind')+'</label></div>'+f('提醒时间','times','例如 09:30 14:00')+'<p>到点仅提醒，开始前核对本轮岗位。</p><div>'+check('unique','同公司不重复')+check('star','仅收藏')+'</div>'+area('跟进语（可用 {公司} 和 {岗位}）','z_later',p.later,2)+selectOf('z_delay','提交多久后提示跟进',[12,24,48,72].map(x=>[String(x),x+' 小时']),p.delay)+'<p>切换方案用右上角下拉；精准过滤与名单由每个方案各自保存。</p><p class="mini">平台账号里的求职意向决定候选岗位来源；本方案只做二次过滤，不修改平台设置。</p>')+'</div>'+
 '<div class="stack gap">'+
 card('<h2>精准过滤</h2><p>不选即不限，可多选（命中任一即通过）。保存后立即计算。</p><div class="filterGrid">'+
  cityChips(p)+
@@ -147,9 +150,11 @@ card('<h2>定时投递</h2><p>到点（5 分钟内）自动打开职位列表并
 card('<h2>数据与维护</h2><p>设置文件只含方案与筛选，不含登录态、简历与投递记录；导入会整体替换现有方案。</p><div class="line gap">'+B('导出设置文件','exportSettings()')+'<label class="upload">导入设置文件<input type="file" accept=".json,application/json" hidden onchange="importSettings(this.files[0]);this.value=null"></label>'+B('重置当前方案','resetPlan()')+B('清除'+portalKey()+'登录态','clearLogin()')+'</div>')+
 '</div>'
 }
-function commitPlatform(){let a=autoPrefs(),act=document.querySelector('input[name=runMode]:checked')?.value||a.action,lim=Number(v('pf_limit')),g=v('pf_greeting')
+function commitPlatform(){let a=autoPrefs(),m=document.querySelector('input[name=runMode]:checked')?.value||null,lim=Number(v('pf_limit')),g=v('pf_greeting')
 if(!Number.isInteger(lim)||lim<1||lim>100)return toast('每轮岗位数请填 1 到 100 的整数。')
 if(!g||g.length>500)return toast('请填写 500 字以内的招呼语。')
+let act=m==='apply'?'apply':m==='hello-img'||m==='hello-text'?'hello':a.action
+if(m==='hello-img')plan().imgFirst=true;else if(m==='hello-text')plan().imgFirst=false
 Object.assign(a,{action:act,limit:lim,greeting:g});save();toast(portalKey()+' 设置已保存。')}
 function nextSchedule(p){let now=new Date(),sch=(p.schedules||[]).filter(s=>s&&s.enabled!==false&&p.scheduleOn!==false),best=null
 for(let s of sch){let m=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(s.time||'');if(!m)continue

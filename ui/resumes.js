@@ -128,21 +128,21 @@ function profile(){
  let kindHtml='<select id="intentKind">'+INTENT_KINDS.map(([k,t])=>opt(k,t,g.kind||'')).join('')+'</select>';
  let routeHtml='<select id="intentRoute">'+INTENT_ROUTES.map(t=>opt(t,t,g.route||'求职就业')).join('')+'</select>';
  let ovCard=card('<h2>资料总览</h2><div class="profileGrid">'+[
-  ['当前底稿',base?base.name:'未选择'],['简历版本',(db.cvs||[]).length+' 份'],['素材卡',ms.length+' 条'],['求职意向',intentWords().length?intentWords().join('、'):'未设置'],['定位成果','我的画像（可编辑） · 方向卡 · 素材池']
+  ['当前底稿',base?base.name:'未选择'],['简历版本',(db.cvs||[]).length+' 份'],['素材卡',ms.length+' 条'],['本机求职意向',intentWords().length?intentWords().join('、'):'未设置'],['定位成果','我的画像（可编辑） · 方向卡 · 素材池']
  ].map(([k,x])=>'<div class="fact"><small>'+E(k)+'</small><span>'+E(x)+'</span></div>').join('')+'</div><p class="mini">这些资料都保存在本机：本页可改求职意向、素材卡与简历版本，网申档案在右侧与「网申档案」页编辑。保存后，AI 对话、定位、筛岗与改稿都读取最新内容。</p>');
  let intentCard=card(
-  '<h2>求职意向</h2><p class="mini">这是 AI 对话、定位与筛岗使用的当前意向。保存后会写回「我的画像.md / 岗位方向卡.json」，之后的定位、筛岗与改稿都按这里读取。</p>'+
+  '<h2>本机求职意向（AI 与筛岗用）</h2><p class="mini">这是本机资料里的意向，与招聘平台账号中设置的求职意向不同；供 AI 对话、定位与筛岗使用。保存后会写回「我的画像.md / 岗位方向卡.json」，之后的定位、筛岗与改稿都按这里读取。</p>'+
   '<div class="two">'+field('意向方向 / 目标岗位','intentDir',cur,'多个词用空格或顿号，如 新媒体运营 内容策划')+field('目标省份或城市','intentCity',g.city||'','留空全国，如 北京 苏州')+'</div>'+
   '<div class="two"><label>招聘类型'+kindHtml+'</label><label>求职路线'+routeHtml+'</label></div>'+
   '<div class="two">'+field('岗位类型偏好','intentKey',g.key||'','如 管培生 内容运营')+field('行业偏好','intentIndustry',g.industry||'','如 互联网 金融')+'</div>'+
-  '<div class="line gap">'+P('保存求职意向','saveIntent()')+B('查看定位成果文件','showGoalFiles()')+'</div>'+
+  '<div class="line gap">'+P('保存本机求职意向','saveIntent()')+B('查看定位成果文件','showGoalFiles()')+'</div>'+
   (refs.length?'<div class="notice">简历正文里还写着旧的求职意向：'+E(refs.map(x=>'《'+x.name+'》「'+x.old+'」').join('、'))+'。AI 读简历时可能被旧内容带偏。<div class="line gap">'+B('把简历里的求职意向改为当前意向','syncIntentToCvs()')+'</div></div>':'<p class="mini">简历正文里的求职意向与当前设置一致，或正文没有写求职意向。</p>'));
  let matCard=card('<h2>素材卡　'+T(ms.length+' 条')+'</h2>'+
   (ms.length?'<div class="verGrid">'+ms.map((m,i)=>{let t=String(m.text||'');return '<article class="verItem"><p>'+E(t.length>90?t.slice(0,90)+'…':t)+'</p><p class="mini">'+t.length+' 字</p><div class="line">'+B('修改','editMaterial('+i+')','tiny')+B('删除','delMaterial('+i+')','tiny')+'</div></article>'}).join('')+'</div>':'<p class="mini">还没有素材卡。定位访谈确认的经历、或手写的经历会存在这里；每条都能修改、删除，简历制作「插入素材」读的就是这些。</p>')+
   '<div class="line gap">'+B('添加一段经历','manualMaterial()','tiny','plus')+'</div>');
  let cvCard=card('<h2>简历与版本　'+T((db.cvs||[]).length+' 份')+'</h2><div class="versions gap">'+((db.cvs||[]).map(x=>row('<b>'+E(x.name)+'</b>　'+T(x.job?'岗位专版':x.dir?'方向版':'通用版')+'<p>'+E(x.file?x.file.name:'本机文字稿')+' · '+x.text.length+' 字</p>',L('查看与导出',"seeCV('"+x.id+"')")+B('修改',"startEdit('','"+x.id+"')")+B('删除',"delCVVersion('"+x.id+"')"))).join('')||'<p>支持 PDF、DOCX、TXT、Markdown，也可以直接粘贴正文。</p>')+'</div>');
  let afCard=card('<h2>网申档案</h2><p>自动网申填表读取本机完整档案（求职材料/本机档案.json）；这里只列 8 个常用项，其余 167 个字段（必填 / 常用 / 选填）到「网申档案」页编辑。</p><div class="two">'+profileKeys.map((k,i)=>field(k,'i'+i,(db.profile||{})[k])).join('')+'</div><div class="line gap">'+P('保存资料','saveProfile()')+B('打开完整网申档案',"go('afprofile')")+(!demo()?L('从本机档案重读','syncMeArchive(true)'):'')+'</div><p class="mini">打开本页会自动读取本机档案并补入空栏；档案文件按默认位置与本机文件夹自动查找，不需要手动选择。</p>');
- return title('我的资料','资料卡：求职意向、素材卡、简历版本和网申档案都在这里查看、修改并保存；改完 AI 读取最新内容。',(demo()?'':L('定位成果',`call('dir','directions')`))+L('打开简历文件夹',`call('dir','cv')`)+B('粘贴或手写','newCV()')+P('导入简历','importDoc()','plus'))+'<div class="split"><div>'+ovCard+portraitCard()+intentCard+matCard+cvCard+'</div><div>'+afCard+'</div></div>';
+ return title('我的资料','资料卡：本机求职意向、素材卡、简历版本和网申档案都在这里查看、修改并保存；改完 AI 读取最新内容。',(demo()?'':L('定位成果',`call('dir','directions')`))+L('打开简历文件夹',`call('dir','cv')`)+B('粘贴或手写','newCV()')+P('导入简历','importDoc()','plus'))+'<div class="split"><div>'+ovCard+portraitCard()+intentCard+matCard+cvCard+'</div><div>'+afCard+'</div></div>';
 }
 async function saveProfile(){profileKeys.forEach((k,i)=>db.profile[k]=v('i'+i));dropRank();await save();
  if(!demo()){try{let prof=JSON.parse(await call('profileGet')||'{}'),m={姓名:'姓名',手机号:'手机号',邮箱:'电子邮箱',毕业院校:'毕业院校',专业:'专业',学历:'最高学历',毕业时间:'毕业时间',意向城市:'意向城市'},ch=0;

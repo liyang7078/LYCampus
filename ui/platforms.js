@@ -249,10 +249,20 @@ function pendingRound(k){
 function offerRound(rows,k,why=[],hello=false,scanned=false){
  reviewedBatch={rows,k,space:db}
  let gap=scanned?scanGapLines(plan()):[]
- modal((demo()?'本地演练 · ':'')+k+' · '+(hello?'发送招呼语':'投递平台在线简历'),'<div class="warn">'+(demo()?'模拟结果仅用于演练。':hello?'将逐个点击沟通入口并发送下列文字。打开沟通本身也可能通知对方。':'将逐个点击投递按钮，使用该平台当前账号的在线简历。不会自动上传工作台中的附件。请先核对平台账号与在线简历。')+'</div>'+(gap.length?'<div class="warn gap">本轮岗位来自页面扫描：'+E(gap.join('；'))+'</div>':'')+(hello&&!demo()&&k==='BOSS直聘'?'<div class="warn gap">注意：BOSS直聘点击「立即沟通」会先自动发送平台默认招呼语，随后再补发上方自定义招呼语，对方将看到两条消息。</div>':'')+(hello&&!demo()&&k!=='前程无忧'?'<div class="warn gap">'+(db.imgCV&&plan().imgFirst!==false?'已开启图片简历：每个岗位会先发图片简历，再发招呼语；平台聊天窗没有图片入口时自动只发文字。':'未开启图片简历：只发文字招呼语。可在「投递设置 → 图片简历」上传。')+'</div>':'')+(hello&&!demo()?'<div class="line gap mini"><button type="button" class="tiny" id="aiGreetBtn" onclick="aiGreetings()">智能体按岗位写招呼语</button><small>只填入下方输入框，逐条核对后才会发送；改过的内容以输入框为准。</small></div>':'')+rows.map((r,i)=>'<article><label><input class="batchPick" type="checkbox" value="'+i+'" checked> '+E(r.company+' · '+r.role)+'</label>'+(hello?area('招呼语','msg'+i,r.message,2):'')+(!demo()?'<small>'+E(new URL(r.url).hostname)+'</small>':'')+'</article>').join('')+(why.length?'<details><summary>过滤 '+why.length+' 个岗位</summary>'+E(why.join('；'))+'</details>':'')+'<p>如遇登录、验证、额外确认或不明结果会停止。离开页面会停止后续操作，未处理的岗位可在首页继续。</p>',B('取消','closeD()')+P(demo()?'开始演练':hello?'确认并发送招呼':'确认并投递','executeBatch()'))
+ modal((demo()?'本地演练 · ':'')+k+' · '+(hello?'发送招呼语':'投递平台在线简历'),'<div class="warn">'+(demo()?'模拟结果仅用于演练。':hello?'将逐个点击沟通入口并发送下列文字。打开沟通本身也可能通知对方。':'将逐个点击投递按钮，使用该平台当前账号的在线简历。不会自动上传工作台中的附件。请先核对平台账号与在线简历。')+'</div><p class="mini">平台账号里的求职意向决定候选岗位来源；投递方案只做二次过滤，不修改平台设置。</p>'+(gap.length?'<div class="warn gap">本轮岗位来自页面扫描：'+E(gap.join('；'))+'</div>':'')+(hello&&!demo()&&k==='BOSS直聘'?'<div class="warn gap">注意：BOSS直聘点击「立即沟通」会先自动发送平台默认招呼语，随后再补发上方自定义招呼语，对方将看到两条消息。</div>':'')+(hello&&!demo()&&k!=='前程无忧'?'<div class="warn gap">'+(db.imgCV&&plan().imgFirst!==false?'已开启图片简历：每个岗位会先发图片简历，再发招呼语；平台聊天窗没有图片入口时自动只发文字。':'未开启图片简历：只发文字招呼语。可在「投递设置 → 图片简历」上传。')+'</div>':'')+(hello&&!demo()?'<div class="line gap mini"><button type="button" class="tiny" id="aiGreetBtn" onclick="aiGreetings()">智能体按岗位写招呼语</button><small>只填入下方输入框，逐条核对后才会发送；改过的内容以输入框为准。</small></div>':'')+rows.map((r,i)=>'<article><label><input class="batchPick" type="checkbox" value="'+i+'" checked> '+E(r.company+' · '+r.role)+'</label>'+(hello?area('招呼语','msg'+i,r.message,2):'')+(!demo()?'<small>'+E(new URL(r.url).hostname)+'</small>':'')+'</article>').join('')+(why.length?'<details><summary>过滤 '+why.length+' 个岗位</summary>'+E(why.join('；'))+'</details>':'')+'<p>如遇登录、验证、额外确认或不明结果会停止。离开页面会停止后续操作，未处理的岗位可在首页继续。</p>',B('取消','closeD()')+P(demo()?'开始演练':hello?'确认并发送招呼':'确认并投递','executeBatch()'))
 }
 function greetBad(t){
  return !t||t.length<20||t.length>500||/仅凭|现有信息|建议你|你可以提供|请提供|需要你提供|我无法|无法确认|匹配点|简历匹配|分析|要求.*但|略带|待处理|不执行|未明确|希望我|作为数据|数据处理|补充你|抱歉|对不起|作为AI|语言模型|无法完成|不能完成|不能协助/.test(t)||/^[「"“]/.test(t)
+}
+// 0.4.32 智能体按岗位写一条招呼语：合格返回正文；不合格/失败返回 ''（调用方回落默认模板）
+async function aiGreetOne(r){
+ let g=db.goals||{},prof=db.profile||{}
+ let facts={学历:g.edu||prof.学历||'',专业:g.major||prof.专业||'',毕业届别:g.grad||'',目标城市:g.city||prof.意向城市||'',招聘类型:g.kind||''}
+ let data={company:r.company,role:r.role,jd:String(r.jd||'').slice(0,800),求职意向:typeof intentLine==='function'?intentLine():'',已确认基本事实:Object.fromEntries(Object.entries(facts).filter(([k,v])=>v))}
+ let ask=async d=>{let o=await call('agent',JSON.stringify({token:'',body:JSON.stringify(d),mode:'greet',agent,model:modelID(),extra:'no',skill:''}));return String(o&&typeof o==='object'?o.text:o).replace(/\s+/g,' ').trim().replace(/^[\s"“”'「」]+|[\s"“”'「」]+$/g,'')}
+ let t=await ask(data)
+ if(greetBad(t))t=await ask({...data,上次输出不合格:String(t).slice(0,80)})
+ return greetBad(t)?'':t
 }
 async function aiGreetings(){
  if(!reviewedBatch)return
@@ -260,16 +270,12 @@ async function aiGreetings(){
  let rows=all('.batchPick:checked').map(e=>reviewedBatch.rows[+e.value]).filter(Boolean)
  if(!rows.length)return toast('请先勾选要生成招呼语的岗位。')
  let btn=$('#aiGreetBtn');if(btn){btn.disabled=true;btn.textContent='智能体正在按岗位写招呼语…'}
- let done=0,kept=0,g=db.goals||{},prof=db.profile||{}
- let facts={学历:g.edu||prof.学历||'',专业:g.major||prof.专业||'',毕业届别:g.grad||'',目标城市:g.city||prof.意向城市||'',招聘类型:g.kind||''}
+ let done=0,kept=0
  try{
   for(let r of rows){
    let i=reviewedBatch.rows.indexOf(r),ta=$('#msg'+i);if(!ta)continue
-   let data={company:r.company,role:r.role,jd:String(r.jd||'').slice(0,800),求职意向:typeof intentLine==='function'?intentLine():'',已确认基本事实:Object.fromEntries(Object.entries(facts).filter(([k,v])=>v))}
-   let ask=async d=>{let o=await call('agent',JSON.stringify({token:'',body:JSON.stringify(d),mode:'greet',agent,model:modelID(),extra:'no',skill:''}));return String(o&&typeof o==='object'?o.text:o).replace(/\s+/g,' ').trim().replace(/^[\s"“”'「」]+|[\s"“”'「」]+$/g,'')}
-   let t=await ask(data)
-   if(greetBad(t))t=await ask({...data,上次输出不合格:String(t).slice(0,80)})
-   if(greetBad(t)){kept++;continue}
+   let t=await aiGreetOne(r)
+   if(!t){kept++;continue}
    ta.value=t;done++
   }
   toast(done?('已按岗位生成 '+done+' 条招呼语'+(kept?'，'+kept+' 条智能体返回不合格已保留原文':'')+'；请逐条核对，点确认后才会发送。'):('智能体返回的内容不能直接发送，已保留原招呼语'+(kept?'（'+kept+' 条）':'')))
@@ -404,7 +410,7 @@ function renderSample(i){
 }
 
 function greetSettings(){
- let a=autoPrefs();modal(portalKey()+' · 招呼语',area('支持 {公司} 和 {岗位}，发送前逐条预览','hello',a.greeting,5)+'<p>该设置只用于当前方案与平台。平台上的沟通动作本身也可能通知招聘方。</p>'+(portalKey()==='BOSS直聘'?'<p class="warn">注意：BOSS直聘会先发送平台默认招呼语，再补发这里设置的招呼语（对方看到两条）。</p>':''),B('取消','closeD()')+P('保存配置','commitGreeting()'))
+ let a=autoPrefs();modal(portalKey()+' · 招呼语',area('支持 {公司} 和 {岗位}，发送前逐条预览','hello',a.greeting,5)+'<p>这是默认话术（兜底），该设置只用于当前方案与平台。手动一轮可在核对弹窗用「智能体按岗位写招呼语」重写；定时投递接入智能体后优先按岗位生成，失败回落这里的默认话术。平台上的沟通动作本身也可能通知招聘方。</p>'+(portalKey()==='BOSS直聘'?'<p class="warn">注意：BOSS直聘会先发送平台默认招呼语，再补发这里设置的招呼语（对方看到两条）。</p>':''),B('取消','closeD()')+P('保存配置','commitGreeting()'))
 }
 function commitGreeting(){if(!v('hello')||v('hello').length>500)return toast('请填写 500 字以内的招呼语。');autoPrefs().greeting=v('hello');save();closeD()}
 async function readPortalJobs(andRun=false){
@@ -669,7 +675,7 @@ async function executeItems(a,items){
  let status
  try{status=await runOne(r,b)}catch(e){status='待核对';b.detail=e.message}
  if(db!==b.space)break
- recordResult(j,status,b.detail,r.action,b.k,b.id)
+ recordResult(j,status,(b.detail?b.detail+' · ':'')+(r.greetSrc?'招呼语：'+(r.greetSrc==='ai'?'智能体按岗位生成':'默认模板'):''),r.action,b.k,b.id)
  if(status==='需网申')toast('已登记「需网申」：'+j.company+' · '+j.role+'；可到网申队列补网申链接后自动填写')
  if(status!=='已停止')pending.items.shift()
  await save()
@@ -681,14 +687,16 @@ async function executeItems(a,items){
 }
 
 function platformOptions(p){
- return '<h3 class="gap">'+E(portalKey())+' · 投递选项</h3><div class="actionPick">'+[['hello','自动打招呼'],['apply','投递在线简历']].map(([key,name])=>'<label class="pill"><input type=radio name=runMode value="'+key+'" '+(p.action===key?'checked':'')+'>'+name+'</label>').join('')+'</div>'
+ let k=portalKey()
+ return '<h3 class="gap">'+E(k)+' · 投递选项</h3><div class="actionPick">'+[['hello-img','打招呼并发送简历图片'],['hello-text','仅发送文字招呼'],['apply','投递在线简历']].map(([key,name])=>'<label class="pill"><input type=radio name=runMode value="'+key+'" '+((p.action==='apply'?key==='apply':key===(plan().imgFirst!==false?'hello-img':'hello-text'))?'checked':'')+(k==='BOSS直聘'&&key==='apply'?' disabled':'')+'>'+name+'</label>').join('')+'</div>'+(k==='BOSS直聘'?'<p class="mini">BOSS 直聘以沟通为主，通常无在线投递入口，「投递在线简历」已置灰。</p>':'')+(!db.imgCV?.path?'<p class="mini">提示：发送简历图片需先在下方「图片简历」上传；未上传时自动只发文字招呼。</p>':'')
 }
 function platformSwitch(){
  return '<div class="platformSwitch">'+platformNames.map((k,i)=>B(k,'switchConfig('+i+')',portalKey()===k?'sel':'')).join('')+'</div>'
 }
 function switchConfig(i){
  let k=platformNames[i];if(k===portalKey())return
- let a=autoPrefs(),dirty=$('#pf_limit')&&(document.querySelector('input[name=runMode]:checked')?.value!==a.action||Number(v('pf_limit'))!==Number(a.limit)||v('pf_greeting')!==a.greeting)
+ let a=autoPrefs(),cur=document.querySelector('input[name=runMode]:checked')?.value
+ let dirty=$('#pf_limit')&&((cur==='apply'?'apply':'hello')!==a.action||cur&&cur!=='apply'&&(cur==='hello-img')!==(plan().imgFirst!==false)||Number(v('pf_limit'))!==Number(a.limit)||v('pf_greeting')!==a.greeting)
  if(dirty&&!confirm('当前平台设置还没有保存，切换会丢弃这些修改。继续切换？'))return
  if(!commitConfig())return
  db.portalChoice=k;if(hostnameKey(platformURL)!==portalKey()){platformURL='';observedAddress='';activeSlot='search'}
@@ -737,7 +745,7 @@ async function runScheduledRound(pl,s){
   historyOpen(false);closeD()
   go('delivery')
   toast('定时投递 · '+pl.name+' · '+s.time)
-  if(!platformURL||hostnameKey(platformURL)!==k){
+  if(hostnameKey(platformURL)!==k||pl.listUrl&&hostnameKey(pl.listUrl)===k&&platformURL!==pl.listUrl){
    let url=pl.listUrl&&hostnameKey(pl.listUrl)===k?pl.listUrl:portalLists[k]||portals[k]
    await platformOpen(k,url,'search')
    await delayPortal(2500)
@@ -761,6 +769,16 @@ async function runScheduledRound(pl,s){
    if(items.length>=limit)break
   }
   if(!items.length){toast('定时投递：没有符合条件的待投岗位。');return}
+  // 0.4.32 定时投递：接入智能体时优先按岗位写招呼语（同手动「智能体按岗位写招呼语」的质检）；不合格/失败/无智能体回落默认模板
+  if(hello){
+   let n=0
+   if(agentReady())for(let it of items){
+    let j=job(it.id),t=''
+    try{t=await aiGreetOne({company:it.company,role:it.role,jd:j?j.jd:''})}catch(e){t=''}
+    if(t){it.message=t;it.greetSrc='ai';n++}else it.greetSrc='template'
+   }else items.forEach(it=>{it.greetSrc='template'})
+   if(n)toast('定时投递：'+n+' / '+items.length+' 条招呼语由智能体按岗位生成，其余用默认模板。')
+  }
   await executeItems({k,space:db},items)
  }finally{scheduleBusy=false}
 }

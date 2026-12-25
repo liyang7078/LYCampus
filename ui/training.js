@@ -175,7 +175,7 @@ function preserveSetup(){
  for(let q of caseQs){askIds.add(q.id+'Pick');askIds.add(q.id+'Note')}
  function restoreAsk(){
   let d=db.coachAskDraft
-  if(d){for(let q of caseQs){let el=$('#'+q.id+'Pick');if(el)el.value=d[q.id]||q.def;let n=$('#'+q.id+'Note');if(n)n.value=(d.notes&&d.notes[q.id])||''}}
+  if(d){for(let q of caseQs){let el=$('#'+q.id+'Pick');if(el)el.value=q.multi?JSON.stringify(stuckList({stuck:d[q.id]||q.def})):d[q.id]||q.def;let n=$('#'+q.id+'Note');if(n)n.value=(d.notes&&d.notes[q.id])||''}}
   syncCasePicks()
  }
  if(setup){
