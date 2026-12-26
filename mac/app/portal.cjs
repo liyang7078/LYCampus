@@ -4,8 +4,7 @@ const {WebContentsView,session}=require('electron')
 const script=fs.readFileSync(path.join(__dirname,'platform-page.js'),'utf8')
 const domains=['zhipin.com','zhaopin.com','51job.com','liepin.com','yingjiesheng.com','waiqi.com','linkedin.com','indeed.com']
 const commands=new Set(['scan','inspect','act','result','replies','replyAccept','fillProfile','snapshot','agentAct'])
-// 0.4.30 反自动化指纹（与 Windows Platforms.cs 同一脚本）：抹掉 webdriver/cdc 标记，不解验证码、不绕风控
-const antiPrint="(function(){try{Object.defineProperty(navigator,'webdriver',{get:function(){return undefined},configurable:true});}catch(e){}try{delete window.cdc_adoQpoasnfa76pfcZLmcfl_Array;delete window.cdc_adoQpoasnfa76pfcZLmcfl_Promise;delete window.cdc_adoQpoasnfa76pfcZLmcfl_Symbol;}catch(e){}})();"
+// 0.4.35 起不再向平台网页注入改写 navigator 指纹的脚本（实测覆写 webdriver 会被应届生阿里云 WAF 判为环境异常，滑块验证必失败）
 // 内置网页槽（slot=web）可打开任意外部 HTTPS 官网；招聘平台槽只认 8 个招聘域名
 function siteAddress(input){
  try{
@@ -84,9 +83,6 @@ function attach(win){
   const view=new WebContentsView({webPreferences:{partition,sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false}})
   const wc=view.webContents,item={view,wc,key,domain,slot}
   entries.set(key,item);view.setVisible(false);win.contentView.addChildView(view)
-  // Electron 调试器不支持 Page.addScriptToExecuteOnDocumentCreated；在 dom-ready 立即在主世界补抹标记
-  // （文档起始层由 main.cjs 的 --disable-blink-features=AutomationControlled 负责）
-  wc.on('dom-ready',()=>{if(!wc.isDestroyed())wc.executeJavaScript(antiPrint).catch(()=>{})})
   const web=slot==='web'
   const safe=u=>{const s=typeof u==='string'?u:u?.url;if(typeof s!=='string')return false;if(web)return !!siteAddress(s);const z=address(s);return !!z&&z.domain===domain}
   const restrict=(event,url)=>{if(!safe(typeof url==='string'?url:url?.url||event.url))event.preventDefault()}

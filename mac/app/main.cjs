@@ -9,8 +9,7 @@ const portalLib=require('./portal.cjs')
 const root=path.join(app.getPath('userData'),'本机数据')
 const folders={'':root,download:path.join(root,'岗位下载'),directions:path.join(root,'定位成果'),reports:path.join(root,'面试复盘'),cv:path.join(root,'我的简历')}
 const safePrefs={nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true}
-// 反自动化指纹（与 Windows 0.4.30 同口径）：文档起始层关闭 AutomationControlled；不破解验证码/风控
-app.commandLine.appendSwitch('disable-blink-features','AutomationControlled')
+// 0.4.36 起不再用启动开关改写自动化指纹（与 Windows 同口径：保持原生浏览器环境，不绕验证码/风控）
 const ui=path.join(__dirname,'ui','index.html')
 const skills=new Skills(root),agents=createAgents()
 const adapterPath=path.join(root,'adapter.path')
@@ -99,7 +98,7 @@ async function handle(ev,op,arg){
  switch(op){
  case 'info':case 'install':{
   if(op==='install'){
-   const r=await dialog.showOpenDialog(w,{properties:['openDirectory'],title:'选择已授权的 0.4.33 独立规则目录'})
+   const r=await dialog.showOpenDialog(w,{properties:['openDirectory'],title:'选择已授权的 0.4.36 独立规则目录'})
    if(!r.canceled)await engine.install(r.filePaths[0])
   }
   const s=await engine.status()

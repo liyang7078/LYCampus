@@ -273,9 +273,10 @@ main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 auto
 .roundProg{display:flex;align-items:center;gap:8px;font-size:var(--small);color:#4a556e}
 .pbar{flex:1;height:8px;background:#e9ecf4;border-radius:5px;overflow:hidden;min-width:80px}
 .pbar i{display:block;height:100%;background:var(--p);border-radius:5px;transition:width .3s}
-.portalAddress .line{flex:none;gap:5px}
-.portalAddress input{flex:1;min-width:150px}
-.portalAddress button.tiny{padding:5px 9px}
+.portalAddress .line{flex:0 1 auto;gap:5px;min-width:0}
+.portalAddress input{flex:1 1 200px;min-width:0}
+.portalAddress button.tiny{padding:5px 9px;flex:none}
+.portalAddress #webOrigin{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .statList th.selCell,.statList td.selCell{width:1%;padding:8px 8px 8px 12px;text-align:center}
 .statList th.selCell input,.statList td.selCell input{margin:0;vertical-align:middle}
 .batchBar{margin:8px 0 4px}

@@ -97,7 +97,7 @@ function cvImgCard(p){
  return card('<h2>图片简历（打招呼先发图）</h2>'+'<p>上传一张竖版图片简历（JPG / PNG / WEBP，8 MB 以内）。开启后，自动打招呼会<b>先发图片简历，再发招呼语</b>；平台聊天窗没有图片入口时自动只发文字，并在运行记录里写明。</p>'+'<div id="cvImgBox" class="cvImgBox"><p class="mini">正在读取图片简历…</p></div>'+'<div class="line gap">'+B('上传 / 更换图片简历','pickCvImage()')+'</div>'+'<label class="pill"><input type="checkbox" id="z_imgFirst" '+(p.imgFirst!==false?'checked':'')+'> 打招呼时先发图片简历（推荐的发送顺序：图片 → 招呼语）</label>'+'<p class="mini">图片只保存在本机「我的简历\\图片简历」文件夹；不会上传到任何服务器。平台聊天窗上传图片由工作台在页面内完成。</p>')
 }
 function humanizeCard(p){
- return card('<h2>防检测 · 拟人节奏</h2>'+'<p>目标是降低被平台判定为自动化操作的概率：把机器节奏改得更像真人，并在平台弹出风控提示时停下来。不破解验证码、不绕过安全验证（遇到验证仍停下交本人处理）。</p>'+'<label class="pill"><input type="checkbox" id="z_humanize" '+(p.humanize!==false?'checked':'')+'> 开启拟人节奏（推荐）</label>'+'<ul class="mini"><li>每轮开始先随机等待 3–9 秒；每个岗位之间保持原有随机间隔。</li><li>每 6–12 个岗位自动长休息 1–3 分钟（顶部进度条会显示休息倒计时）。</li><li>招呼语改为按 2–6 字分段输入、段间随机停顿；点击前先把按钮滚动到屏幕中间。</li><li>隐藏自动化标记（navigator.webdriver），不并发、不多开窗口、不连续重试。</li><li>平台提示「操作频繁 / 请稍后再试 / 账号异常」等风控字样时立即停止本轮，休息 30 分钟后再试（不记待核对、不熔断）。</li></ul>')
+ return card('<h2>防检测 · 拟人节奏</h2>'+'<p>目标是降低被平台判定为自动化操作的概率：把机器节奏改得更像真人，并在平台弹出风控提示时停下来。不破解验证码、不绕过安全验证（遇到验证仍停下交本人处理）。</p>'+'<label class="pill"><input type="checkbox" id="z_humanize" '+(p.humanize!==false?'checked':'')+'> 开启拟人节奏（推荐）</label>'+'<ul class="mini"><li>每轮开始先随机等待 3–9 秒；每个岗位之间保持原有随机间隔。</li><li>每 6–12 个岗位自动长休息 1–3 分钟（顶部进度条会显示休息倒计时）。</li><li>招呼语改为按 2–6 字分段输入、段间随机停顿；点击前先把按钮滚动到屏幕中间。</li><li>保持正常浏览器环境（不改写自动标记等任何页面指纹），不并发、不多开窗口、不连续重试。</li><li>平台提示「操作频繁 / 请稍后再试 / 账号异常」等风控字样时立即停止本轮，休息 30 分钟后再试（不记待核对、不熔断）。</li></ul>')
 }
 async function loadCvImg(){
  let box=$('#cvImgBox');if(!box)return

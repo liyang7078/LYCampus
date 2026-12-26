@@ -1,15 +1,15 @@
 name: macOS dmg
 
-# 在 GitHub 托管的 macOS 机器上构建 macOS 版 .dmg，并追加到已有 Release（默认 v0.4.33）。
+# 在 GitHub 托管的 macOS 机器上构建 macOS 版 .dmg，并追加到已有 Release（默认 v0.4.36）。
 # 资产命名：LYCampus-<version>-arm64.dmg / LYCampus-<version>-x64.dmg
 # 固定下载页（docs/index.html）与 Mac 端更新检测（mac/app/updates.cjs）会按此命名自动识别。
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 要追加 dmg 的 Release 标签（需已存在，如 v0.4.33）
+        description: 要追加 dmg 的 Release 标签（需已存在，如 v0.4.36）
         required: true
-        default: v0.4.33
+        default: v0.4.36
 
 permissions:
   contents: write

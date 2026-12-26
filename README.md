@@ -1,6 +1,6 @@
 # LY 求职工作台
 
-一个面向求职者的**本地求职工作台**（Windows 原生版 + macOS 同源 Electron 版，功能同为 0.4.33）：把简历、岗位筛选、投递看板、平台投递、网申填写、面试练习放在同一个桌面窗口里，并通过本机已登录的 AI 智能体（CodeBuddy / Codex / Claude Code / Gemini / DeepSeek Harness）接入技能工作流。
+一个面向求职者的**本地求职工作台**（Windows 原生版 + macOS 同源 Electron 版，功能同为 0.4.36）：把简历、岗位筛选、投递看板、平台投递、网申填写、面试练习放在同一个桌面窗口里，并通过本机已登录的 AI 智能体（CodeBuddy / Codex / Claude Code / Gemini / DeepSeek Harness）接入技能工作流。
 
 > 本仓库是工作台的「外壳 + 界面 + 平台适配 + 本地存储 + 智能体接入」源码，**非商业许可（PolyForm Noncommercial 1.0.0）**。
 > 仓库**只包含参考案例（虚构）数据**：不含 LYSKILL 技能包、不含校招岗位数据、不含任何真实简历或个人信息。

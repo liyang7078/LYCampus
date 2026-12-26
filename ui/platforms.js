@@ -429,7 +429,7 @@ async function readPortalJobs(andRun=false){
  if(!platformURL)return toast('先打开平台并进入岗位列表。')
  let space=db,k=portalKey(),res=await platformCall('scan',portals[k])
  if(space!==db||k!==portalKey()||page!=='delivery')return
- if(!res?.list?.length)return modal('没有读到可确认的岗位',E(res?.stop||'请先搜索职位并等页面加载。当前布局可能不支持自动识别，可粘贴岗位详情链接到看板。'),B('返回','closeD()')+P('手动加岗','detail()'))
+ if(!res?.list?.length)return modal(res?.stop?'当前页面不能自动扫岗':'没有读到可确认的岗位',E(res?.stop||'请先搜索职位并等页面加载。当前布局可能不支持自动识别，可粘贴岗位详情链接到看板。'),B('返回','closeD()')+P('手动加岗','detail()'))
  selectedSheet=res.list.filter(x=>hostnameKey(x.url)===k).map(x=>({...x,id:id(),rev:0,kind:'',status:0,cv:'',site:k,scan:1,raw:[['月薪',x.pay]]}))
  let p={...plan(),portal:k},prefs=autoPrefs(),hello=prefs.action==='hello'
  let resolved=selectedSheet.map(x=>db.board.find(j=>j.url===x.url||hostnameKey(j.url)===k&&j.company===x.company&&j.role===x.role)||x)

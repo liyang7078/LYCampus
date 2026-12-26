@@ -37,6 +37,12 @@ partial class LY {
  bool cookieBusy=false;
  static string CookieFile(){return Path.Combine(home,"平台登录态.json");}
  static string CK(Dictionary<string,object> c,string k){object v;return c.TryGetValue(k,out v)&&v!=null?v.ToString():"";}
+ // 0.4.36 风控/统计类 cookie（阿里云 WAF acw_*/ssxmod_*/_c_WBKFRo/_nb_*、百度 Hm_*/HMACCOUNT、神策 sensorsdata*/sajssdk*）每次访问由站点重算，快照保存再恢复会与服务器状态不一致，触发「访问验证」且滑块必失败；登录凭证类 cookie 不受影响
+ static bool RiskCookie(string name){
+  if(String.IsNullOrEmpty(name))return false;
+  string n=name.ToLowerInvariant();
+  return n.StartsWith("acw_")||n.StartsWith("ssxmod_")||n=="_c_wbkfro"||n.StartsWith("_nb_")||n.StartsWith("hm_")||n=="hmaccount"||n.StartsWith("sensorsdata")||n.StartsWith("sajssdk");
+ }
  List<Dictionary<string,object>> ReadCookies(){
   try{var list=json.Deserialize<List<Dictionary<string,object>>>(Read(CookieFile()));return list??new List<Dictionary<string,object>>();}catch{return new List<Dictionary<string,object>>();}
  }
@@ -51,6 +57,7 @@ partial class LY {
     try{cs=await m.GetCookiesAsync(host);}catch{continue;}
     if(cs==null)continue;
     foreach(var c in cs){
+     if(RiskCookie(c.Name))continue;
      double exp=DateTimeOffset.UtcNow.AddDays(30).ToUnixTimeSeconds();
      if(!c.IsSession){try{double t=new DateTimeOffset(c.Expires.ToUniversalTime()).ToUnixTimeSeconds();if(t>DateTimeOffset.UtcNow.ToUnixTimeSeconds()+120)exp=t;}catch{}}
      fresh.Add(new Dictionary<string,object>{{"name",c.Name},{"value",c.Value},{"domain",c.Domain},{"path",c.Path},{"httpOnly",c.IsHttpOnly},{"secure",c.IsSecure},{"sameSite",(int)c.SameSite},{"expires",exp}});
@@ -81,6 +88,7 @@ partial class LY {
    foreach(var c in all){
     string name=CK(c,"name"),domain=CK(c,"domain"),path=CK(c,"path");
     if(name==""||domain==""||path=="")continue;
+    if(RiskCookie(name))continue;
     if(have.Contains(domain+"|"+name))continue;
     try{
      var ck=m.CreateCookie(name,CK(c,"value"),domain,path);
@@ -90,6 +98,20 @@ partial class LY {
      ck.Expires=new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc).AddSeconds(exp);m.AddOrUpdateCookie(ck);
     }catch{}
    }
+  }catch{}
+ }
+ // 新建平台面板时清掉浏览器配置里残留的风控/统计 cookie（只删 RiskCookie 命中的，登录态不动）
+ async Task PurgeRiskCookies(WebView2 pane){
+  try{
+   if(pane==null||pane.IsDisposed||pane.CoreWebView2==null)return;
+   var m=pane.CoreWebView2.CookieManager;
+   var seen=new HashSet<string>();var del=new List<CoreWebView2Cookie>();
+   foreach(string d in domains){
+    foreach(string host in new[]{"https://"+d+"/","https://www."+d+"/"}){
+     try{var cs=await m.GetCookiesAsync(host);if(cs==null)continue;foreach(var c in cs)if(RiskCookie(c.Name)&&seen.Add(c.Domain+"|"+c.Name+"|"+c.Path))del.Add(c);}catch{}
+    }
+   }
+   foreach(var c in del){try{m.DeleteCookie(c);}catch{}}
   }catch{}
  }
  void StartCookieWatch(){
@@ -167,9 +189,9 @@ partial class LY {
  if(pane.IsDisposed)return false;
  await pane.EnsureCoreWebView2Async(env);
  if(pane.IsDisposed)return false;
+ await PurgeRiskCookies(pane);
  var view=pane.CoreWebView2;
- // 0.4.30 反自动化指纹：抹掉 webdriver 标记，不拦截任何验证码/风控（遇验证仍由页面脚本停下交本人）
- try{await view.AddScriptToExecuteOnDocumentCreatedAsync("(function(){try{Object.defineProperty(navigator,'webdriver',{get:function(){return undefined},configurable:true});}catch(e){}try{delete window.cdc_adoQpoasnfa76pfcZLmcfl_Array;delete window.cdc_adoQpoasnfa76pfcZLmcfl_Promise;delete window.cdc_adoQpoasnfa76pfcZLmcfl_Symbol;}catch(e){}})();");}catch{}
+ // 0.4.35 起不再注入改写浏览器指纹的脚本：实测覆写 navigator 的自动标记会被应届生阿里云 WAF 判为环境异常（下发滑块且验证必失败）；WebView2 正常启动时该标记本就是 false
  view.Settings.IsWebMessageEnabled=false;view.Settings.AreHostObjectsAllowed=false;view.Settings.IsPasswordAutosaveEnabled=false;view.Settings.IsGeneralAutofillEnabled=false;
  view.SourceChanged+=(o,e)=>{if(platform==pane&&web.CoreWebView2!=null&&SiteOK(view.Source))web.CoreWebView2.PostWebMessageAsJson(json.Serialize(new{platformAddress=view.Source,slot=webSlot?"web":slot,domain=key}));};
  view.NavigationCompleted+=(o,e)=>{try{string dd=RecruitDomain(view.Source);if(dd!=null)SnapshotDomain(pane,dd);}catch{}};

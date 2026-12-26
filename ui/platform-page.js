@@ -7,10 +7,19 @@ function platformTask(a){
  const txt=x=>String(x||'').replace(/\s+/g,'').trim(),flat=x=>String(x||'').replace(/\s+/g,' ').trim(),doc=document.body
  if(!doc||document.readyState==='loading')return {wait:true}
  const host=new URL(a.url),family=u=>['zhipin.com','zhaopin.com','liepin.com','51job.com','yingjiesheng.com','waiqi.com','linkedin.com','indeed.com'].find(d=>u.hostname===d||u.hostname.endsWith('.'+d))
+ // 0.4.35 无法访问/拦截页（HTTP 451、无法访问此页面、ERR_*）：先于域名一致判断，451 跳转后会换域名
+ {
+  const head=txt(String(document.title||'')+' '+String(doc.innerText||'').slice(0,1200))
+  if(/HTTP\s*ERROR\s*451|451\s*Unavailable|当前无法使用此页面|无法访问此网站|嗯…\s*无法访问此页面|ERR_[A-Z_]{4,}/i.test(head)){
+   if(family(host)==='linkedin.com')return {stop:'LinkedIn 在国内网络直连会返回 451（页面显示无法访问），需本机自备可用代理后再打开；工作台不读取也不修改系统代理。',hard:true}
+   return {stop:'目标网站暂时无法访问（'+head.slice(0,40)+'），请检查网络后点刷新重试。',hard:true}
+  }
+ }
  if(!family(host)||family(host)!==family(location)||location.protocol!=='https:')return null
  const visible=e=>e&&e.isConnected&&e.getClientRects().length&&e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})&&!e.disabled&&e.getAttribute('aria-disabled')!=='true'
  const find=(r,s)=>[...r.querySelectorAll(s)].filter(visible)
  const content=txt(doc.innerText)
+ const VERIFY_MSG='页面出现访问验证（滑块/人机验证）：请先在内嵌页面手动拖完滑块、回到职位列表，再点「开始自动投递」重试。'
  const plat=family(host).replace('.com','')
  const pick=(r,s)=>{let e=r.querySelector(s);return e?String(e.innerText||e.textContent||'').trim().split('\n')[0].trim():''}
  const buttons=re=>find(doc,'button,a,[role=button],input[type=button],.btn,.job-op .btn,.btn-apply,.apply,.chat-btn,.apply-btn,.btn-submit,.btn-chat,.btn-startchat,.send-btn,.btn-send').filter(e=>re.test(txt(e.innerText||e.value)))
@@ -320,7 +329,7 @@ const ZHILIAN={
  // 点申请后弹 .el-dialog/.el-message-box 确认框，需点「确定」
  const YJS={
   block(){
-   if(/人机验证|请完成验证|请按住滑块|滑动验证|安全验证/.test(content))return '应届生触发安全验证，请先手动处理'
+   if(/人机验证|请完成验证|请按住滑块|按住滑块|滑动验证|安全验证|访问验证|请进行验证|拖动到最右边|拖动滑块完成/.test(content)||find(doc,'.nc-container,#nc_1_wrapper,.geetest_panel,.geetest_holder,#aliyunCaptcha,p.waf-nc-title').length)return '应届生'+VERIFY_MSG
    if(/请先登录|登录后(投递|继续|沟通)|完善简历|选择简历|填写问卷/.test(content)&&find(doc,'.login-text,.el-dialog,[role="dialog"]').length)return '应届生要求先登录/完善简历或填写问卷，请先手动处理'
    return ''
   },
@@ -400,7 +409,58 @@ const ZHILIAN={
   },
   ok(){return /投递成功|申请成功|投递完成/.test(content)}
  }
-const ADAPTERS={zhipin:BOSS,'51job':JOB51,liepin:LIEPIN,zhaopin:/^xiaoyuan\./i.test(location.hostname)?ZHILIAN_CAMPUS:ZHILIAN,yingjiesheng:YJS}
+// 神仙外企（www.waiqi.com，2026-12-26 实测）：列表 .list-item .list-cell（UniApp，无 a 链接）；
+// 岗位名 .val、公司 .company-info>div:1、城市 .cityOver span、经验/学历 .list-span-center span、更新时间 .cell-bottom；
+// 点卡片在同 URL 打开浮层 .position-detail（浮层内没有 a[href]，也没有 http 文本；「立即投递」点后是登录框或外链）；
+// 站内列表接口 POST backservice.offerxiansheng.com/.../social-position/foreign/page-list（size≤50）返回 id/薪资/outsideUrl。
+// 工作台只扫岗与记录，不点「立即投递」；投递按「需网申」停手，由本人用网申链接到雇主官网投。
+const WAIQI={
+ block(){
+  const path=(()=>{try{return location.pathname.replace(/\/+$/,'')}catch(e){return ''}})()
+  if(path==='/info')return '这是神仙外企的「会员信息表」页面，不是官网实时职位列表；请打开 https://www.waiqi.com/position 后再扫岗。'
+  return ''
+ },
+ scan(){
+  const cards=[...doc.querySelectorAll('.list-item .list-cell')]
+  if(!cards.length)return null
+  let api=[]
+  try{
+   const x=new XMLHttpRequest()
+   x.open('POST','https://backservice.offerxiansheng.com/api/position-service/social-position/foreign/page-list',false)
+   x.setRequestHeader('Content-Type','application/json')
+   x.send(JSON.stringify({expectId:0,workExp:'',education:'',businessCategoryIdList:'',companyTypeList:[],sort:0,type:2,cityIds:'',posIds:'',status:1,page:1,size:50,needAd:1}))
+   const j=JSON.parse(x.responseText)
+   const recs=j&&j.data&&j.data.positionVO&&j.data.positionVO.records
+   if(Array.isArray(recs))api=recs.filter(r=>r&&r.id)
+  }catch(e){}
+  const key=(co,ro)=>txt(co)+'|'+txt(ro)
+  const idx={};for(const r of api){const k=key(r.companyName,r.name);if(!idx[k])idx[k]=r}
+  const base='https://www.waiqi.com/position',list=[],seen=new Set()
+  for(const c of cards){
+   const role=flat((c.querySelector('.val')||{}).innerText||'')
+   const coBox=c.querySelector('.company-info')
+   const company=flat(coBox&&coBox.firstElementChild?coBox.firstElementChild.innerText:(coBox?coBox.innerText:''))
+   const city=flat((c.querySelector('.cityOver span')||{}).innerText||'')
+   const tags=[...c.querySelectorAll('.list-span-center span')].map(e=>flat(e.innerText)).filter(Boolean).slice(0,4)
+   const upd=flat((c.querySelector('.cell-bottom')||{}).innerText||'').split('\n')[0].replace(/更新时间[:：]?/,'').trim()
+   if(!role||!company||company===role||role.length>80||company.length>80)continue
+   const r=idx[key(company,role)]||null
+   const u=base+'#lywq='+encodeURIComponent(company+'|'+role)
+   if(seen.has(u))continue
+   seen.add(u)
+   const pay=r&&(r.salaryMin||r.salaryMax)?((r.salaryMin||'?')+'-'+(r.salaryMax||'?')+'K'):''
+   const item={url:u,role,company,city,pay,jd:(('公司：'+company+'\n地点：'+city+(tags.length?'\n'+tags.join(' · '):'')+(upd?'\n更新时间：'+upd:'')+(r&&r.informationSource?'\n信息来源：'+r.informationSource:'')+'\n'+flat(c.innerText||'')).slice(0,600))}
+   if(r&&r.outsideUrl)item.applyUrl=String(r.outsideUrl)
+   list.push(item)
+   if(list.length>=100)break
+  }
+  return list.length?{list}:null
+ },
+ already(){return ''},
+ buttons(){return []},
+ ok(){return false}
+}
+const ADAPTERS={zhipin:BOSS,'51job':JOB51,liepin:LIEPIN,zhaopin:/^xiaoyuan\./i.test(location.hostname)?ZHILIAN_CAMPUS:ZHILIAN,yingjiesheng:YJS,waiqi:WAIQI}
 const ADAPTER=ADAPTERS[plat]||null
  // ───────────── 猎聘新版：搜索页抽屉详情（URL 用 #lyjob=<jobId> 定位） ─────────────
  const lyId=(()=>{try{const m=String(new URL(a.url).hash||'').match(/lyjob=(\d+)/);return plat==='liepin'&&m?m[1]:''}catch{return ''}})()
@@ -495,7 +555,9 @@ const ADAPTER=ADAPTERS[plat]||null
  }
  // ───────────── 通用会话阻断 ─────────────
  let blk=ADAPTER&&ADAPTER.block?ADAPTER.block():''
- if(!blk&&/完成安全验证|拖动滑块|请先登录|点击进行验证|请完成验证|验证码登录|扫码登录|登录后(投递|继续|沟通)/.test(content))blk='请先在页面完成登录或验证'
+ if(!blk&&/完成安全验证|拖动滑块|请按住滑块|按住滑块|拖动到最右边|拖动滑块完成|点击进行验证|请进行验证|访问验证|请完成验证/.test(content))blk=VERIFY_MSG
+ if(!blk&&find(doc,'.geetest_panel,.geetest_holder,.nc-container,#nc_1_wrapper,.waf-nc-title,#aliyunCaptcha,.aliyun-captcha').length)blk=VERIFY_MSG
+ if(!blk&&/请先登录|验证码登录|扫码登录|登录后(投递|继续|沟通)/.test(content))blk='请先在页面完成登录或验证'
  if(blk)return {stop:blk,hard:true}
  // 0.4.30 风控频控提示：平台提示操作频繁/系统繁忙 → 立即停止本轮（不记待核对、不熔断），休息后再试
  const RISK_RE=/操作(过于|太)?频繁|请稍后再试|访问过于频繁|请求过于频繁|系统繁忙|人数过多|活动太火爆|账号(存在)?异常/
@@ -523,6 +585,8 @@ const ADAPTER=ADAPTERS[plat]||null
   }
   return {list}
  }
+ // 0.4.35 神仙外企：没有站内自动投递（点「立即投递」只会弹登录或跳雇主官网），统一按「需网申」停手，不点任何投递按钮
+ if(plat==='waiqi'&&(a.op==='inspect'||a.op==='act'||a.op==='result'))return {stop:'需网申|神仙外企没有站内自动投递：工作台不点「立即投递」，请用岗位的「网申链接」打开雇主官网本人投递，或到网申队列用档案自动填写。',hard:true}
  // ───────────── 岗位详情页核对 ─────────────
  let greet=a.action==='hello'
  let chatFlow=greet||(plat==='liepin'&&a.action==='apply')

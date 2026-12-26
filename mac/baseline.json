@@ -1,5 +1,5 @@
 {
-  "version": "0.4.33",
+  "version": "0.4.36",
   "names": [
     "affields.js",
     "app.js",
@@ -26,7 +26,7 @@
   ],
   "sha": {
     "affields.js": "4cae5785c9aae67cf480a25fe581bbd489a8b9852872ad58c19e506879da8716",
-    "app.js": "f39559702cbc236e05fa07d657a1ea778297bc021d59e1e1c4f100fe988b370e",
+    "app.js": "93d728480225b979c6ac97ddd00eff37433ccdd94767a8e74ef6aa91199c090f",
     "resumes.js": "2ce4b7477db72e8a2cd7470065ff3db901be1bc84322abd798cd8a6589a574b6",
     "jobs.js": "3fdafcc5fb557a47c5acbdeb7ffe3d42e6bbd744a7658c7d111c0ac338a5d403",
     "match.js": "3200a2bfc7d6d519ebcedc34879457f938a333c8e654e7134c2652df2dc68fa4",
@@ -35,23 +35,23 @@
     "chat.js": "e0ae61df43675da02e4dc3f8b48c056a948b693c2b893b63796e07bfa577efd5",
     "intake.js": "1047d8025185f9f9c7fe2d3a2901f9dee6dbcb8c625b6962df5002c215dcd894",
     "bots.js": "155a84565e676461b7f1d8a1f71fe8f1bca13df93dc9e40612deeb79076e097c",
-    "delivery.js": "62d4145125df84cfdcc07e784a1803c06a71473efd638830d3637e12136fffce",
+    "delivery.js": "990da7d0fc52869c950c33a626d511ce1a320346410c3f44be425ad09208c66c",
     "modules.js": "39ba6c38f0ac4defbb6f415fdcd3236027373d901e3f153f8ede2357d9362c3a",
     "training.js": "f92f80a39b2af278ea5825498ebed62ccb7f51d518f8c3875af2fc0c7d664ac3",
     "sheets.js": "7a21e03019941086bc31b9308474a01493afb85c0f584e072c4b1dc28f16113f",
     "studio.js": "c14f35a580c75cf633df8e9af7e4e65f4e00d79a1b65c01393f2f4c63cd5f2c7",
     "track.js": "14ebc3188da6b01d4e45eb79798c3d3944c5585931000a63054cce1d106328ef",
-    "platforms.js": "b5fa22c43d839054e1ea765ab5db9aef0402b07ff14c316f77d06992ac2cf843",
+    "platforms.js": "8f065ff55aaaccdb693352294719552aad030c86856630cc45274967a94effe5",
     "autofill.js": "dd61a310576551deabef25d259eff3f6e240413595a1c6c21e9721cb58292836",
     "conversation.js": "7a4f0a2c2dc70a03a718591d1921f83a8df43102055e670863e99daeac8eacbd",
     "checkup.js": "3964da8cc332f695b157f3b051095745a27d0ad087ec3ecf0d3328ff09923921",
     "onboard.js": "932b09f7da22294bbc2d24cb0aa3d7074bc7f0ec47e6882c73d62ab8207ee030",
     "afprofile.js": "34593214e04e7e4242b8fb87ed62ee5f8ccc84e153ec8e4bd370e7542318a1b0",
-    "style.css": "83c46a005cde839cf38a9b18edf792405d2d058a61ba007fda17f1668c2a8f24",
+    "style.css": "ade1c44bc486612b76b772b9df87b868e80a3eb2af80f3122febe095c56fc138",
     "reader.js": "ae9eb342b5f66b632b375a5a1ea8d4eb5a2aebc47b0cbe17c9cc91f1cae83b35",
     "LY.png": "cf2d2da43737a0903e982762c846ae251bf84cfd66241878a33a1d1e83a62c4a",
     "pdf.mjs": "a209a2124baa35cbb9015b809926f1bcec9dd1c247296290e205dd9d76cb9128",
     "pdf.worker.mjs": "7c237f83fa56bce645d8af51d183c9c56ba7b2d2928ff42754dc7020bea36323"
   },
-  "platform": "2f0790ed8b2b26864dc44535112b37d25170111b079cf29b5a5e7a2a1e6cda9f"
+  "platform": "e7509a1f4fbe278ec266f552ba890d19116b9a179149ebe3ec5ba5f9acf25a5e"
 }
