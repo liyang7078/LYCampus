@@ -225,7 +225,7 @@ function createAgents(){
   const dir=path.join(baseDir,require('node:crypto').randomUUID().replace(/-/g,''));fs.mkdirSync(dir,{recursive:true})
   const reply=path.join(dir,'reply.txt')
   const sandbox=hasSkill?'workspace-write':'read-only'
-  const toolArgs=hasSkill?['--tools','Read,Glob,Grep,Bash,Write,Edit','--allowedTools','Read,Glob,Grep,Bash,Write,Edit']:['--tools','']
+  const toolArgs=hasSkill?['--tools','Read,Glob,Grep,Bash,Write,Edit','--allowedTools','Read','Glob','Grep','Bash','Write','Edit']:['--tools','']
   const addDir=hasSkill?['--add-dir',skills.skillRoot,'--add-dir',workDir]:[]
   let args
   if(name==='codex')args=sess?['exec','resume',sess,'--json','--skip-git-repo-check','--ignore-user-config','--ignore-rules','-c','sandbox_mode='+sandbox,'-o',reply,'-']:['exec','--json','--skip-git-repo-check','--ignore-user-config','--ignore-rules','--sandbox',sandbox,...addDir,'-o',reply,'-']

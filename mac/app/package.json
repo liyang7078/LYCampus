@@ -1,8 +1,8 @@
 {
   "name": "lycareer-mac",
   "productName": "LY 求职工作台",
-  "version": "0.4.36",
-  "description": "LY 求职工作台 macOS 桌面版（功能基准 Windows 0.4.36）",
+  "version": "0.4.37",
+  "description": "LY 求职工作台 macOS 桌面版（功能基准 Windows 0.4.37）",
   "author": "LY",
   "private": true,
   "license": "UNLICENSED",

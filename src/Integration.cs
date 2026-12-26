@@ -175,7 +175,7 @@ partial class LY {
  bool resume=!String.IsNullOrEmpty(sess);
  string reply=Path.Combine(dir,"reply.txt");
  string sandbox=hasSkill?"workspace-write":"read-only";
- string toolArgs=hasSkill?" --tools \"Read,Glob,Grep,Bash,Write,Edit\" --allowedTools \"Read,Glob,Grep,Bash,Write,Edit\"":" --tools \"\"";
+ string toolArgs=hasSkill?" --tools \"Read,Glob,Grep,Bash,Write,Edit\" --allowedTools Read Glob Grep Bash Write Edit":" --tools \"\"";
  string addDir=hasSkill?" --add-dir \""+SkillRoot()+"\" --add-dir \""+workDir+"\"":"";
  string qreply="\""+reply+"\"";
  string args;

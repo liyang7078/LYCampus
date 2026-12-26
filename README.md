@@ -1,6 +1,6 @@
 # LY 求职工作台
 
-一个面向求职者的**本地求职工作台**（Windows 原生版 + macOS 同源 Electron 版，功能同为 0.4.36）：把简历、岗位筛选、投递看板、平台投递、网申填写、面试练习放在同一个桌面窗口里，并通过本机已登录的 AI 智能体（CodeBuddy / Codex / Claude Code / Gemini / DeepSeek Harness）接入技能工作流。
+一个面向求职者的**本地求职工作台**（Windows 原生版 + macOS 同源 Electron 版，功能同为 0.4.37）：把简历、岗位筛选、投递看板、平台投递、网申填写、面试练习放在同一个桌面窗口里，并通过本机已登录的 AI 智能体（CodeBuddy / Codex / Claude Code / Gemini / DeepSeek Harness）接入技能工作流。
 
 > 本仓库是工作台的「外壳 + 界面 + 平台适配 + 本地存储 + 智能体接入」源码，**非商业许可（PolyForm Noncommercial 1.0.0）**。
 > 仓库**只包含参考案例（虚构）数据**：不含 LYSKILL 技能包、不含校招岗位数据、不含任何真实简历或个人信息。
@@ -27,8 +27,8 @@
 ### macOS
 
 - 固定下载地址会自动匹配最新发布里对应芯片的 `.dmg`（`arm64` / `x64` / `universal`），按芯片给出两个按钮：
-  - Apple 芯片（M 系列）：`…/releases/download/v0.4.36/LYCampus-0.4.36-arm64.dmg`（135,242,330 B，sha256 `4d9e5533…71aa`）
-  - Intel 芯片：`…/releases/download/v0.4.36/LYCampus-0.4.36-x64.dmg`（143,432,489 B，sha256 `be79feff…746f`）
+  - Apple 芯片（M 系列）：`…/releases/download/v0.4.37/LYCampus-0.4.37-arm64.dmg`（大小与 sha256 待 Actions 构建后回填）
+  - Intel 芯片：`…/releases/download/v0.4.37/LYCampus-0.4.37-x64.dmg`（大小与 sha256 待 Actions 构建后回填）
 - 安装包由 GitHub Actions `macos-dmg` 工作流在 macOS 运行器上打包，追加到对应 Release；新版本发布后固定下载页会自动换成新版按钮。
 - 安装包为 **ad-hoc 签名、未做 Apple 开发者签名与公证**：首次打开若提示「无法验证开发者 / 已损坏」，请在 App 上右键选「打开」，或到「系统设置 → 隐私与安全性」点「仍要打开」。源码与构建说明见 [`mac/README.md`](mac/README.md)。
 

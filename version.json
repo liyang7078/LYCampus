@@ -1,7 +1,7 @@
 {
-  "version": "0.4.36",
-  "tag": "v0.4.36",
-  "note": "平台清单新增神仙外企 / LinkedIn / Indeed（只提供投递在线简历与记录投递，神仙外企生成官网链接不代投）；修复应届生内嵌页「访问验证」滑块验证必失败：移除 0.4.30 起改写 navigator.webdriver 的注入脚本，平台登录态不再保存/恢复阿里云 WAF、百度统计、神策等风控统计 Cookie（登录凭证不受影响）；LinkedIn 451 / 无法访问 / 访问验证页面给出明确提示；神仙外企读取岗位卡片并按「需网申」引导本人官网投递；平台页地址栏可直接编辑、窄宽度不挤压按钮。",
+  "version": "0.4.37",
+  "tag": "v0.4.37",
+  "note": "修复工作台调用 CodeBuddy 智能体 CLI 时技能读取与工具授权被全部拒绝的问题：--allowedTools 改为空格分隔逐项列出 Read/Glob/Grep/Bash/Write/Edit（原逗号串被 CLI 当成单个工具名，非交互模式拒绝全部工具并提示需手动授权）；查技能目录、读技能文件、按技能流程执行恢复；同步 macOS 端同一参数写法。",
   "page": "https://github.com/liyang7078/LYCampus/releases",
   "setup": "https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe"
 }

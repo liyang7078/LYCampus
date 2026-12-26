@@ -21,7 +21,7 @@ https://liyang7078.github.io/LYCampus/
 - 发布 macOS 版时沿用固定命名规则：Release 标签形如 `mac-v<版本>`（或 `v<版本>-mac`），资产为 `.dmg` 且名称带 `arm64` / `x64`（或 `universal`）；上传后下载页与 Mac 端「检查更新」（`mac/app/updates.cjs`）会自动识别，无需改页面或链接。
 - 未发布 macOS 安装包前，下载页只在 macOS 卡片显示「尚未发布」与 `mac/` 源码说明；不要为占位上传空文件或假资产。
 - 下载页只做展示与跳转，不存储安装包，不含统计脚本。
-- macOS 包构建：`.github/workflows/macos-dmg.yml`（Actions 手动触发 → 输入已有 Release 标签，如 `v0.4.36`）在 GitHub 托管 macOS 运行器上执行 `electron-builder --mac dir`（arm64 + x64）→ ad-hoc `codesign` → `hdiutil`，产出 `LYCampus-<version>-arm64.dmg` / `-x64.dmg` 并 `gh release upload --clobber` 追加到该 Release。**不要把 macOS 资产放到单独新建的更新 Release**：`/releases/latest` 一旦指向没有 `LYCampus-Setup.exe` 的 Release，Windows 永久直链会 404（除非给旧 Release 显式 `make_latest`）。
+- macOS 包构建：`.github/workflows/macos-dmg.yml`（Actions 手动触发 → 输入已有 Release 标签，如 `v0.4.37`）在 GitHub 托管 macOS 运行器上执行 `electron-builder --mac dir`（arm64 + x64）→ ad-hoc `codesign` → `hdiutil`，产出 `LYCampus-<version>-arm64.dmg` / `-x64.dmg` 并 `gh release upload --clobber` 追加到该 Release。**不要把 macOS 资产放到单独新建的更新 Release**：`/releases/latest` 一旦指向没有 `LYCampus-Setup.exe` 的 Release，Windows 永久直链会 404（除非给旧 Release 显式 `make_latest`）。
 
 ## 每次发版的步骤
 
