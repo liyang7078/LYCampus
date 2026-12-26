@@ -14,7 +14,7 @@
 - **平台页提示**：LinkedIn 在中国大陆网络直连返回 451（无法访问）时提示需本机自备可用代理，工作台不读取也不修改系统代理；其他站点无法访问提示检查网络后刷新；页面出现访问验证（滑块 / 人机验证）时提示先在内嵌页手动拖完滑块、回到职位列表再点「开始自动投递」。
 - **平台页地址栏**：可直接编辑并回车打开，新增后退 / 前进 / 刷新；窄宽度下地址栏与按钮不再互相挤压。
 - **平台清单与登录态说明**：平台登录态文件仍只保存在本机（`本机数据/平台登录态.json`），仅过滤风控 / 统计类 Cookie，登录凭证与投递记录不变。
-- 发布资产：`LYCampus-Setup.exe` 58,282,496 B（sha256 `a508cd56…4889e`）；macOS 包待 Actions 构建后回填。
+- 发布资产：`LYCampus-Setup.exe` 58,282,496 B（sha256 `a508cd56…4889e`）；macOS：`LYCampus-0.4.36-arm64.dmg` 135,242,330 B（sha256 `4d9e5533…71aa`）、`LYCampus-0.4.36-x64.dmg` 143,432,489 B（sha256 `be79feff…746f`），由 GitHub Actions macOS 运行器构建（run 51875104759）、ad-hoc 签名、未公证。
 - 待核：macOS 0.4.36 包未在 macOS 实机验证；平台遇到验证码 / 滑块仍停下交本人完成，工作台不破解、不绕过。
 - 源码同源：`ui/{app.js,delivery.js,platform-page.js,platforms.js,style.css}`、`src/{Platforms.cs,LY.cs,Storage.cs}` 与 Windows 0.4.36 同步；macOS 端 `portal.cjs`、`main.cjs`、`sync.cjs` 版本号与守卫同步至 0.4.36。
 
