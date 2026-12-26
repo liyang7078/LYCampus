@@ -12,9 +12,9 @@ using System.Diagnostics;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly: System.Reflection.AssemblyTitle("LY 求职工作台")]
-[assembly: System.Reflection.AssemblyVersion("0.4.43")]
-[assembly: System.Reflection.AssemblyFileVersion("0.4.43")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.4.43")]
+[assembly: System.Reflection.AssemblyVersion("0.4.44")]
+[assembly: System.Reflection.AssemblyFileVersion("0.4.44")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.4.44")]
 partial class LY : Form {
  static string root=AppDomain.CurrentDomain.BaseDirectory;
  static string home;
@@ -25,9 +25,12 @@ partial class LY : Form {
  static JavaScriptSerializer json=new JavaScriptSerializer(){MaxJsonLength=48000000,RecursionLimit=95};
  WebView2 web=new WebView2();
  static string Read(string p){return File.Exists(p)?File.ReadAllText(p,utf):"";}
+ static readonly object writeLock=new object();
  static void Write(string p,string s){
+ lock(writeLock){
  string temp=p+"."+Guid.NewGuid().ToString("N")+".tmp"; File.WriteAllText(temp,s,utf);
  if(File.Exists(p))File.Replace(temp,p,p+".previous",true);else File.Move(temp,p);
+ }
  }
  [STAThread]static void Main(string[] argv){
  lab=argv.Contains("--lab");Application.EnableVisualStyles();
@@ -46,7 +49,7 @@ partial class LY : Form {
  }
  [System.Runtime.InteropServices.DllImport("user32.dll")]static extern uint GetDpiForSystem();
  LY(){
- Text="LY 求职工作台    0.4.43    /    本机版";AutoScaleMode=AutoScaleMode.None;
+ Text="LY 求职工作台    0.4.44    /    本机版";AutoScaleMode=AutoScaleMode.None;
  double scale=1;try{scale=GetDpiForSystem()/96.0;}catch(EntryPointNotFoundException){}
  var area=Screen.PrimaryScreen.WorkingArea;
  Width=Math.Min((int)(1540*scale),area.Width-24);Height=Math.Min((int)(970*scale),area.Height-22);
@@ -119,7 +122,7 @@ partial class LY : Form {
  TLog("msg "+e.Source+" "+(e.WebMessageAsJson==null?"":e.WebMessageAsJson.Substring(0,Math.Min(60,e.WebMessageAsJson.Length))));
  if(e.Source!=origin+"index.html")return;string raw=e.WebMessageAsJson;
  BeginInvoke(new Action(async()=>{object id=null;
- try{var m=json.Deserialize<Dictionary<string,object>>(raw);id=m["id"];string op=(string)m["op"],arg=m.ContainsKey("arg")?(string)m["arg"]:"";if(lab&&(op=="agent"||op=="rank"))throw new Exception("测试区禁止调用真实服务。");object result=op=="platform"?await PortalAction(arg):op=="rank"?await Filter(arg):op=="agent"?await RunAgent(arg):op=="pdf"?await MakePDF(arg):Command(op,arg);w.PostWebMessageAsJson(json.Serialize(new{id=id,value=result}));}
+ try{var m=json.Deserialize<Dictionary<string,object>>(raw);id=m["id"];string op=(string)m["op"],arg=m.ContainsKey("arg")?(string)m["arg"]:"";if(lab&&(op=="agent"||op=="rank"))throw new Exception("测试区禁止调用真实服务。");object result=op=="platform"?await PortalAction(arg):op=="rank"?await Filter(arg):op=="agent"?await RunAgent(arg):op=="pdf"?await MakePDF(arg):await Command(op,arg);w.PostWebMessageAsJson(json.Serialize(new{id=id,value=result}));}
  catch(Exception ex){w.PostWebMessageAsJson(json.Serialize(new{id=id,error=ex.Message}));}
  }));};
 #if TEST
@@ -153,7 +156,7 @@ partial class LY : Form {
  if(new FileInfo(p).Length>(tab?80000000:20000000))throw new Exception("岗位表限 80 MB，简历限 20 MB");
  string key=Guid.NewGuid().ToString("N")+ext; File.Copy(p,FileKey(key));return new{key=key,name=Path.GetFileName(p)};
  }
- object Command(string op,string s){
+ async System.Threading.Tasks.Task<object> Command(string op,string s){
  string state=Path.Combine(data,"工作台.json");
  if(lab&&new[]{"go","browser","pack","eject","candidate","rankStart","rankData","resume","table","launchLab","autoFillStart"}.Contains(op))throw new Exception("当前为隔离测试区。");
  switch(op){
@@ -216,7 +219,7 @@ case "revealCV":Process.Start("explorer.exe","/select,\""+CheckedAttachment(s)+"
 #endif
  case "browser":ShowSite(s);return true;
  case "closeSite":CloseSite();return true;
- case "save":json.DeserializeObject(s);Write(state,s);return true;
+ case "save":await System.Threading.Tasks.Task.Run(()=>Write(state,s));return true;
  case "table":case "resume":
  using(var d=new OpenFileDialog()){d.InitialDirectory=op=="table"?incoming:cvDir;d.Title=op=="table"?"选择腾讯文档下载的岗位表":"添加本地简历";d.Filter=op=="table"?"岗位表|*.xlsx;*.csv":"简历与图片|*.docx;*.doc;*.pdf;*.txt;*.md;*.jpg;*.jpeg;*.png;*.webp|全部文件|*.*";if(d.ShowDialog(this)!=DialogResult.OK)return null;return Import(d.FileName,op=="table");}
  case "chunk":
@@ -277,7 +280,7 @@ case "revealCV":Process.Start("explorer.exe","/select,\""+CheckedAttachment(s)+"
  string[] names={"我的画像.md","岗位方向卡.json","岗位方向卡.md","素材池.md"};
  for(int i=0;i<names.Length;i++)Write(Path.Combine(folder,names[i]),parts[i]);return true;}
  case "dir":Process.Start("explorer.exe","\""+(s=="reports"?Directory.CreateDirectory(Path.Combine(data,"面试复盘")).FullName:s=="directions"?Directory.CreateDirectory(Path.Combine(data,"定位成果")).FullName:s=="download"?incoming:s=="cv"?cvDir:s=="backup"?backups:data)+"\"");return true;
- case "go":Uri uri;if(!Uri.TryCreate(s,UriKind.Absolute,out uri)||uri.Scheme!="https"||uri.UserInfo!="")throw new Exception("仅支持 HTTP(S) 链接");Process.Start(new ProcessStartInfo(uri.AbsoluteUri){UseShellExecute=true});return true;
+ case "go":Uri uri;if(!Uri.TryCreate(s,UriKind.Absolute,out uri)||uri.Scheme!="https"||uri.UserInfo!="")throw new Exception("仅支持 HTTP(S) 链接");{string gh=uri.Host.ToLowerInvariant();if(gh!="github.com"&&gh!="raw.githubusercontent.com"&&gh!="api.github.com"&&gh!="liyang7078.github.io"&&gh!="cdn.jsdelivr.net")throw new Exception("不支持打开该域名。");}Process.Start(new ProcessStartInfo(uri.AbsoluteUri){UseShellExecute=true});return true;
  case "clip":Clipboard.SetText(s);return true;
  case "export":
  using(var d=new SaveFileDialog()){var pair=json.Deserialize<string[]>(s);d.InitialDirectory=cvDir;d.FileName=Path.GetFileName(pair[0]);d.Filter=d.FileName.EndsWith(".csv")?"CSV 表格|*.csv":d.FileName.EndsWith(".json")?"JSON 设置|*.json":"纯文本|*.txt";if(d.ShowDialog(this)==DialogResult.OK){File.WriteAllText(d.FileName,pair[1],Encoding.UTF8);return true;}return false;}

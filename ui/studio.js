@@ -143,8 +143,8 @@ function dirVersionBar(){
  if(!db.directions?.length)return ''
  return card('<h2>定位方向 → 建议简历版本</h2><p class="mini">按「简历定位」勾选的方向，每个方向做一版。做完会进入下方版本库；投递时按岗位选版，同一份档案不用反复填。</p><div class="chips">'+
   db.directions.map(d=>{let done=db.cvs.find(c=>c.dir===d[0]);return done
-   ?'<button type="button" class="chip on" onclick="editFrom(\''+done.id+'\')">'+E(d[0])+' · 已有版本</button>'
-   :'<button type="button" class="chip" onclick="startDirectionEdit(decodeURIComponent(\''+encodeURIComponent(d[0])+'\'))">+ 做「'+E(d[0])+'」版</button>'}).join('')+'</div>')
+   ?'<button type="button" class="chip on" data-id="'+E(done.id)+'" onclick="editFrom(this.dataset.id)">'+E(d[0])+' · 已有版本</button>'
+   :'<button type="button" class="chip" data-dir="'+E(d[0])+'" onclick="startDirectionEdit(this.dataset.dir)">+ 做「'+E(d[0])+'」版</button>'}).join('')+'</div>')
 }
 function cvLibrary(cur){
  if(!db.cvs.length)return ''

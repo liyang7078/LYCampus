@@ -164,7 +164,7 @@ partial class LY {
   if(webSlot)return true;
  var stale=new List<KeyValuePair<string,WebView2>>();lock(paneLock){foreach(var kv in portals)if(kv.Key==domain||kv.Key=="task")stale.Add(kv);}
  foreach(var kv in stale){try{if(kv.Value==platform)SelectPlatform(null);if(kv.Value.CoreWebView2!=null)await kv.Value.CoreWebView2.CallDevToolsProtocolMethodAsync("Network.clearBrowserCookies","{}");}catch{}lock(paneLock){portals.Remove(kv.Key);}try{kv.Value.Dispose();}catch{}}
- try{var all=ReadCookies();var keep=new List<Dictionary<string,object>>();foreach(var c in all){string dd=CK(c,"domain").TrimStart('.');if(dd!=domain&&!dd.EndsWith("."+domain))keep.Add(c);}lock(cookieLock){Write(CookieFile(),json.Serialize(keep));}}catch{}
+ try{lock(cookieLock){var all=ReadCookies();var keep=new List<Dictionary<string,object>>();foreach(var c in all){string dd=CK(c,"domain").TrimStart('.');if(dd!=domain&&!dd.EndsWith("."+domain))keep.Add(c);}Write(CookieFile(),json.Serialize(keep));}}catch{}
  return true;
  }
  string key=webSlot?"web":(slot=="task"?"task":domain);
@@ -184,7 +184,11 @@ partial class LY {
  lock(paneLock){portals[key]=pane;}Controls.Add(pane);
  try{
  var env=webSlot
+#if TEST
   ?await CoreWebView2Environment.CreateAsync(null,Path.Combine(home,"官网浏览器"),new CoreWebView2EnvironmentOptions("--remote-debugging-port="+WebCdpPort()+" --remote-allow-origins=* "+quietArgs))
+#else
+  ?await CoreWebView2Environment.CreateAsync(null,Path.Combine(home,"官网浏览器"),new CoreWebView2EnvironmentOptions(quietArgs))
+#endif
   :await CoreWebView2Environment.CreateAsync(null,Path.Combine(home,"平台浏览器"),new CoreWebView2EnvironmentOptions(quietArgs));
  if(pane.IsDisposed)return false;
  await pane.EnsureCoreWebView2Async(env);

@@ -76,7 +76,7 @@ async function loadMerged(files,stamp,quiet=false){
  }finally{busySheet--}}
 const get=(r,k)=>String(r[idx[k]]||'').trim(),words=x=>String(x||'').toLowerCase().split(/[\s,，、;；/|]+/).filter(Boolean)
 function toggleSort(i){asc=sortKey===i?!asc:true;sortKey=i;pg=0;paint()}
-let visibleIds=[]
+let visibleIds=[],paintKey=''
 function paint(){
 let q=query.toLowerCase(),f=Object.entries(filters).filter(([i,s])=>s&&s.length).map(([i,s])=>[+i,new Set(s)])
 let list=(results?results.pools[view]:Array.from(rows.keys())).filter(i=>{let r=rows[i];return (!q||r.some(x=>String(x).toLowerCase().includes(q)))&&!f.some(([j,t])=>!t.has(String(r[j]??'').trim()))})
@@ -85,7 +85,7 @@ let n=Math.max(1,Math.ceil(list.length/40));pg=Math.min(pg,n-1);visibleIds=list.
 $('#count').textContent=`${list.length.toLocaleString()} 条`
 $('tbody').innerHTML=visibleIds.map(i=>`<tr><td><input type=checkbox ${chosen.has(i)?'checked':''} onchange="if(this.checked)chosen.add(${i});else chosen.delete(${i});pickState()"></td>${rawCols().map((j,z)=>`<td><div title="${E(rows[i][j])}">${idx.company===j?L(rows[i][j]||'查看详情',`rawRow(${i})`):E(rows[i][j])}</div></td>${z===1&&results?'<td>'+reason(i)+'</td>':''}`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length+1}">未找到符合条件的岗位，请调整筛选条件。</td></tr>`
 $('#pages').innerHTML=(pg?B('上一页','pg--;paint()','tiny'):'')+`第 ${pg+1} / ${n} 页`+(pg+1<n?B('下一页','pg++;paint()','tiny'):'')+L('清除勾选','chosen.clear();paint()')
-$('.scroll').scrollTop=0;pickState();syncFilterBtns()}
+let _pk=pg+'|'+query+'|'+(results?view:'')+'|'+JSON.stringify(filters);if(_pk!==paintKey){paintKey=_pk;$('.scroll').scrollTop=0}pickState();syncFilterBtns()}
 function colCounts(j){
 let pool=results?results.pools[view]:Array.from(rows.keys()),m=new Map()
 for(let i of pool){let v=String(rows[i][j]??'').trim();m.set(v,(m.get(v)||0)+1)}
@@ -112,6 +112,7 @@ function openFilter(ev,i){
  if(fpIndex===i){closeFilter();return}
  closeFilter();fpIndex=i
  let sel=new Set(filters[i]||[]),vals=colCounts(i)
+ if(vals.length>400){toast('该列有 '+vals.length+' 个不同值，选项过多；请在顶部搜索框按关键词筛选。');return}
  let el=document.createElement('div');el.id='fp';el.className='fp'
  el.innerHTML='<input id="fpq" placeholder="搜索选项" oninput="fpFilter(this.value)">'+
   '<label class="fpAll"><input type=checkbox id="fpAll" onchange="fpAll(this.checked)">全选</label>'+
@@ -216,7 +217,7 @@ let n=a.rows.slice(0,24).findIndex(r=>['company','role'].every(k=>r.some(t=>colu
 return n>=0&&!a.rows[n].includes("投递状态")&&a.rows.slice(n+1,n+25).some(r=>r.filter(t=>String(t||'').trim()).length>=2)}
 function deferUpdate(){return host.lab||screening||demo()||!!busySheet||running||playing||chosen.size||$('dialog').open||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)}
 async function checkDownload(now=false,quiet=false,force=false){
-if(watching||demo()||!now&&db.watch===false)return
+if(watching||demo()||!now&&saved.mine?.watch===false)return
 if(deferUpdate()){if(now)toast('请先完成当前操作，或处理已勾选的岗位。');return}
 watching=true
 try{

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 要追加 dmg 的 Release 标签（必填，须等于 v<package.json version>，如 v0.4.43）
+        description: 要追加 dmg 的 Release 标签（必填，须等于 v<package.json version>，如 v0.4.44）
         required: true
 
 permissions:

@@ -243,6 +243,10 @@ partial class LY{
    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Google","Chrome","Application","chrome.exe")};
   return c.Any(File.Exists);
  }
+ static void AfKillTree(Process p){
+  try{if(p==null||p.HasExited)return;Process.Start(new ProcessStartInfo("taskkill","/PID "+p.Id+" /T /F"){CreateNoWindow=true,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true});}catch{}
+  try{if(!p.HasExited)p.Kill();}catch{}
+ }
  static int AfExec(string exe,string args,string cwd,int ms,bool stream,out string output){
   var sb=new StringBuilder();
   try{if(!String.IsNullOrEmpty(cwd)&&!Directory.Exists(cwd))Directory.CreateDirectory(cwd);}catch{}
@@ -255,8 +259,8 @@ partial class LY{
     p.Start();p.StandardInput.Close();
     p.BeginOutputReadLine();p.BeginErrorReadLine();
     bool done=p.WaitForExit(ms);
-    if(!done){try{p.Kill();}catch{}AfSay("命令超时（"+(ms/1000)+" 秒），已结束。");}
-    p.WaitForExit();
+    if(!done){AfKillTree(p);p.WaitForExit(5000);AfSay("命令超时（"+(ms/1000)+" 秒），已结束。");}
+    else p.WaitForExit(5000);
     lock(sb)output=sb.ToString();
     return done?p.ExitCode:-1;
    }catch(Exception ex){output=ex.Message;return -2;}

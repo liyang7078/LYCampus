@@ -31,14 +31,14 @@ partial class LY{
  var output=proc.StandardOutput.ReadToEndAsync();var err=proc.StandardError.ReadToEndAsync();
  byte[] bytes=utf.GetBytes(input.ToString());input.Clear();
  await proc.StandardInput.BaseStream.WriteAsync(bytes,0,bytes.Length);proc.StandardInput.Close();
- if(!proc.WaitForExit(90000)){proc.Kill();throw new Exception("筛选超时，原表已保留。");}
+ if(!proc.WaitForExit(90000)){AfKillTree(proc);proc.WaitForExit(5000);throw new Exception("筛选超时，原表已保留。");}
  var result=await output;string msg=await err;
 #if TEST
  if(msg.Length>0)File.WriteAllText(Path.Combine(root,"filter-test.txt"),msg,utf);
 #endif
  if(proc.ExitCode!=0||result.Length==0||result.Length>32000000)throw new Exception("筛岗模块没有返回有效结果，请检查版本和表格。");
  return result;
- }finally{if(!proc.HasExited)proc.Kill();}
+ }finally{if(!proc.HasExited){AfKillTree(proc);proc.WaitForExit(5000);}}
  }});
  }
 }

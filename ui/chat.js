@@ -1,5 +1,5 @@
 'use strict'
-function fontMenu(){return '<select aria-label="界面字号" onchange="document.body.dataset.font=saved.font=this.value;save()">'+[['xs','特小字号'],['small','小字号'],['normal','标准字号'],['large','大字号'],['xl','特大字号']].map(([k,t])=>opt(k,t,saved.font||'small')).join('')+'</select>'}
+function fontMenu(){return '<select aria-label="界面字号" onchange="document.body.dataset.font=saved.font=this.value;save()">'+[['xs','特小字号'],['small','小字号'],['normal','标准字号'],['large','大字号'],['xl','特大字号']].map(([k,t])=>opt(k,t,saved.font||'normal')).join('')+'</select>'}
 const modelID=()=>bot().model??saved.models?.[agent]??'',modelLabel=()=>demo()?'示例助手':agent?brands[agent]+' · '+(modelID()||'默认模型'):'选择智能体和模型'
 const modelButton=()=>'<button class="link modelbtn" onclick="pickAI()">'+ico('ai')+'<span>'+E(modelLabel())+'</span>'+ico('down')+'</button>'
 const buddyIDs='hy4std hy4flash-free hy4flash minimax-m4 qwen4-max minimax-m4-highspeed deepseek-v4.1-flash glm-5.4 glm-5.3 glm-5.3-flash glm-5.3-flashx glm-5.2 space-bunny minimax-m3.1-flash minimax-m3-pay kimi-k3.1-pro-highspeed kimi-k3.1-pro kimi-k3-2 kimi-k2.8-preview deepseek-v4-pro step-5 mimo-v2.6-pro'.split(' ')
