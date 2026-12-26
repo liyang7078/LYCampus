@@ -8,7 +8,7 @@
 
 - **修复技能调用时工具被全部拒绝**：工作台调用 CodeBuddy 智能体 CLI 时，`--allowedTools` 原以逗号串传入（`"Read,Glob,Grep,Bash,Write,Edit"`），CLI 将其当成单个工具名，非交互模式下所有工具授权被拒（读取技能目录 / 技能文件返回「requires approval but permission prompts are not available」），技能只能带「权限被拦」注记作答；改为空格分隔逐项列出（`Read Glob Grep Bash Write Edit`），技能读取与常规工具调用恢复。
 - 同步 macOS 端同一参数写法（`mac/app/agents.cjs`）；`src/Integration.cs` 为 Windows 启动参数。
-- 发布资产：`LYCampus-Setup.exe` 58,283,008 B（sha256 `8808ff9d863569182343bbaf923ab870dee546bcfa9ccde40a406fd4e25837af`）；macOS 包 `LYCampus-0.4.37-arm64.dmg` / `-x64.dmg` 由 GitHub Actions macOS 运行器构建后追加到本 Release，大小与 sha256 待回填（🕐待填），ad-hoc 签名、未公证。
+- 发布资产：`LYCampus-Setup.exe` 58,283,008 B（sha256 `8808ff9d863569182343bbaf923ab870dee546bcfa9ccde40a406fd4e25837af`）；macOS：`LYCampus-0.4.37-arm64.dmg` 135,242,333 B（sha256 `a2e84ee0…41ea`）、`LYCampus-0.4.37-x64.dmg` 143,432,473 B（sha256 `b0b0ef33…6f7d`），由 GitHub Actions macOS 运行器构建（run 51893999624）、ad-hoc 签名、未公证。
 - 待核：macOS 0.4.37 包未在 macOS 实机验证；平台遇到验证码 / 滑块仍停下交本人完成，工作台不破解、不绕过。
 
 ## 0.4.36（2026-12-26）
