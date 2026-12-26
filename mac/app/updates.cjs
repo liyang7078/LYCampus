@@ -1,7 +1,7 @@
 'use strict'
 const repo='liyang7078/LYCampus'
 const github='https://github.com/'+repo+'/releases'
-const version='0.4.37'
+const version='0.4.43'
 const newer=(a,b)=>a.split('.').reduce((r,n,i)=>r||Number(n)-Number(b.split('.')[i]||0),0)>0
 function pick(releases,arch=process.arch){
  const chipset=arch==='arm64'?/(^|[-_. ])(arm64|aarch64|apple[-_ ]?silicon)([-_. ]|$)/i:/(^|[-_. ])(intel|x64|x86_64|amd64)([-_. ]|$)/i

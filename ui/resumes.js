@@ -167,8 +167,8 @@ async function syncMeArchive(manual=false){
 }
 async function importProfile(f){if(!f)return;if(f.size>1000000)throw Error('文件过大');let p=JSON.parse((await f.text()).replace(/^\ufeff/,''));profileKeys.forEach((k,i)=>{let s=p[k]||(k==='邮箱'?p.电子邮箱:k==='学历'?p.最高学历:'');if(typeof s==='string'&&!v('i'+i))$('#i'+i).value=s});toast('已补入可匹配的空栏，核对后点保存资料。')}
 let fileTemp
-function newCV(name='',text='',file=null){if(demo())return modal('请在个人空间添加自己的资料','示例只用于练习，不要输入个人信息。',P('切到个人空间','changeMode()'))
-fileTemp=file;modal('添加简历',field('版本名称','cn',name||'通用版')+area('简历正文 · 请核对提取结果','ct',text,12)+'<p>PDF 最多读取前 40 页。扫描件或多栏简历如有遗漏，请补入文字。原附件将单独保留。</p>',P('保存到简历库','commitCV()'))}
+function newCV(name='',text='',file=null,warn=''){if(demo())return modal('请在个人空间添加自己的资料','示例只用于练习，不要输入个人信息。',P('切到个人空间','changeMode()'))
+fileTemp=file;modal('添加简历',(warn?'<div class="warn">'+E(warn)+'</div>':'')+field('版本名称','cn',name||'通用版')+area('简历正文 · 请核对提取结果','ct',text,12)+'<p>PDF 最多读取前 40 页。图片简历（JPG / PNG / WEBP）会发给当前模型看图识别成文字；扫描件或图片版 PDF 暂不自动识别，可把页面另存为图片再导入。原附件将单独保留。</p>',P('保存到简历库','commitCV()'))}
 async function importDoc(file){
 if(demo())return newCV();
 if(!file){
@@ -176,11 +176,49 @@ if(!file){
  if(list.length===1){try{let t=await call('resumeTake',list[0].where+'|'+list[0].name);if(t)return importDoc(t)}catch(e){toast(e.message)}}
  else if(list.length>1)return resumePick(list);
 }
-let f=file||await call('resume');if(!f)return;let text='';try{
+let f=null;try{f=file||await call('resume')}catch(e){return toast(e.message)}if(!f)return;if(/\.(jpg|jpeg|png|webp)$/i.test(f.key))return extractAsk(f);let text='';try{
 if(f.key.endsWith('docx'))text=await call('docx',f.key);else{let res=await localFile(f.key);
 if(f.key.endsWith('pdf')){let pdf=await import('./pdf.mjs');pdf.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.mjs',location.href).href;let doc=await pdf.getDocument({data:await res.arrayBuffer(),cMapUrl:new URL('cmaps/',location.href).href,cMapPacked:true,isEvalSupported:false}).promise;
 for(let i=1;i<=Math.min(40,doc.numPages);i++){let page=await doc.getPage(i),items=(await page.getTextContent()).items;text+=items.map(t=>(t.str||'')+(t.hasEOL?'\n':'')).join('')+'\n'}await doc.destroy()}else text=await res.text()}}
-catch{text=''}newCV(f.name.replace(/\.\w+$/,''),text.trim(),f)}
+catch{text=''}
+let warn=text.trim()?'':(f.key.endsWith('pdf')?'这份 PDF 没有读到文字，可能是扫描件或图片版 PDF，暂不自动识别。可把页面另存为图片（JPG/PNG）后再导入，或把简历内容粘贴到下方正文框。':'这份文件没有读到文字，请把简历内容粘贴到下方正文框。')
+newCV(f.name.replace(/\.\w+$/,''),text.trim(),f,warn);if(warn)toast(warn)}
+async function cvImgParts(f){
+ let res=await localFile(f.key),bmp=await createImageBitmap(await res.blob())
+ try{
+  let W=bmp.width,H=bmp.height,scale=Math.min(1,1100/W),seg=Math.max(1,Math.round(1500/scale)),n=Math.max(1,Math.ceil(H/seg))
+  if(n>8){n=8;seg=Math.ceil(H/n);scale=Math.min(scale,1500/seg)}
+  let out=[]
+  for(let i=0;i<n;i++){
+   let y=i*seg,hh=Math.min(seg,H-y),c=document.createElement('canvas');c.width=Math.max(1,Math.round(W*scale));c.height=Math.max(1,Math.round(hh*scale))
+   c.getContext('2d').drawImage(bmp,0,y,W,hh,0,0,c.width,c.height);out.push(c.toDataURL('image/jpeg',0.85))
+  }
+  return out
+ }finally{try{bmp.close()}catch{}}
+}
+let extractFile=null
+async function extractAsk(f){
+ let name=f.name.replace(/\.\w+$/,'')
+ if(!agent||!host.agents[agent]){return newCV(name,'',f,'还没有选择智能体，无法识别图片。请先到「连接与设置」选择智能体（如 CodeBuddy）后重新导入，或把简历文字粘贴到下方正文框。')}
+ let parts
+ try{parts=await cvImgParts(f)}catch(e){return newCV(name,'',f,'这张图片读不出来（'+(e&&e.message||e)+'）。请换一张 JPG / PNG / WEBP 图片，或把简历文字粘贴到下方正文框。')}
+ extractFile={f:f,parts:parts}
+ let mb=(parts.reduce((a,b)=>a+b.length,0)/1024/1024).toFixed(1)
+ modal('识图前确认','<p>要用 <b>'+E(modelLabel())+'</b> 识别这张图片简历，会把它切成 '+parts.length+' 张图发给当前模型（共约 '+mb+' MB）。</p><div class="warn">图片里的姓名、电话等个人信息会随请求发送给模型厂商，请确认可以发送。识别结果只填在下方正文框，核对后由你自己点保存。</div>',P('开始识别','runExtract()','primary')+B('取消','closeD()'))
+}
+async function runExtract(){
+ let e=extractFile;if(!e)return;extractFile=null
+ let name=e.f.name.replace(/\.\w+$/,'')
+ modal('正在识别图片简历','<p>已把 '+e.parts.length+' 张图发给 '+E(modelLabel())+'，通常 10–60 秒。识别完成后会打开正文框让你核对。</p>')
+ let out=''
+ try{
+  let r=await call('agent',JSON.stringify({token:'',body:'请提取这张简历图片里的全部文字。',mode:'extract',agent:agent,model:modelID(),extra:'no',skill:'',images:JSON.stringify(e.parts)}))
+  out=(r&&typeof r==='object'?r.text:r)||''
+ }catch(err){closeD();return newCV(name,'',e.f,'图片识别没有成功：'+(err&&err.message||err)+'。可以把简历文字粘贴到下方正文框，或换一个能看图的模型再试。')}
+ closeD()
+ out=String(out).replace(/^```[a-z]*\s*/i,'').replace(/```\s*$/,'').trim()
+ newCV(name,out,e.f,out?'':'图片识别没有返回文字。请把简历文字粘贴到下方正文框，或换一张更清晰的图片。')
+}
 let resumeFound=[];
 function resumePick(list){
  resumeFound=list;
@@ -193,7 +231,7 @@ async function resumeTake(where,i){
  let t=null;try{t=await call('resumeTake',where+'|'+x.name)}catch(e){return toast(e.message)}
  if(t){closeD();importDoc(t)}
 }
-async function resumeBrowse(){closeD();let f=await call('resume');if(f)importDoc(f)}
+async function resumeBrowse(){closeD();let f=null;try{f=await call('resume')}catch(e){return toast(e.message)}if(f)importDoc(f)}
 function commitCV(){if(!v('cn')||!v('ct'))return toast('请填写名称和正文。');let c={id:id(),name:v('cn'),text:v('ct'),file:fileTemp};if(db.cvs.some(x=>x.name===c.name))return toast('请更换版本名，以便区分。');db.cvs.unshift(c);db.base=c.id;if(page!=='edit'){db.editBases??={};db.editBases.general=c.id;db.target=''}if(page==='edit'){db.editBases??={};db.editBases[editScope()]=c.id}if(!['position','edit'].includes(page))db.target='';go();if(page==='edit'&&job(db.target))modal('导入完成',E(c.name)+' · 是否直接用于 '+E(jn(job(db.target)))+'？',B('只作修改底稿','closeD()')+P('直接选用',"setVersion('"+db.target+"','"+c.id+"')"));afResumeSync(c).catch(()=>{})}
 function paper(t){return t.split('\n').map((l,i)=>`<div class="${/^(教育背景|项目经历|校园经历|实习经历|技能与证书|自我评价|工作经历)$/.test(l.trim())?'cvhead':!i&&l.length<=30?'cvtitle':''}">${E(l)||'<br>'}</div>`).join('')}
 function exportCV(k){call('export',JSON.stringify([cv(k).name.replace(/[<>:"\/\\|?*]/g,'_')+'.txt',cv(k).text]))}

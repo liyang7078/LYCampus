@@ -1,4 +1,4 @@
-// 同源同步：把共享前端（本仓库根 ui/ 或 Windows 0.4.37 开发目录 ui/）拷入 app/ui，
+// 同源同步：把共享前端（本仓库根 ui/ 或 Windows 0.4.43 开发目录 ui/）拷入 app/ui，
 // 校验界面脚本清单与基线哈希，并生成单文件浏览版 LY-Mac-0.4.html。
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto')
 const root=__dirname,app=path.join(root,'app'),dir=path.join(app,'ui')
@@ -7,19 +7,27 @@ const read=x=>fs.readFileSync(x,'utf8')
 const digest=x=>crypto.createHash('sha256').update(fs.readFileSync(x)).digest('hex')
 const arg=process.argv[2]
 const src=arg?path.resolve(arg):(fs.existsSync(path.join(root,'..','src'))?path.join(root,'..'):'')
-if(!src){console.error('用法: node sync.cjs <Windows 0.4.37 开发目录 | 本仓库根>');process.exit(1)}
+if(!src){console.error('用法: node sync.cjs <Windows 0.4.43 开发目录 | 本仓库根>');process.exit(1)}
 const base=path.join(src,'ui')
 const csharpFile=[path.join(src,'source','LY.cs'),path.join(src,'src','LY.cs')].find(f=>fs.existsSync(f))
-if(!csharpFile)throw Error('未找到 LY.cs：需要 Windows 0.4.37 源码目录或本仓库根')
+if(!csharpFile)throw Error('未找到 LY.cs：需要 Windows 0.4.43 源码目录或本仓库根')
 if(/Object\.defineProperty\(navigator\s*,\s*['"]webdriver['"]/.test(read(path.join(app,'portal.cjs'))))throw Error('portal.cjs 不得注入改写 navigator 指纹的脚本（会触发应届生 WAF 判环境异常）')
 if(/AutomationControlled/.test(read(path.join(app,'main.cjs'))))throw Error('main.cjs 不得启用 AutomationControlled 改写自动化指纹（0.4.36 起与 Windows 同口径）')
-if(read(path.join(app,'agents.cjs')).includes("'--allowedTools','Read,Glob"))throw Error('agents.cjs 的 --allowedTools 必须用空格分隔工具名（0.4.37：逗号串会被 CodeBuddy CLI 当成单个工具名，非交互模式拒绝全部工具授权）')
-if(!read(path.join(app,'agents.cjs')).includes("'--allowedTools','Read','Glob','Grep','Bash','Write','Edit'"))throw Error('agents.cjs 缺少 0.4.37 起的 --allowedTools 空格分隔写法')
+if(read(path.join(app,'agents.cjs')).includes("'--allowedTools','Read,Glob"))throw Error('agents.cjs 的 --allowedTools 必须用空格分隔工具名（0.4.39：逗号串会被 CodeBuddy CLI 当成单个工具名，非交互模式拒绝全部工具授权）')
+if(!read(path.join(app,'agents.cjs')).includes("'--allowedTools','Read','Glob','Grep','Bash','Write','Edit'"))throw Error('agents.cjs 缺少 0.4.39 起的 --allowedTools 空格分隔写法')
+if(!read(path.join(app,'agents.cjs')).includes('intakeSkill+intakeFmt:intake'))throw Error('agents.cjs 缺少 0.4.41 技能优先访谈提示词（intakeSkill）')
+if(!read(path.join(app,'agents.cjs')).includes("mode==='extract'")||!read(path.join(app,'agents.cjs')).includes("'--input-format','stream-json'"))throw Error('agents.cjs 缺少 0.4.43 图片简历识别通道（extract / stream-json / image 块）')
+if(!read(path.join(base,'resumes.js')).includes('function cvImgParts('))throw Error('resumes.js 缺少 0.4.43 图片简历识别（cvImgParts）')
+if(/name!=='codebuddy'&&name!=='claude'/.test(read(path.join(app,'agents.cjs'))))throw Error('agents.cjs 仍放行 Claude 图片通道（0.4.43 只保留 CodeBuddy）')
+if(!read(path.join(base,'resumes.js')).includes('IMG_REFUSE')||!read(path.join(base,'resumes.js')).includes('当前智能体暂未接入图片识别'))throw Error('resumes.js 缺少 0.4.43 图片识图拒答兜底）')
+if(!read(path.join(base,'delivery.js')).includes('autoResume:false')||!read(path.join(base,'delivery.js')).includes('简历图片附件（打招呼时发送）'))throw Error('delivery.js 缺少 0.4.43 自动回简历默认关闭 / 简历图片附件命名')
+if(!read(path.join(base,'platforms.js')).includes('开始扫岗（仅读取岗位）')||!read(path.join(base,'platforms.js')).includes('schedBlocked'))throw Error('platforms.js 缺少 0.4.43 仅扫岗 / 定时顺延')
+if(!read(path.join(base,'delivery.js')).includes('HIDDEN_PLATFORMS')||!read(path.join(base,'platforms.js')).includes('const platformNames=visiblePlatforms'))throw Error('delivery/platforms 缺少 0.4.43 隐藏三家未验收平台（HIDDEN_PLATFORMS / visiblePlatforms）')
 const doc=read(path.join(base,'index.html'))
 const names=Array.from(doc.matchAll(/<script src="?([\w-]+\.js)"?>/g),x=>x[1])
 const list=read(csharpFile).match(/foreach\(string name in new\[\]\{("affields"[^}]+)\}/)?.[1]
 if(!list||JSON.parse('['+list+']').map(x=>x+'.js').join()!==names.join())throw Error('script order differs')
-if(!read(path.join(base,'app.js')).includes("APP_VER='0.4.37'"))throw Error('Review version before switching')
+if(!read(path.join(base,'app.js')).includes("APP_VER='0.4.43'"))throw Error('Review version before switching')
 fs.mkdirSync(dir,{recursive:true})
 for(let file of [...names,'reader.js','style.css','LY.png','pdf.mjs','pdf.worker.mjs','cmaps']){
  if(file==='cmaps'){
@@ -31,7 +39,7 @@ fs.copyFileSync(path.join(src,'licenses','PDFjs.txt'),path.join(dir,'PDFjs.txt')
 fs.copyFileSync(path.join(base,'platform-page.js'),path.join(app,'platform-page.js'))
 fs.copyFileSync(path.join(base,'LY.png'),path.join(app,'avatar.png')) // 打包图标与界面 Logo 同图，仓库不重复存一份
 const sha=Object.fromEntries([...names,'style.css','reader.js','LY.png','pdf.mjs','pdf.worker.mjs'].map(k=>[k,digest(path.join(base,k))]))
-fs.writeFileSync(baseline,JSON.stringify({version:'0.4.37',names,sha,platform:digest(path.join(app,'platform-page.js'))},null,2))
+fs.writeFileSync(baseline,JSON.stringify({version:'0.4.43',names,sha,platform:digest(path.join(app,'platform-page.js'))},null,2))
 fs.writeFileSync(dest,doc.replace('<script src=affields.js>','<script src="fflate.js"></script><script src=affields.js>').replace('<script>boot()','<script src="mac.js"></script><script>boot()'))
 const {sha:expected,names:mods,platform}=JSON.parse(fs.readFileSync(baseline,'utf8'))
 if(digest(path.join(app,'platform-page.js'))!==platform)throw Error('Platform adapter changed')

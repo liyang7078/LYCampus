@@ -12,9 +12,9 @@ using System.Diagnostics;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly: System.Reflection.AssemblyTitle("LY 求职工作台")]
-[assembly: System.Reflection.AssemblyVersion("0.4.37")]
-[assembly: System.Reflection.AssemblyFileVersion("0.4.37")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.4.37")]
+[assembly: System.Reflection.AssemblyVersion("0.4.43")]
+[assembly: System.Reflection.AssemblyFileVersion("0.4.43")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.4.43")]
 partial class LY : Form {
  static string root=AppDomain.CurrentDomain.BaseDirectory;
  static string home;
@@ -31,7 +31,7 @@ partial class LY : Form {
  }
  [STAThread]static void Main(string[] argv){
  lab=argv.Contains("--lab");Application.EnableVisualStyles();
- try{InitStorage();}catch(Exception ex){Report("D 盘工作目录不可用，请检查磁盘与写入权限。\n"+ex.Message);return;}
+ try{InitStorage();}catch(Exception ex){Report("工作台目录不可用，请检查磁盘与写入权限。\n"+ex.Message);return;}
  data=Path.Combine(home,"资料");files=Path.Combine(data,"文件");
  try{foreach(string d in new[]{data,files})Directory.CreateDirectory(d);
  using(var session=new FileStream(Path.Combine(home,"session.lock"),FileMode.OpenOrCreate,FileAccess.Write,FileShare.None))Application.Run(new LY());}
@@ -46,7 +46,7 @@ partial class LY : Form {
  }
  [System.Runtime.InteropServices.DllImport("user32.dll")]static extern uint GetDpiForSystem();
  LY(){
- Text="LY 求职工作台    0.4.37    /    本机版";AutoScaleMode=AutoScaleMode.None;
+ Text="LY 求职工作台    0.4.43    /    本机版";AutoScaleMode=AutoScaleMode.None;
  double scale=1;try{scale=GetDpiForSystem()/96.0;}catch(EntryPointNotFoundException){}
  var area=Screen.PrimaryScreen.WorkingArea;
  Width=Math.Min((int)(1540*scale),area.Width-24);Height=Math.Min((int)(970*scale),area.Height-22);
@@ -146,9 +146,10 @@ partial class LY : Form {
   }catch{return false;}
  }
  static string FileKey(string s){
- if(!Regex.IsMatch(s,@"^[a-f0-9]{32}\.(csv|xlsx|pdf|docx|txt|md)$"))throw new Exception("文件标识不正确");return Path.Combine(files,s);}
+ if(!Regex.IsMatch(s,@"^[a-f0-9]{32}\.(csv|xlsx|pdf|docx|txt|md|jpg|jpeg|png|webp)$"))throw new Exception("文件标识不正确");return Path.Combine(files,s);}
  static object Import(string p,bool tab){
- string ext=Path.GetExtension(p).ToLowerInvariant();if(!Regex.IsMatch(ext,tab?@"^\.(xlsx|csv)$":@"^\.(docx|pdf|md|txt)$"))throw new Exception("不支持此格式");
+ string ext=Path.GetExtension(p).ToLowerInvariant();if(!tab&&ext==".doc")throw new Exception("暂不支持旧版 .doc：请用 Word 或 WPS 另存为 .docx 后再导入，或直接把文字粘贴到正文框。");
+ if(!Regex.IsMatch(ext,tab?@"^\.(xlsx|csv)$":@"^\.(docx|pdf|md|txt|jpg|jpeg|png|webp)$"))throw new Exception(tab?"不支持此格式":"不支持此格式：简历请用 DOCX / PDF / TXT / MD 或 JPG / PNG / WEBP 图片。");
  if(new FileInfo(p).Length>(tab?80000000:20000000))throw new Exception("岗位表限 80 MB，简历限 20 MB");
  string key=Guid.NewGuid().ToString("N")+ext; File.Copy(p,FileKey(key));return new{key=key,name=Path.GetFileName(p)};
  }
@@ -217,7 +218,7 @@ case "revealCV":Process.Start("explorer.exe","/select,\""+CheckedAttachment(s)+"
  case "closeSite":CloseSite();return true;
  case "save":json.DeserializeObject(s);Write(state,s);return true;
  case "table":case "resume":
- using(var d=new OpenFileDialog()){d.InitialDirectory=op=="table"?incoming:cvDir;d.Title=op=="table"?"选择腾讯文档下载的岗位表":"添加本地简历";d.Filter=op=="table"?"岗位表|*.xlsx;*.csv":"简历|*.docx;*.pdf;*.txt;*.md";if(d.ShowDialog(this)!=DialogResult.OK)return null;return Import(d.FileName,op=="table");}
+ using(var d=new OpenFileDialog()){d.InitialDirectory=op=="table"?incoming:cvDir;d.Title=op=="table"?"选择腾讯文档下载的岗位表":"添加本地简历";d.Filter=op=="table"?"岗位表|*.xlsx;*.csv":"简历与图片|*.docx;*.doc;*.pdf;*.txt;*.md;*.jpg;*.jpeg;*.png;*.webp|全部文件|*.*";if(d.ShowDialog(this)!=DialogResult.OK)return null;return Import(d.FileName,op=="table");}
  case "chunk":
  var args=s.Split(':');long offset=Int64.Parse(args[1]);using(var stream=File.OpenRead(FileKey(args[0]))){stream.Position=offset;byte[] b=new byte[786432];int count=stream.Read(b,0,b.Length);return new {bytes=Convert.ToBase64String(b,0,count),size=stream.Length};} case "docx":
  using(var z=ZipFile.OpenRead(FileKey(s))){
@@ -227,9 +228,9 @@ case "revealCV":Process.Start("explorer.exe","/select,\""+CheckedAttachment(s)+"
  case "cvImagePick":{
   if(lab)throw new Exception("当前为隔离测试区。");
   Directory.CreateDirectory(CvImageDir());
-  using(var d=new OpenFileDialog()){d.Title="选择图片简历（JPG / PNG，建议竖版一页）";d.InitialDirectory=CvImageDir();d.Filter="图片简历|*.jpg;*.jpeg;*.png;*.webp";if(d.ShowDialog(this)!=DialogResult.OK)return null;
+   using(var d=new OpenFileDialog()){d.Title="选择简历图片附件（JPG / PNG / WEBP，建议竖版一页）";d.InitialDirectory=CvImageDir();d.Filter="简历图片附件|*.jpg;*.jpeg;*.png;*.webp";if(d.ShowDialog(this)!=DialogResult.OK)return null;
    var fi=new FileInfo(d.FileName);
-   if(fi.Length>8000000)throw new Exception("图片简历请控制在 8 MB 以内。");
+   if(fi.Length>8000000)throw new Exception("简历图片附件请控制在 8 MB 以内。");
    string ext=fi.Extension.ToLowerInvariant();
    if(!new[]{".jpg",".jpeg",".png",".webp"}.Contains(ext))throw new Exception("只支持 JPG / PNG / WEBP 图片。");
    string name="图片简历-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+ext;
@@ -241,7 +242,7 @@ case "revealCV":Process.Start("explorer.exe","/select,\""+CheckedAttachment(s)+"
  case "cvImageInfo":{
   string p=(s??"").Trim();
   if(p==""||!File.Exists(p))return new{exists=false};
-  if(!CvImgOK(p))throw new Exception("图片简历路径不正确。");
+  if(!CvImgOK(p))throw new Exception("简历图片附件路径不正确。");
   var fi=new FileInfo(p);
   string thumb="";int w=0,h=0;
   try{
@@ -261,7 +262,7 @@ case "revealCV":Process.Start("explorer.exe","/select,\""+CheckedAttachment(s)+"
  }
  case "cvImageOpen":{
   string p=(s??"").Trim();
-  if(!CvImgOK(p))throw new Exception("还没有上传图片简历或路径不正确。");
+  if(!CvImgOK(p))throw new Exception("还没有上传简历图片附件或路径不正确。");
   Process.Start("explorer.exe","/select,\""+p+"\"");return true;
  }
  case "copyOriginal":

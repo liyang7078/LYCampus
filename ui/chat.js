@@ -64,7 +64,7 @@ if(dockSpace===room){drawChat();return}
 clearTimeout(draftTimer);dockSpace=room
 agent=room.agent??saved.agent??''
 $('#dock').innerHTML='<div class="dockWrap"><div id="transcript" hidden><div class="row"><strong>'+E(bots[page][0])+'</strong><div class="line">'+L('重新带入','revokeChat()')+L('清空记录','wipeChat()')+B('收起','historyOpen(false)','tiny','down')+'</div></div><div id=msgs aria-live="polite"></div></div>'+
-'<div id="composer"><textarea id="facts" rows="2" aria-label="给求职助手发消息" placeholder="问我求职问题，或直接说说你的经历…"></textarea><div class="row actions"><div class="line">'+B(bots[page][0],'botSettings()','tiny assistantBtn')+modelButton()+'<span id="skillSlot">'+skillBadge()+'</span>'+'<select id="conversationMode" aria-label="对话模式">'+(page==='position'?[['auto','自动访谈'],['intake','定位访谈'],['chat','自由对话']]:[['auto','本模块']]).map(([k,t])=>opt(k,t,bot().mode||'auto')).join('')+'</select></div><div class="line">'+B('对话记录','historyOpen($("#transcript").hidden)','tiny')+B('带入材料','openPreview()','tiny')+P('发送','askChat()','right')+'</div></div></div></div>'
+'<div id="composer"><div id="pendingSlot"></div><textarea id="facts" rows="2" aria-label="给求职助手发消息" placeholder="问我求职问题，或直接说说你的经历…"></textarea><div class="row actions"><div class="line">'+B(bots[page][0],'botSettings()','tiny assistantBtn')+modelButton()+'<span id="skillSlot">'+skillBadge()+'</span>'+'<select id="conversationMode" aria-label="对话模式">'+(page==='position'?[['auto','自动访谈'],['intake','定位访谈'],['chat','自由对话']]:[['auto','本模块']]).map(([k,t])=>opt(k,t,bot().mode||'auto')).join('')+'</select></div><div class="line">'+B('对话记录','historyOpen($("#transcript").hidden)','tiny')+B('带入材料','openPreview()','tiny')+P('发送','askChat()','right')+'</div></div></div></div>'
 $('#facts').value=live&&live.room===room&&live.original===room.draft?'':bot().draft||''
 $('#facts').oninput=()=>{bot().draft=$('#facts').value;clearTimeout(draftTimer);draftTimer=setTimeout(()=>save(),350)}
 $('#facts').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();askChat()}}
@@ -75,7 +75,8 @@ function historyOpen(show=true){bot().open=show;let t=$('#transcript');if(t)t.hi
 function bottomChat(){let m=$('#msgs');if(m)m.scrollTop=m.scrollHeight}
 function drawChat(){
 $('#msgs').innerHTML=thread().map(([role,s,tag])=>'<div class="bubble '+(role==='user'?'user':'bot')+'">'+(tag?'<small>'+E(tag)+'</small>':'')+E(s)+(role==='bot'?optionButtons(s):'')+'</div>').join('')||'<p>在下方发送消息。各模块分别保留对话，按 Shift + Enter 换行。</p>'
-$('#msgs').insertAdjacentHTML('beforeend',reviewNeeded());livePanel();bottomChat()}
+$('#msgs').insertAdjacentHTML('beforeend',reviewNeeded());livePanel();bottomChat()
+if($('#pendingSlot'))$('#pendingSlot').innerHTML=pendingBar()}
 function wipeChat(){if(live)return;approvals.delete(bot());if(confirm('清空当前模块的对话？已保存的画像、素材、方向和简历不受影响。')){bot().lines=[];drawChat();save()}}
 function clearInput(){$('#facts').value='';bot().draft='';clearTimeout(draftTimer)}
 function recordTurn(q,reply,tag,show=true){
@@ -94,7 +95,7 @@ if(busy()||$('dialog').open)return
 let q=v('facts');if(!q){$('#facts').focus();return toast('请写下回答或问题。')}
 let mode=v('conversationMode')
 if(mode==='auto')mode=page==='position'?'intake':'chat'
-if(mode==='intake'&&db.pending){return reviewAnswer()}
+if(mode==='intake'&&db.pending){toast('有一条新提取的信息待你核对，核对后才能继续访谈。');return reviewAnswer()}
 if(demo()){if(mode==='intake')return receiveAnswer(q,JSON.stringify({reply:'示例中你提到了整理票据。你亲自核对过哪些内容？',facts:{},directions:[{direction:'财务核算',tier:'中',job_titles:['财务','会计'],evidence:'示例简历有报销和发票整理经历。'}]}))
 return recordTurn(q,'这是固定示例。试着补充你具体负责的动作和能够核实的结果。','示例助手')}
 if(!agent||!host.agents[agent])return pickAI()
@@ -118,8 +119,11 @@ function skillBadge(){
 }
 function pickSkillPage(k){saved.skillPick??={};saved.skillPick.skills=k;save();toast(k==='@none'?'技能库改用内置提示':'技能库技能：'+k)}
 function optionButtons(s){
- let ms=[...String(s||'').matchAll(/^\s*(?:([1-9])[.、)）]|[（(]([1-9])[)）])\s*(.{1,60})$/gm)].map(m=>[+(m[1]||m[2]),m[3].trim()])
- if(ms.length<2||ms.length>9)return ''
+ let t=String(s||''),ms=[...t.matchAll(/^\s*(?:([1-9])[.、)）]|[（(]([1-9])[)）]|([\u2460-\u2468]))\s*(.{1,60})$/gm)].map(m=>[+(m[1]||m[2]||(m[3].codePointAt(0)-0x245F)),m[4].replace(/\*\*/g,'').trim()])
+ if(ms.length<2||ms.length>9){
+  ms=[...t.matchAll(/([\u2460-\u2468])\s*([^\u2460-\u2469\n]{1,60})/g)].map(m=>[m[1].codePointAt(0)-0x245F,m[2].replace(/\*\*/g,'').trim()])
+  if(ms.length<2||ms.length>9)return ''
+ }
  return '<div class="line gap optBtns">'+ms.map(([n,t])=>B(t,"fillOption('"+n+"')",'tiny')).join('')+'</div>'
 }
 function fillOption(n){let f=$('#facts');if(!f)return;f.value=n+' ';f.focus();f.dispatchEvent(new Event('input'));toast('已填入序号 '+n+'，可补充后发送。')}

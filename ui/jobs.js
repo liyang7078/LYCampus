@@ -15,20 +15,118 @@ toast('正在本机读取岗位表…');let f=new File([await (await localFile(s
 let w=new Worker('reader.js');try{
 let a=await new Promise((res,rej)=>{w.onmessage=e=>res(e.data);w.onerror=e=>rej(Error(e.message));w.postMessage({f,i:index})})
 if(token!==sheetToken)return;if(a.error||!a.rows?.length)throw Error(a.error||'表格为空。');if(stamp&&!autoOk(a))throw Error('未检测到唯一的完整岗位工作表。');if(stamp&&(screening||chosen.size||running||playing||$('dialog').open||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)))return;setTable(a.rows,a.tabs,index);if(stamp){db.imported=stamp;db.rejected='';db.syncNotice='已自动导入 '+src.name+' · '+rows.length+' 条 · '+new Date().toLocaleString('zh-CN')}
-db.src={...src,i:index};await save();if(page==='jobs'||stamp&&page==='settings')go();toast(`已读取 ${rows.length.toLocaleString()} 条 · ${head.length} 列`)
+db.src={...src,i:index};delete db.srcs;await save();if(page==='jobs'||stamp&&page==='settings')go();toast(`已读取 ${rows.length.toLocaleString()} 条 · ${head.length} 列`)
 }finally{w.terminate()}}finally{busySheet--}}
+function headerRow(rows,tab){
+ if(!rows||rows.length<2)return -1
+ if((tab||[]).slice(1).some(s=>!/^\s*(说明|使用说明|填表说明|更新说明|帮助|备注|readme)\s*$/i.test(s)))return -1
+ let n=rows.slice(0,24).findIndex(r=>['company','role'].every(k=>r.some(t=>columns[k].includes(String(t).replace(/^\uFEFF/,'').trim()))))
+ return n>=0&&!rows[n].includes('投递状态')&&rows.slice(n+1,n+25).some(r=>r.filter(t=>String(t||'').trim()).length>=2)?n:-1}
+function mergeSheets(parts){
+ let head=[],pos={},pairs=[],skipped=[],dup=0
+ const nm=x=>String(x??'').replace(/^\uFEFF/,'').trim()
+ for(let p of parts){
+  let rows=p.rows||[],n=p.error?-1:headerRow(rows,p.tabs)
+  if(n<0){skipped.push(p.name);continue}
+  let hdr=rows[n].map((x,i)=>nm(x)||('列 '+(i+1)))
+  let map=hdr.map((name,i)=>{if(pos[name]==null){pos[name]=head.length;head.push(name)}return pos[name]})
+  for(let r of rows.slice(n+1)){
+   if(!r.some(x=>nm(x)))continue
+   let a=new Array(head.length).fill('')
+   r.forEach((x,i)=>{if(i<map.length)a[map[i]]=x})
+   pairs.push([a,p.name])
+  }
+ }
+ const base=head.length;head.push('来源表')
+ let rows=[],seen=new Set()
+ const colIdx=k=>{for(let i=0;i<base;i++)if(columns[k].includes(head[i]))return i;return -1}
+ const ci=colIdx('company'),ri=colIdx('role'),ui=colIdx('url'),di=colIdx('due'),yi=colIdx('city')
+ const keyOf=a=>{let c=nm(a[ci]).toLowerCase(),r=nm(a[ri]).toLowerCase();if(!c||!r)return '';let u=nm(a[ui]).toLowerCase();if(u)return c+'|'+r+'|'+u;let y=nm(a[yi]).toLowerCase(),d=nm(a[di]).toLowerCase();if(!y&&!d)return '';return c+'|'+r+'|'+y+'|'+d}
+ for(let [a,name] of pairs){
+  while(a.length<base)a.push('')
+  a.push(name)
+  let k=keyOf(a)
+  if(k){if(seen.has(k)){dup++;continue}seen.add(k)}
+  rows.push(a)
+ }
+ return {head,rows,dup,skipped,used:parts.length-skipped.length}}
+async function loadMerged(files,stamp,quiet=false){
+ if(demo())return
+ if(!files||!files.length)throw Error('岗位下载文件夹里没有可用岗位表')
+ let token=++sheetToken;busySheet++
+ try{
+  toast('正在本机读取岗位表…')
+  let parts=[]
+  for(let f of files){
+   if(token!==sheetToken)return
+   let file=new File([await (await localFile(f.key)).blob()],f.name)
+   let w=new Worker('reader.js')
+   try{
+    let a=await new Promise((res,rej)=>{w.onmessage=e=>res(e.data);w.onerror=e=>rej(Error(e.message));w.postMessage({f:file,i:0})})
+    parts.push(a.error?{name:f.name,rows:[],tabs:[],error:a.error}:{name:f.name,rows:a.rows||[],tabs:a.tabs||[]})
+   }catch(e){parts.push({name:f.name,rows:[],tabs:[],error:String(e.message||e)})}finally{w.terminate()}
+  }
+  if(token!==sheetToken)return
+  let m=mergeSheets(parts)
+  if(!m.rows.length)throw Error('没有识别到有效的岗位表（需含单位和岗位表头）')
+  let msg=`已合并 ${m.used} 个岗位表 · ${m.rows.length.toLocaleString()} 条`+(m.dup?` · 跨表去重 ${m.dup.toLocaleString()} 条`:'')+(m.skipped.length?` · 跳过 ${m.skipped.length} 个（${m.skipped.slice(0,3).join('、')}${m.skipped.length>3?' 等':''}）`:'')+` · ${new Date().toLocaleString('zh-CN')}`
+  setTable([m.head,...m.rows],[],0)
+  if(!quiet){db.srcs=files;delete db.src;db.imported=stamp;db.rejected='';db.syncNotice=msg;await save();if(page==='jobs'||page==='settings')go();toast(msg)}
+  return m
+ }finally{busySheet--}}
 const get=(r,k)=>String(r[idx[k]]||'').trim(),words=x=>String(x||'').toLowerCase().split(/[\s,，、;；/|]+/).filter(Boolean)
 function toggleSort(i){asc=sortKey===i?!asc:true;sortKey=i;pg=0;paint()}
 let visibleIds=[]
 function paint(){
-let q=query.toLowerCase(),f=Object.entries(filters).filter(([i,s])=>s).map(([i,s])=>[i,s.toLowerCase()])
-let list=(results?results.pools[view]:Array.from(rows.keys())).filter(i=>{let r=rows[i];return (!q||r.some(x=>String(x).toLowerCase().includes(q)))&&!f.some(([j,t])=>!String(r[j]||'').toLowerCase().includes(t))})
+let q=query.toLowerCase(),f=Object.entries(filters).filter(([i,s])=>s&&s.length).map(([i,s])=>[+i,new Set(s)])
+let list=(results?results.pools[view]:Array.from(rows.keys())).filter(i=>{let r=rows[i];return (!q||r.some(x=>String(x).toLowerCase().includes(q)))&&!f.some(([j,t])=>!t.has(String(r[j]??'').trim()))})
 if(sortKey>=0)list.sort((a,b)=>(asc?1:-1)*String(rows[a][sortKey]||'').localeCompare(String(rows[b][sortKey]||''),'zh-CN',{numeric:true}))
 let n=Math.max(1,Math.ceil(list.length/40));pg=Math.min(pg,n-1);visibleIds=list.slice(pg*40,pg*40+40)
 $('#count').textContent=`${list.length.toLocaleString()} 条`
 $('tbody').innerHTML=visibleIds.map(i=>`<tr><td><input type=checkbox ${chosen.has(i)?'checked':''} onchange="if(this.checked)chosen.add(${i});else chosen.delete(${i});pickState()"></td>${rawCols().map((j,z)=>`<td><div title="${E(rows[i][j])}">${idx.company===j?L(rows[i][j]||'查看详情',`rawRow(${i})`):E(rows[i][j])}</div></td>${z===1&&results?'<td>'+reason(i)+'</td>':''}`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length+1}">未找到符合条件的岗位，请调整筛选条件。</td></tr>`
 $('#pages').innerHTML=(pg?B('上一页','pg--;paint()','tiny'):'')+`第 ${pg+1} / ${n} 页`+(pg+1<n?B('下一页','pg++;paint()','tiny'):'')+L('清除勾选','chosen.clear();paint()')
-$('.scroll').scrollTop=0;pickState()}
+$('.scroll').scrollTop=0;pickState();syncFilterBtns()}
+function colCounts(j){
+let pool=results?results.pools[view]:Array.from(rows.keys()),m=new Map()
+for(let i of pool){let v=String(rows[i][j]??'').trim();m.set(v,(m.get(v)||0)+1)}
+return [...m].sort((a,b)=>a[0]===''?1:b[0]===''?-1:a[0].localeCompare(b[0],'zh-CN',{numeric:true}))}
+function filterLabel(i){let f=filters[i];return f&&f.length?(f.length===1?(f[0]||'（空白）'):'已选 '+f.length+' 项'):'全部 ▾'}
+let fpIndex=-1
+function syncFilterBtns(){
+ if(fpIndex>=0&&!$('#fp'))fpIndex=-1
+ for(let b of all('.fpBtn')){let i=+b.dataset.i;b.classList.toggle('on',!!(filters[i]&&filters[i].length));b.textContent=filterLabel(i)}
+ let cf=$('#clearFilters');if(cf)cf.hidden=!(Object.keys(filters).some(i=>filters[i]&&filters[i].length)||query)}
+function applyFilter(i,sel){
+ if(sel&&sel.length)filters[i]=sel;else delete filters[i]
+ pg=0;paint()
+ let all=$('#fpList')&&[...$('#fpList').querySelectorAll('input[type=checkbox]')],on=$('#fpAll')
+ if(all&&on)on.checked=!!all.length&&all.every(x=>x.checked)}
+function fpPick(){if(fpIndex<0)return;applyFilter(fpIndex,[...$('#fpList').querySelectorAll('input:checked')].map(x=>x.value))}
+function fpAll(on){if(fpIndex<0)return;for(let x of $('#fpList').querySelectorAll('input[type=checkbox]'))x.checked=on;fpPick()}
+function fpFilter(q){q=q.toLowerCase();for(let l of $('#fpList').children)l.hidden=!!q&&!l.textContent.toLowerCase().includes(q)}
+function fpClear(){for(let x of $('#fpList').querySelectorAll('input[type=checkbox]'))x.checked=false;fpPick()}
+function closeFilter(){if(fpIndex>=0){$('#fp')?.remove();fpIndex=-1}}
+function clearAllFilters(){filters={};query='';if($('#search'))$('#search').value='';pg=0;paint()}
+function openFilter(ev,i){
+ ev.stopPropagation()
+ if(fpIndex===i){closeFilter();return}
+ closeFilter();fpIndex=i
+ let sel=new Set(filters[i]||[]),vals=colCounts(i)
+ let el=document.createElement('div');el.id='fp';el.className='fp'
+ el.innerHTML='<input id="fpq" placeholder="搜索选项" oninput="fpFilter(this.value)">'+
+  '<label class="fpAll"><input type=checkbox id="fpAll" onchange="fpAll(this.checked)">全选</label>'+
+  '<div class="fpList" id="fpList">'+(vals.map(([v,n])=>'<label class="fpItem"><input type=checkbox value="'+E(v)+'"'+(sel.has(v)?' checked':'')+' onchange="fpPick()"><span>'+E(v||'（空白）')+'</span><small>'+n+'</small></label>').join('')||'<p class="mini">没有可选值</p>')+'</div>'+
+  '<div class="line fpFoot"><button class="tiny" onclick="fpClear()">清空</button><button class="primary tiny" onclick="closeFilter()">完成</button></div>'
+ el.onclick=e=>e.stopPropagation()
+ document.body.appendChild(el)
+ let r=ev.currentTarget.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight
+ el.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px'
+ el.style.top=(r.bottom+6+h>innerHeight-8?Math.max(8,r.top-h-6):r.bottom+6)+'px'
+ let boxes=[...el.querySelectorAll('#fpList input[type=checkbox]')],on=$('#fpAll')
+ if(on)on.checked=!!boxes.length&&boxes.every(x=>x.checked)
+}
+document.addEventListener('click',closeFilter)
+addEventListener('scroll',e=>{if(fpIndex>=0&&!(e.target&&e.target.closest&&e.target.closest('#fp')))closeFilter()},true)
 function reasonText(i){let [score,dir,why,flags]=results.rows[i];return [score<0?'手动加入':dir||'资格初筛通过',...[...why,...flags].map(n=>results.labels[n])].join(' · ')}
 function pickState(){$('#add').innerHTML=P('加入看板 ('+chosen.size+')','addJobs()');$('#add button').disabled=!chosen.size||screening;$('#allRows').checked=!!visibleIds.length&&visibleIds.every(i=>chosen.has(i))}
 function markPage(on){for(let i of visibleIds)on?chosen.add(i):chosen.delete(i);paint()}
@@ -107,8 +205,8 @@ function kindSelect(active,action){
 return `<select aria-label="招聘类型" onchange="${E(action)}">${[['','全部招聘类型'],['intern','实习'],['campus','校招（含春秋招）'],['other','其他类型'],['unknown','类型待核']].map(([k,t])=>opt(k,t,active)).join('')}</select>`}
 function sourceBody(){
 let m=saved.mine
-return `<div class="well"><b>下载后自动导入</b>　${T(m.watch===false?'已暂停':'已开启','green')}<p>把下载的校招岗位表（.xlsx / .csv）放进下面的「岗位下载」文件夹。工作台启动后自动检查一次，此后每 1 小时检查一次，也可点「更新岗位表」→「立即检查下载目录」。</p><p>${E(host.incoming)}</p><div class="line mini">${B('打开下载目录',`call('dir','download')`)}${L(m.watch===false?'重新开启':'暂停识别','toggleWatch()')}</div></div>
-<p class="mini">进入个人空间后，启动检查一次、此后每 1 小时检查一次最新文件。首张表需有单位和岗位表头。保留看板和原表副本。选岗中、编辑中或有多张数据表时需本人核对。只将完整总表放到此目录。</p>
+return `<div class="well"><b>下载后自动导入</b>　${T(m.watch===false?'已暂停':'已开启','green')}<p>把下载的校招岗位表（.xlsx / .csv）放进下面的「岗位下载」文件夹，可以放多张。工作台启动后自动检查一次，此后每 5 分钟并切回窗口时检查一次，自动合并文件夹内全部岗位表，也可点「更新岗位表」→「立即检查下载目录」。</p><p>${E(host.incoming)}</p><div class="line mini">${B('打开下载目录',`call('dir','download')`)}${L(m.watch===false?'重新开启':'暂停识别','toggleWatch()')}</div></div>
+<p class="mini">自动扫描文件夹内所有岗位表：按表头列名对齐合并成一张总表，末尾「来源表」标注文件，跨表重复岗位（同单位+同岗位+同链接，或同单位+同岗位+同地点+同截止）只留新表那条；识别不到岗位表头的文件跳过并在提示里列出。全部无效或文件夹为空时不会清空当前岗位表。保留看板和原表副本。选岗中或编辑中会延后到操作完成。</p>
 ${m.syncNotice?`<p class="notice mini">${E(m.syncNotice)}</p>`:''}`}
 function sourceDialog(){if(demo())return modal('岗位表更新','在个人空间设置下载文件夹。示例不读取你的下载文件。',P('进入个人空间','changeMode()'));modal('岗位表更新',sourceBody(),B('手动选择表格','closeD();loadSheet()')+P('立即检查下载目录','closeD();checkDownload(true)'))}
 async function toggleWatch(){saved.mine.watch=saved.mine.watch===false;await save();if($('dialog').open)sourceDialog();else go()}
@@ -124,11 +222,11 @@ watching=true
 try{
 let item=await call('candidate')
 if(!item){if(now&&!quiet)toast('暂无已完成的 XLSX 或 CSV，请检查文件夹或稍后重试。');return}
-if(item.stamp===db.imported){if(now&&!quiet)toast('该文件已经导入。');return}
+if(item.stamp===db.imported){if(now&&!quiet)toast('岗位下载文件夹里的岗位表已全部导入。');return}
 if(!now&&(lastSkip===item.stamp||item.stamp===db.rejected))return
 if(!force&&!now&&observed!==item.stamp){observed=item.stamp;return}
 if(deferUpdate())return
 let f=await call('candidate',item.stamp);if(!f||deferUpdate()){if(now&&!quiet)toast('文件可能正在写入，请稍后重试。');return}
-try{await loadSheet(f,0,item.stamp)}catch(err){if(demo())return;db.rejected=lastSkip=item.stamp;db.syncNotice='没有替换原表。'+item.name+' · '+err.message+' 请使用手动导入。';await save();toast(db.syncNotice);if(page==='settings'&&!$('dialog').open)go()}
+try{await loadMerged(f.files,item.stamp)}catch(err){if(demo())return;db.rejected=lastSkip=item.stamp;db.syncNotice='没有替换原表。'+item.name+' · '+err.message+' 请使用手动导入。';await save();toast(db.syncNotice);if(page==='settings'&&!$('dialog').open)go()}
 }finally{watching=false}}
 

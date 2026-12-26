@@ -5,7 +5,7 @@ function archive(buf){let dv=new DataView(buf),n=i=>dv.getUint16(i,true),l=i=>dv
 return async name=>{let a=items.get(name);if(!a)return '';let [p,len,m]=a,b=buf.slice(p,p+len);if(!m)return td.decode(b);let stream=new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(stream).text()}}
 function rels(s){let r=new Map();for(let m of s.matchAll(/<Relationship\b[^>]*>/g))r.set(att(m[0],'Id'),att(m[0],'Target'));return r}
 function col(s){let x=0;for(let c of s){if(!/[A-Z]/.test(c))break;x=x*26+c.charCodeAt(0)-64}return x-1}
-async function read(file,index){let b=await file.arrayBuffer();if(/\.csv$/i.test(file.name)){let t=td.decode(b);if(t.slice(0,500).includes('�'))t=new TextDecoder('gb18030').decode(b);return [csv(t),[]]}
+async function read(file,index){let b=await file.arrayBuffer();if(/\.csv$/i.test(file.name)){let t=td.decode(b);if(t.slice(0,500).includes('�'))t=new TextDecoder('gb18030').decode(b);t=t.replace(/^\uFEFF/,'');return [csv(t),[]]}
 let get=archive(b),book=await get('xl/workbook.xml'),rs=rels(await get('xl/_rels/workbook.xml.rels')),tabs=[...book.matchAll(/<sheet\b[^>]*>/g)].map(x=>[att(x[0],'name'),rs.get(att(x[0],'r:id'))]);if(!tabs[index])throw Error('找不到工作表，请另存 CSV');let t=tabs[index][1],path=t.startsWith('/')?t.slice(1):'xl/'+t,strings=[];for(let m of (await get('xl/sharedStrings.xml')).matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g))strings.push(body(m[1]));
 let ids=rels(await get(path.replace(/([^/]+)$/,'_rels/$1.rels'))),xml=await get(path),links=new Map();
 for(let m of xml.matchAll(/<hyperlink\b[^>]*>/g)){let url=ids.get(att(m[0],'r:id'));if(/^https?:\/\//i.test(url))links.set(att(m[0],'ref'),url)}

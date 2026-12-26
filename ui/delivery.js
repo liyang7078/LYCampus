@@ -1,19 +1,22 @@
 'use strict'
 const portals={'BOSS直聘':'https://www.zhipin.com/web/geek/jobs','智联招聘':'https://www.zhaopin.com/','前程无忧':'https://www.51job.com/','猎聘':'https://www.liepin.com/','应届生':'https://www.yingjiesheng.com/','神仙外企':'https://www.waiqi.com/','LinkedIn':'https://www.linkedin.com/','Indeed':'https://www.indeed.com/'}
-// 无站内打招呼 / 发图简历入口的平台：只保留「投递在线简历」
+// 仅扫岗平台：没有站内自动打招呼 / 投递适配，只做打开页面、扫岗与加入看板
 const NO_GREET=['神仙外企','LinkedIn','Indeed']
+// 0.4.43 三家新平台未经实测验收，先隐藏入口（配置保留在 portals / portalLists / NO_GREET；验收后从 HIDDEN_PLATFORMS 移除即可恢复显示）
+const HIDDEN_PLATFORMS=['神仙外企','LinkedIn','Indeed']
+const visiblePlatforms=Object.keys(portals).filter(k=>!HIDDEN_PLATFORMS.includes(k))
 // 默认打开直达职位列表页；portals 仍作域名基准（平台归属判断/登录态清理依赖它，不能换）
 const portalLists={'BOSS直聘':'https://www.zhipin.com/web/geek/jobs','智联招聘':'https://sou.zhaopin.com/','前程无忧':'https://we.51job.com/pc/search','猎聘':'https://www.liepin.com/zhaopin/','应届生':'https://q.yingjiesheng.com/jobs/search/','神仙外企':'https://www.waiqi.com/position','LinkedIn':'https://www.linkedin.com/jobs/','Indeed':'https://www.indeed.com/jobs'}
 function portalHome(k){return portalLists[k]||portals[k]||''}
 function platformOf(j){
 if(j.site&&/boss/i.test(j.site))return 'BOSS直聘';let domain=safe(j.url)?new URL(j.url).hostname:''
 return Object.entries(portals).find(([k,u])=>domain&&('.'+domain).endsWith('.'+new URL(u).hostname.replace(/^www\./,''))||j.site===k)?.[0]||'企业官网'}
-function newPlan(){return {id:id(),name:'默认方案',portal:'',limit:10,kind:'',dailyCap:40,pace:'1',listUrl:'',schedules:[],unique:true,greeting:'您好，我想应聘贵公司的{岗位}，希望能进一步了解岗位要求。',later:'您好，想请问一下{岗位}的招聘进展，谢谢。',delay:24,autoResume:true}}
-function plan(){if(!db.plans?.length)db.plans=[newPlan()];return db.plans.find(x=>x.id===db.activePlan)||db.plans[0]}
+function newPlan(){return {id:id(),name:'默认方案',portal:'',limit:10,kind:'',dailyCap:40,pace:'1',listUrl:'',schedules:[],unique:true,greeting:'您好，我想应聘贵公司的{岗位}，希望能进一步了解岗位要求。',later:'您好，想请问一下{岗位}的招聘进展，谢谢。',delay:24,autoResume:false}}
+function plan(){if(!db.plans?.length)db.plans=[newPlan()];let p=db.plans.find(x=>x.id===db.activePlan)||db.plans[0];if(p&&p.autoResumeV2!==1){if(p.autoResume===true)p.autoResume=false;p.autoResumeV2=1}return p} // 0.4.43 旧方案里的自动回简历（原默认开）一次性迁移为关，用户手动勾选后才开
 function pickPlan(){return '<select aria-label="投递方案" onchange="changePlan(this.value)">'+db.plans.map(x=>opt(x.id,x.name,plan().id)).join('')+'</select>'}
 function changePlan(k){if(page==='rules'&&!commitConfig())return;db.activePlan=k;go()}
 function selectOf(k,t,list,x){return '<label>'+E(t)+'<select id="'+k+'">'+list.map(([a,b])=>opt(a,b,String(x??''))).join('')+'</select></label>'}
-function platformList(){return [['','所有平台'],...[...Object.keys(portals),'企业官网'].map(x=>[x,x])]}
+function platformList(){return [['','所有平台'],...[...visiblePlatforms,'企业官网'].map(x=>[x,x])]}
 function rawValue(j,keys){return String(rawPairs(j).find(x=>keys.includes(x[0]))?.[1]||'')}
 function salaryOf(j){let raw=rawValue(j,['薪资','月薪','薪资范围','薪酬','工资','薪资待遇']),m=raw.match(/(\d+(?:\.\d+)?)\s*([kK千万元]?)\s*[-~至—～]\s*(\d+(?:\.\d+)?)\s*([kK千万元])/)
 if(!m||/年薪|\/年/.test(raw))return null
@@ -80,29 +83,30 @@ function tagsHtml(id){let l=tagVals(id);return l.map((x,i)=>'<span class="tag">'
 function delTag(id,i){let inp=$('#z_'+id),l=words(inp.value);l.splice(i,1);inp.value=l.join(' ');$('#tags_'+id).innerHTML=tagsHtml(id)}
 function tagAdd(id){let el=$('#tag_in_'+id),x=(el?.value||'').trim();if(!x)return;if(/\s/.test(x))return toast('每个词不要带空格。');let inp=$('#z_'+id),l=words(inp.value);if(!l.includes(x))l.push(x);inp.value=l.join(' ');el.value='';$('#tags_'+id).innerHTML=tagsHtml(id)}
 function tagField(id,label,ph){return '<div class="tagField"><span class="tagLabel">'+E(label)+'</span><input type="hidden" id="z_'+id+'" value="'+E(plan()[id]||'')+'"><div class="chips tags" id="tags_'+id+'">'+tagsHtml(id)+'</div><div class="tagAdd"><input id="tag_in_'+id+'" placeholder="'+E(ph)+'" onkeydown="if(event.key===\'Enter\'&&!event.isComposing){tagAdd(\''+id+'\')}"><button type="button" class="tiny" onclick="tagAdd(\''+id+'\')">添加</button></div></div>'}
-function platformPanel(a){let k=portalKey()
-return card('<h2>当前平台 · '+E(k)+'</h2>'+platformSwitch()+
- '<h3 class="gap">投递选项</h3><div class="actionPick">'+[['hello-img','打招呼并发送简历图片'],['hello-text','仅发送文字招呼'],['apply','投递在线简历']].map(([key,name])=>'<label class="pill"><input type=radio name=runMode value="'+key+'" '+((a.action==='apply'?key==='apply':key===(plan().imgFirst!==false?'hello-img':'hello-text'))?'checked':'')+((k==='BOSS直聘'&&key==='apply')||(NO_GREET.includes(k)&&key!=='apply')?' disabled':'')+'>'+name+'</label>').join('')+'</div>'+
- (k==='BOSS直聘'?'<p class="mini">BOSS 直聘以沟通为主，通常无在线投递入口，「投递在线简历」已置灰。</p>':NO_GREET.includes(k)?'<p class="mini">'+E(k)+' 没有站内打招呼 / 发图简历入口，只能选「投递在线简历」。该平台暂无自动投递适配：多数岗位要跳到招聘平台或雇主官网完成投递，工作台只做打开页面、扫岗与记录，投递请按页面提示本人完成。</p>':'')+
- (!db.imgCV?.path&&!NO_GREET.includes(k)?'<p class="mini">提示：发送简历图片需先在下方「图片简历」上传；未上传时自动只发文字招呼。</p>':'')+
+function platformPanel(a){let k=portalKey(),so=NO_GREET.includes(k)
+ return card('<h2>当前平台 · '+E(k)+'</h2>'+platformSwitch()+
+ '<h3 class="gap">投递选项</h3>'+(so?'<div class="actionPick"><label class="pill"><input type="radio" checked disabled>仅扫岗（只读取岗位）</label></div><p class="mini">'+E(k)+' 仅支持在工作台内打开页面、扫岗与加入看板，不提供自动打招呼或自动投递；请在平台页面本人完成投递。</p>':
+ '<div class="actionPick">'+[['hello-img','打招呼并发送简历图片'],['hello-text','仅发送文字招呼'],['apply','投递在线简历']].map(([key,name])=>'<label class="pill"><input type=radio name=runMode value="'+key+'" '+((a.action==='apply'?key==='apply':key===(plan().imgFirst!==false?'hello-img':'hello-text'))?'checked':'')+((k==='BOSS直聘'&&key==='apply')?' disabled':'')+'>'+name+'</label>').join('')+'</div>'+
+ (k==='BOSS直聘'?'<p class="mini">BOSS 直聘以沟通为主，通常无在线投递入口，「投递在线简历」已置灰。</p>':'')+
+ (!db.imgCV?.path?'<p class="mini">提示：发送简历图片附件需先在下方「简历图片附件」上传；未上传时自动只发文字招呼。</p>':''))+
  '<label>每轮岗位数<input id="pf_limit" min="1" max="100" type="number" value="'+Number(a.limit)+'"></label>'+
  '<input class="ratioBar" type="range" min=1 max=100 id="pfSlider" aria-label="每轮岗位数" oninput="document.getElementById(\'pf_limit\').value=this.value" value="'+Number(a.limit)+'">'+
  area('招呼语（可用 {公司} 和 {岗位}）','pf_greeting',a.greeting,3)+
  '<p class="mini">这是默认话术（兜底）：手动一轮可在核对弹窗点「智能体按岗位写招呼语」按岗位重写（需先在「连接与设置」接入智能体）；定时投递接入智能体后会优先按岗位生成，不合格或失败时回落此模板。</p>'+
  '<p>只保存 '+E(k)+' 的动作、每轮数量和招呼语。切换平台后各自保留；单岗招呼语也读取这里。</p><div class="line gap">'+P('保存本平台设置','commitPlatform()')+'</div>')}
-// 0.4.30 图片简历（打招呼先发图）+ 防检测拟人节奏设置
+// 0.4.30 简历图片附件（打招呼时发送）+ 0.4.43 拟人节奏设置
 let cvImgInfo=null
 function cvImgCard(p){
  setTimeout(()=>{if(typeof loadCvImg==='function')loadCvImg()},40)
- return card('<h2>图片简历（打招呼先发图）</h2>'+'<p>上传一张竖版图片简历（JPG / PNG / WEBP，8 MB 以内）。开启后，自动打招呼会<b>先发图片简历，再发招呼语</b>；平台聊天窗没有图片入口时自动只发文字，并在运行记录里写明。</p>'+'<div id="cvImgBox" class="cvImgBox"><p class="mini">正在读取图片简历…</p></div>'+'<div class="line gap">'+B('上传 / 更换图片简历','pickCvImage()')+'</div>'+'<label class="pill"><input type="checkbox" id="z_imgFirst" '+(p.imgFirst!==false?'checked':'')+'> 打招呼时先发图片简历（推荐的发送顺序：图片 → 招呼语）</label>'+'<p class="mini">图片只保存在本机「我的简历\\图片简历」文件夹；不会上传到任何服务器。平台聊天窗上传图片由工作台在页面内完成。</p>')
+ return card('<h2>简历图片附件（打招呼时发送）</h2>'+'<p>上传一张竖版简历图片（JPG / PNG / WEBP，8 MB 以内）。勾选下方选项后，自动打招呼会<b>先发这份简历图片附件，再发招呼语</b>；平台聊天窗没有图片入口时自动只发文字，并在运行记录里写明。</p>'+'<div id="cvImgBox" class="cvImgBox"><p class="mini">正在读取简历图片附件…</p></div>'+'<div class="line gap">'+B('上传 / 更换简历图片附件','pickCvImage()')+'</div>'+'<label class="pill"><input type="checkbox" id="z_imgFirst" '+(p.imgFirst!==false?'checked':'')+'> 打招呼时先发简历图片附件（推荐的发送顺序：图片 → 招呼语）</label>'+'<p class="mini">图片只保存在本机「我的简历\\图片简历」文件夹；不会上传到任何服务器。平台聊天窗上传图片由工作台在页面内完成。</p>')
 }
 function humanizeCard(p){
- return card('<h2>防检测 · 拟人节奏</h2>'+'<p>目标是降低被平台判定为自动化操作的概率：把机器节奏改得更像真人，并在平台弹出风控提示时停下来。不破解验证码、不绕过安全验证（遇到验证仍停下交本人处理）。</p>'+'<label class="pill"><input type="checkbox" id="z_humanize" '+(p.humanize!==false?'checked':'')+'> 开启拟人节奏（推荐）</label>'+'<ul class="mini"><li>每轮开始先随机等待 3–9 秒；每个岗位之间保持原有随机间隔。</li><li>每 6–12 个岗位自动长休息 1–3 分钟（顶部进度条会显示休息倒计时）。</li><li>招呼语改为按 2–6 字分段输入、段间随机停顿；点击前先把按钮滚动到屏幕中间。</li><li>保持正常浏览器环境（不改写自动标记等任何页面指纹），不并发、不多开窗口、不连续重试。</li><li>平台提示「操作频繁 / 请稍后再试 / 账号异常」等风控字样时立即停止本轮，休息 30 分钟后再试（不记待核对、不熔断）。</li></ul>')
+ return card('<h2>操作节奏 · 拟人化停顿</h2>'+'<p>把连续操作拆成更接近手动操作的节奏，并在平台给出提示时停下交由本人处理。不破解验证码、不绕过安全验证（遇到验证仍停下交本人处理）。</p>'+'<label class="pill"><input type="checkbox" id="z_humanize" '+(p.humanize!==false?'checked':'')+'> 开启拟人节奏（推荐）</label>'+'<ul class="mini"><li>每轮开始先随机等待 3–9 秒；每个岗位之间保持原有随机间隔。</li><li>每 6–12 个岗位自动长休息 1–3 分钟（顶部进度条会显示休息倒计时）。</li><li>招呼语改为按 2–6 字分段输入、段间随机停顿；点击前先把按钮滚动到屏幕中间。</li><li>保持正常浏览器环境（不改写自动标记等任何页面指纹），不并发、不多开窗口、不连续重试。</li><li>平台提示「操作频繁 / 请稍后再试 / 账号异常」等字样时立即停止本轮，休息 30 分钟后再试（不记待核对、不熔断）。</li></ul>')
 }
 async function loadCvImg(){
  let box=$('#cvImgBox');if(!box)return
  let c=db.imgCV
- if(!c||!c.path){cvImgInfo=null;box.innerHTML='<p class="mini">还没有上传图片简历。支持 JPG / PNG / WEBP，建议竖版一页，8 MB 以内。</p>';return}
+ if(!c||!c.path){cvImgInfo=null;box.innerHTML='<p class="mini">还没有上传简历图片附件。支持 JPG / PNG / WEBP，建议竖版一页，8 MB 以内。</p>';return}
  if(cvImgInfo&&cvImgInfo.path===c.path){cvImgRender();return}
  let r=null;try{r=await call('cvImageInfo',c.path)}catch(e){}
  if(page!=='rules'||!$('#cvImgBox'))return
@@ -112,16 +116,16 @@ function cvImgRender(){
  let box=$('#cvImgBox');if(!box||!db.imgCV)return
  let c=db.imgCV,i=cvImgInfo||{}
  if(i.exists===false){box.innerHTML='<p class="knock">图片文件找不到了（可能被移动）：'+E(c.name||'')+'。请重新上传。</p><div class="line gap">'+B('移除记录','clearCvImage()')+'</div>';return}
- box.innerHTML='<div class="cvImgWrap">'+(i.thumb?'<img class="cvThumb" alt="图片简历预览" src="'+i.thumb+'">':'<div class="cvThumb ph">图片简历</div>')+'<div><b>'+E(c.name||'')+'</b><br><small>'+(i.w?i.w+' × '+i.h+' 像素 · ':'')+Math.round((c.size||0)/1024)+' KB · '+E(c.at||'')+'</small><div class="line gap">'+B('打开图片',"call('cvImageOpen',db.imgCV.path).catch(e=>toast(e.message))")+L('移除','clearCvImage()')+'</div></div></div>'
+ box.innerHTML='<div class="cvImgWrap">'+(i.thumb?'<img class="cvThumb" alt="简历图片附件预览" src="'+i.thumb+'">':'<div class="cvThumb ph">简历图片附件</div>')+'<div><b>'+E(c.name||'')+'</b><br><small>'+(i.w?i.w+' × '+i.h+' 像素 · ':'')+Math.round((c.size||0)/1024)+' KB · '+E(c.at||'')+'</small><div class="line gap">'+B('打开图片',"call('cvImageOpen',db.imgCV.path).catch(e=>toast(e.message))")+L('移除','clearCvImage()')+'</div></div></div>'
 }
 async function pickCvImage(){
  if(demo()||host.lab)return toast('示例或测试区不上传图片。')
- try{let r=await call('cvImagePick');if(!r)return;db.imgCV={path:r.path,name:r.name,size:r.size,at:r.at};await save();cvImgInfo=null;toast('图片简历已保存：'+r.name);go()}
- catch(e){toast(e.message||'图片简历上传失败')}
+ try{let r=await call('cvImagePick');if(!r)return;db.imgCV={path:r.path,name:r.name,size:r.size,at:r.at};await save();cvImgInfo=null;toast('简历图片附件已保存：'+r.name);go()}
+ catch(e){toast(e.message||'简历图片附件上传失败')}
 }
 function clearCvImage(){
- if(!db.imgCV)return;if(!confirm('移除图片简历记录？已保存的图片文件不会删除。'))return
- delete db.imgCV;cvImgInfo=null;loadCvImg();save();toast('已移除图片简历记录。')
+ if(!db.imgCV)return;if(!confirm('移除简历图片附件记录？已保存的图片文件不会删除。'))return
+ delete db.imgCV;cvImgInfo=null;loadCvImg();save();toast('已移除简历图片附件记录。')
 }
 function deliveryRules(){
 let p=plan(),pref=autoPrefs(),f=(n,k,ph='')=>field(n,'z_'+k,p[k],ph),check=(k,n)=>'<label class="pill"><input type="checkbox" id="z_'+k+'" '+(p[k]?'checked':'')+'>'+n+'</label>'
@@ -142,7 +146,7 @@ card('<h2>精准过滤</h2><p>不选即不限，可多选（命中任一即通�
  '<div class="filterItem"><span class="tagLabel">最高月薪 K</span><input id="z_high" type="number" min="0" placeholder="不限" value="'+E(p.high||'')+'"></div>'+
  '<div class="filterItem"><span class="tagLabel">作息 / 工时</span><input id="z_hours" placeholder="如 双休 9:00-18:00" value="'+E(p.hours||'')+'"></div>'+
  '</div><div class="line gap">'+check('weekend','有双休标注')+check('active','有近期活跃标注')+check('strict','缺少所选条件也排除')+'</div><p>行业表格可能不含薪资、活跃度或排班信息。双休和近期活跃需有明确标注。</p><p class="mini">自动投递只读取招聘页面的岗位卡片：公司、岗位、城市、薪资文本、卡片文字可用；学历、经验、规模、到岗、实习时长、更新时间、工时、活跃、双休、仅收藏等字段读不到（招聘类型只有「实习」可按岗位名判断）。</p>'+(gaps.length?'<p class="warn gap">当前方案已选中的条件在扫描岗位上：'+E(gaps.join('；'))+'</p>':'')+'<div class="line gap">'+P('保存并去投递','commitPlan(true)')+'</div>')+
-card('<h2>回复与简历</h2><p>对方在沟通里索要简历时，由工作台在平台聊天页自动回应。只发平台账号里已有的在线/附件简历，不会替你在平台新建简历；平台在线简历用「投递首页 → 填平台简历」按网申档案填写。</p><div class="line gap"><label class="pill"><input type="checkbox" id="z_autoResume" '+(p.autoResume!==false?'checked':'')+'> 对方索要简历时自动发送</label>'+'</div><p class="mini">只有 1 份简历时默认直接发；有多份简历时按当前岗位/公司匹配方向版或岗位专版，匹配不出唯一一份就不自动发，登记后由本人处理。平台按钮和页面结构未在全部平台真机验收。</p>')+
+card('<h2>回复与简历</h2><p>对方在沟通里索要简历时，由工作台在平台聊天页自动回应。只发平台账号里已有的在线/附件简历，不会替你在平台新建简历；平台在线简历用「投递首页 → 填平台简历」按网申档案填写。</p><div class="line gap"><label class="pill"><input type="checkbox" id="z_autoResume" '+(p.autoResume===true?'checked':'')+'> 对方索要简历时自动发送（实验，默认关闭）</label>'+'</div><p class="mini">实验功能，默认关闭：开启后，只有 1 份简历时直接发；有多份简历时按当前岗位/公司匹配方向版或岗位专版，匹配不出唯一一份就不自动发，登记后由本人处理。平台按钮和页面结构未在全部平台真机验收，建议开启后先在旁观察一轮。</p>')+
 cvImgCard(p)+humanizeCard(p)+card('<h2>名单管理</h2><p>白名单是必须满足的条件（命中任一）；黑名单命中任一即排除。每个词不含空格。</p><div class="two">'+
  tagField('include','岗位白名单','岗位名关键词，如 会计')+tagField('whiteCo','公司白名单','公司名关键词')+tagField('banCo','排除公司','不投的公司名')+tagField('ban','排除关键词','岗位或描述中出现即排除')+'</div>')+
 card('<h2>定时投递</h2><p>到点（5 分钟内）自动打开职位列表并跑一轮，不再人工确认。需保持工作台打开且平台已登录；使用当前方案的平台、动作与筛选条件。</p>'+
@@ -172,7 +176,7 @@ if(!z||z.kind!=='delivery-settings'||!Array.isArray(z.plans)||!z.plans.length||!
 if(!confirm('导入将把当前 '+db.plans.length+' 份方案替换为文件中的 '+z.plans.length+' 份，登录态、简历与投递记录不受影响。继续？'))return
 db.plans=z.plans;db.activePlan=z.plans.some(x=>x.id===z.activePlan)?z.activePlan:z.plans[0].id;if(z.portalChoice&&portalNames().includes(z.portalChoice))db.portalChoice=z.portalChoice
 await save();go();toast('已导入 '+z.plans.length+' 份投递设置。')}catch(e){toast(e.message||'设置文件无法读取。')}}
-function portalNames(){return [...Object.keys(portals),'企业官网']}
+function portalNames(){return [...visiblePlatforms,'企业官网']}
 function resetPlan(){let p=plan();if(!confirm('重置方案「'+p.name+'」的筛选、节奏与定时设置？平台设置不受影响。'))return;let keep=p.platformPrefs,d=Object.assign(newPlan(),{id:p.id,name:p.name});for(let k of Object.keys(p))delete p[k];Object.assign(p,d);if(keep)p.platformPrefs=keep;go();toast('方案已重置。')}
 function clearLogin(){let k=portalKey();if(batch)return toast('本轮投递进行中，结束后再清除登录态。');if(!confirm('清除 '+k+' 的登录状态？下次打开需重新登录，已投记录不受影响。'))return
 platformCall('clear',portals[k]).then(()=>{if(hostnameKey(platformURL)===k){platformURL='';observedAddress='';activeSlot='search';searchTabs.delete(k)}go();toast(k+' 登录态已清除。')}).catch(e=>toast(e.message))}

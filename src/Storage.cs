@@ -30,7 +30,7 @@ partial class LY{
    else{box=ResolveBox();try{File.WriteAllText(f,box,utf);}catch{}}
   }
 #endif
- if(lab)box=Path.Combine(box,"测试区","0.4.37");
+ if(lab)box=Path.Combine(box,"测试区","0.4.43");
  home=Path.Combine(box,"本机数据");
  incoming=Path.Combine(box,"岗位下载");cvDir=Path.Combine(box,"我的简历");backups=Path.Combine(box,"备份");
  foreach(string p in new[]{home,incoming,cvDir,backups})Directory.CreateDirectory(p);
@@ -42,18 +42,41 @@ partial class LY{
  && Regex.IsMatch(f.Extension,@"^\.(csv|xlsx)$",RegexOptions.IgnoreCase)&&f.Length>0&&f.Length<=80000000;
  }
  static string Stamp(FileInfo f){return f.Name+"|"+f.LastWriteTimeUtc.Ticks+"|"+f.Length;}
+ static string FolderStamp(out System.Collections.Generic.List<FileInfo> files){
+ files=new DirectoryInfo(incoming).EnumerateFiles().Where(IsSheet).OrderByDescending(o=>o.LastWriteTimeUtc).ThenBy(o=>o.Name).ToList();
+ if(files.Count==0)return "";
+ return string.Join(";",files.Select(f=>f.Name+"|"+f.LastWriteTimeUtc.Ticks+"|"+f.Length));
+ }
+ static string SheetKey(FileInfo f,string ext){
+  using(var md=System.Security.Cryptography.MD5.Create()){
+   var h=md.ComputeHash(System.Text.Encoding.UTF8.GetBytes(Stamp(f)));
+   return BitConverter.ToString(h).Replace("-","").ToLowerInvariant()+ext;
+  }
+ }
  static object Candidate(string request){
- if(!Directory.Exists(incoming))return null;
- var f=new DirectoryInfo(incoming).EnumerateFiles().Where(IsSheet).OrderByDescending(o=>o.LastWriteTimeUtc).ThenBy(o=>o.Name).FirstOrDefault();
- if(f==null||DateTime.UtcNow-f.LastWriteTimeUtc<TimeSpan.FromSeconds(2))return null;
- var stamp=Stamp(f);
- if(request=="")return new{stamp=stamp,name=f.Name};
- if(stamp!=request)return null;
- try{
- using(var input=new FileStream(f.FullName,FileMode.Open,FileAccess.Read,FileShare.Read)){
- f.Refresh();if(!IsSheet(f)||stamp!=Stamp(f))return null;
- return Import(f.FullName,true);
- }}catch(IOException){return null;}
+  if(!Directory.Exists(incoming))return null;
+  System.Collections.Generic.List<FileInfo> files;
+  var stamp=FolderStamp(out files);
+  if(files.Count==0||files.Any(f=>DateTime.UtcNow-f.LastWriteTimeUtc<TimeSpan.FromSeconds(2)))return null;
+  if(request=="")return new{stamp=stamp,count=files.Count,name=files.Count==1?files[0].Name:files.Count+" 个岗位表",names=files.Select(f=>f.Name).ToArray()};
+  if(stamp!=request)return null;
+  try{
+   var list=new System.Collections.Generic.List<object>();
+   foreach(var f in files){
+    var ext=f.Extension.ToLowerInvariant();
+    if(ext!=".xlsx"&&ext!=".csv")continue;
+    var key=SheetKey(f,ext);var target=FileKey(key);
+    if(!File.Exists(target)){
+     using(var input=new FileStream(f.FullName,FileMode.Open,FileAccess.Read,FileShare.Read)){
+      f.Refresh();if(!IsSheet(f))continue;
+      File.Copy(f.FullName,target,true);
+     }
+    }
+    list.Add(new{key=key,name=f.Name});
+   }
+   if(list.Count==0)return null;
+   return new{stamp=stamp,files=list.ToArray()};
+  }catch(IOException){return null;}
  }
  async Task<object> MakePDF(string name){
  string path=CVPath(name,".pdf");

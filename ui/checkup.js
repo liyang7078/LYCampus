@@ -6,7 +6,7 @@ function chkImport(){closeD();readModules()}
 function chkRow(ok,label,detail,extra){return '<div class="chkRow">'+T(ok?'通过':'需处理',ok?'green':'gold')+' <b>'+E(label)+'</b><span class="mini"> '+E(detail||'')+'</span>'+extra+'</div>'}
 async function openCheckup(welcome){
  chk.data=null;chk.cli=null;chk.af=null;
- let lead=welcome?'<div class="guideCallout"><b>先花 2 分钟看一遍怎么用</b>，再顺手看本机环境是否就绪。两条线互不为前置：<b>求职线</b>做校招网申（资料 → 筛岗 → 定位 → 改稿）；<b>平台投递线</b>在招聘平台里自动打招呼 / 投递。随时可跳过。</div>':'';
+ let lead=welcome?'<div class="guideCallout"><b>先花 2 分钟看一遍怎么用</b>，再顺手看本机环境是否就绪。两条线互不为前置：<b>求职线</b>做校招网申（资料 → 定位 → 筛岗 → 改稿）；<b>平台投递线</b>在招聘平台里自动打招呼 / 投递。随时可跳过。</div>':'';
  let acts=welcome?(B('开始新手引导 · 求职线',"closeD();onboardStart('job')",'cta')+B('看平台投递线指引',"closeD();onboardStart('portal')",'soft')+B('先自己逛逛','closeD()')):(B('重新检查','openCheckup()','soft')+B('关闭','closeD()'));
  modal(welcome?'欢迎使用 · 环境自检':'环境自检',lead+'<div id="chkBody"><p class="mini">正在检查本机环境…</p></div>',acts);
  let d=null,af=null;
@@ -59,7 +59,7 @@ function chkBody(){
  let anyReady=Object.keys(brands).some(k=>agentState(k)==='ready');
  out+=chkRow(anyReady,'智能体（对话功能）',anyReady?'至少一个已接入':'都还没有接入，对话功能暂不可用',ag);
  let inst=skillList(),missing=SKILL_ALL.filter(k=>!hasSkill(k));
- out+=chkRow(missing.length===0,'LYSKILL 技能包',missing.length===0?'已全部安装（共 '+SKILL_ALL.length+' 项）':('未安装 '+missing.length+' 项：'+missing.join('、')),missing.length===0?'':'<div class="line gap">'+(demo()?'<small class="mini">当前是示例空间，先在顶部切到个人空间再导入。</small>':B('导入考生版 ZIP','chkImport()','tiny'))+'</div>');
+ out+=chkRow(missing.length===0,'LYSKILL 技能包',missing.length===0?'已全部安装（共 '+SKILL_ALL.length+' 项）':('未安装 '+missing.length+' 项：'+missing.join('、')),missing.length===0?'':'<div class="line gap">'+(demo()?'<small class="mini">当前是示例空间，先在顶部切到个人空间再导入。</small>':B('导入考生版 ZIP','chkImport()','tiny')+B('复制作者微信','copyAuthor()','tiny')+B('查看领取说明',"packTip('any')",'tiny'))+'</div>');
  let mine=saved[saved.mode]||{},pv=Object.values(mine.profile||{}).filter(x=>typeof x==='string'&&x.trim()).length;
  out+=chkRow(pv>0,'求职画像 / 我的资料',pv?('已填 '+pv+' 项画像字段'):'还没填，画像与简历匹配会用到','<div class="line gap">'+B('去「我的资料」',"closeD();go('me')",'tiny')+'</div>');
  let af=chk.af;

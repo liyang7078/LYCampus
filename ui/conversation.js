@@ -42,6 +42,7 @@ function endReply(t){
  if(t.room===bot()){drawChat();historyOpen(false)}
 }
 function reviewNeeded(){return page==='position'&&db.pending?'<div class="line gap">'+P('核对这次提取的信息','reviewAnswer()')+'</div>':''}
+function pendingBar(){return page==='position'&&db.pending?'<div class="warn gap" id="pendingBar"><b>有一条从上次回答提取的信息待你核对</b>，确认后才会写入画像；未核对前发送会再次打开核对框。<div class="line gap" style="margin-top:6px">'+P('核对本轮信息','reviewAnswer()')+'</div></div>':''}
 function methodGuide(){
  if(typeof activeSkill==='function'&&activeSkill())return ''
  let m=selectedModule(),s=page==='interview'?coachLog()[0]:null
@@ -73,7 +74,7 @@ function previewChat(mode,q,ctx,prev){
  return sendChat(mode,{q:cleanMsg(q),ctx,prev})
 }
 async function sendChat(mode,plan){
- if(live||running)return
+ if(live||running)return toast(live?'上一条还在回复，请等回复结束或点「停止」后再发送。':'当前任务还没结束，请等它完成后再发送。')
  plan=plan||{}
  let dialog=!!plan.fromDialog||(!plan.q&&!!$('#ask')),room=bot()
  let q=dialog?cleanMsg(v('ask')):plan.q

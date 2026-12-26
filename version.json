@@ -1,7 +1,7 @@
 {
-  "version": "0.4.37",
-  "tag": "v0.4.37",
-  "note": "修复工作台调用 CodeBuddy 智能体 CLI 时技能读取与工具授权被全部拒绝的问题：--allowedTools 改为空格分隔逐项列出 Read/Glob/Grep/Bash/Write/Edit（原逗号串被 CLI 当成单个工具名，非交互模式拒绝全部工具并提示需手动授权）；查技能目录、读技能文件、按技能流程执行恢复；同步 macOS 端同一参数写法。",
+  "version": "0.4.43",
+  "tag": "v0.4.43",
+  "note": "修复与止血：① 图片版简历识别只保留 CodeBuddy 通道（Claude Code 实测看不到图，已撤下）；选到其他智能体在发图前提示改用 CodeBuddy 或粘贴文字；模型拒答不写入正文。② 新手引导每步按钮真的执行动作（导入简历/开访谈/选岗位表/进改稿/加岗/开始练习），流程顺序统一为资料→定位→筛岗→改稿，缺技能包/岗位表可在引导与自检里看领取方式。③ 修复暂停岗位下载后仍自动识别、定时投递抢弹窗/失败也记已触发、新版弹窗顶掉正在填写的弹窗。④ 神仙外企/LinkedIn/Indeed 未经实测验收，先隐藏入口（配置保留，验收后放开）；定时投递仍跳过这三家。⑤ 自动回简历默认关闭并标注实验。⑥「防检测」改名「操作节奏·拟人化停顿」。⑦ 统一「简历图片附件 / 图片版简历识别」命名；测试区入口收进设置；技能库分求职主线与考公（默认收起）。",
   "page": "https://github.com/liyang7078/LYCampus/releases",
   "setup": "https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe"
 }

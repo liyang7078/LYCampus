@@ -486,3 +486,16 @@ header button.obHead:hover{background:#96561c;color:#fff}
 .obCard .obBullets{margin:8px 0 0;padding-left:22px;display:grid;gap:5px;line-height:1.7;color:#3f4c63}
 .obCard .obBullets li::marker{color:var(--p);font-weight:700}
 .portalHome button.tiny.soft{font-size:var(--small);padding:5px 10px;font-weight:600}
+
+/* 0.4.38 岗位表列筛选：表头下拉勾选（替代手输输入框） */
+.fpBtn{display:block;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font-size:var(--small);font-weight:400;padding:3px 8px;margin-top:5px;border-radius:7px;color:#475570;background:#fff}
+.fpBtn.on{background:var(--v);border-color:#eac4ae;color:var(--p);font-weight:600}
+.fp{position:fixed;z-index:150;width:270px;background:#fff;border:1px solid var(--l);border-radius:11px;box-shadow:0 10px 28px #141c3126;padding:10px}
+.fp>input{width:100%;padding:6px 9px;font-size:var(--small)}
+.fpList{max-height:210px;overflow:auto;margin-top:6px;border-top:1px solid var(--l);padding-top:6px}
+.fpItem{display:flex;align-items:center;gap:7px;font-weight:400;margin:0;padding:3px 4px;border-radius:6px;cursor:pointer;font-size:var(--small)}
+.fpItem:hover{background:#f7f8fb}
+.fpItem span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fpItem small{flex:none}
+.fpAll{font-weight:600;font-size:var(--small);margin:6px 0 0}
+.fpFoot{justify-content:flex-end;margin-top:8px}
