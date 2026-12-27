@@ -242,7 +242,6 @@ function exportCV(k){call('export',JSON.stringify([cv(k).name.replace(/[<>:"\/\\
 function needCV(){if(db.materials?.length)return empty('从已确认的经历起稿','已保存 '+db.materials.length+' 条经历。可先核对正文，再保存成新版本。',P('用素材起稿','draftFromMaterial()')+B('导入简历','importDoc()'));return empty('先选择一份简历','可以直接导入，也可以粘贴一段真实经历。',B('粘贴或手写','newCV()')+P('导入简历','importDoc()','plus'))}
 function cvSel(k,change){return `<select class="full" onchange="${E(change)}">${db.cvs.map(c=>opt(c.id,c.name,k)).join('')}</select>`}
 function agentTitle(){return `<div class="line"><div class="icon">${ico('ai')}</div><div><h2>求职助手</h2><p>${demo()?'示例回答 · 不消耗额度':E(brands[agent]||'未选择智能体')+' · '+E(host.pack||'通用模式')}</p></div></div>`}
-function resetPos(){delete db.position;go()}
 function scopeKey(){return (db.target||'general')+'_'+db.base}
 function lineSelect(c){let ls=c.text.split('\n'),n=ls.findIndex(s=>s===sentence);if(n<0)n=ls.findIndex(s=>s.length>14);return `<label>选择要改的段落<select id=which>${ls.map((s,i)=>s.trim()?opt(i,s.slice(0,50),n):'').join('')}</select></label>`}
 function rangeUI(){$('#pickline').hidden=v('range')!=='part'}
