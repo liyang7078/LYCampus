@@ -1,7 +1,7 @@
 {
-  "version": "0.4.47",
-  "tag": "v0.4.47",
-        "note": "修复 Windows 原生标题栏最小化按钮偶发失效（SC_MINIMIZE / HTMINBUTTON 直接走 Win32 SW_MINIMIZE，单点即生效）；macOS 为原生标题栏无此故障，仅同步版本号。神仙外企/LinkedIn/Indeed 继续隐藏入口，未经实测验收不放出。",
+  "version": "0.4.48",
+  "tag": "v0.4.48",
+          "note": "检测到新版本时侧栏「连接与设置」常驻红色「新」角标（红点＋文字双重提示），进入设置或手动确认已是最新后自动清除；Win/Mac 同源界面同步。神仙外企/LinkedIn/Indeed 继续隐藏入口，未经实测验收不放出。",
   "page": "https://github.com/liyang7078/LYCampus/releases",
   "setup": "https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe"
 }

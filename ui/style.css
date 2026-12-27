@@ -499,3 +499,6 @@ header button.obHead:hover{background:#854c13;color:#fff}
 .fpItem small{flex:none}
 .fpAll{font-weight:600;font-size:var(--small);margin:6px 0 0}
 .fpFoot{justify-content:flex-end;margin-top:8px}
+
+/* 0.4.48 更新红点：发现新版时「连接与设置」右侧常驻红色「新」角标 */
+#side button b.updDot{background:#d93025;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;line-height:1.5;margin-left:auto;flex:none;box-shadow:0 0 0 2px #fff}
