@@ -74,8 +74,8 @@ npm run dist:x64       # Intel
 
 - 本目录为**源码同源移植**：界面与功能对照 Windows 0.4.46 逐项移植；打包已由 GitHub Actions macOS 运行器完成，但尚未在 macOS 实机验证启动、界面、智能体登录与调用、网申脚本实跑（🕐待核）。
 - 已发布 macOS 安装包（2026-12-27，追加在 Release `v0.4.46`，与 Windows 资产同一 Release）：
-  - `LYCampus-0.4.46-arm64.dmg`（Apple 芯片）135,262,200 B，sha256 `47f122e2e649af0b7972a0f7a798b45f72f4c40a5c971ac2965df1bd464c9aa2`
-  - `LYCampus-0.4.46-x64.dmg`（Intel）143,439,604 B，sha256 `01163d3b08377f8c526a11fd9d81276e8f8c0d110f7f85fce264c06dba0c5484`
+  - `LYCampus-0.4.46-arm64.dmg`（Apple 芯片）134,868,631 B，sha256 `e8c0e50e009fc494b037382bf7b449516d2bd8c1c5771cf839f93dd6658edefa`
+  - `LYCampus-0.4.46-x64.dmg`（Intel）143,439,595 B，sha256 `e63cfada0eb8c4f92b2daa5ee882bdb4934aa605e2e5715c825ee612e4faea85`
   - 历史：`LYCampus-0.4.37-arm64.dmg`（135,242,333 B，sha256 `a2e84ee0…41ea`）、`LYCampus-0.4.37-x64.dmg`（143,432,473 B，sha256 `b0b0ef33…6f7d`）
   - 历史：`LYCampus-0.4.36-arm64.dmg`（135,242,330 B，sha256 `4d9e5533…71aa`）、`LYCampus-0.4.36-x64.dmg`（143,432,489 B，sha256 `be79feff…746f`）；`LYCampus-0.4.33-arm64.dmg`（135,235,497 B，sha256 `f430cbcb…a300`）、`LYCampus-0.4.33-x64.dmg`（143,539,278 B，sha256 `8c840dfd…75ae`）；`LYCampus-0.4.31-arm64.dmg`（135,233,069 B，sha256 `4689a425…401a`）、`LYCampus-0.4.31-x64.dmg`（144,120,355 B，sha256 `def768eb…ecb3`）；`LYCampus-0.4.30-arm64.dmg`（135,237,414 B，sha256 `d0a5dc27…ce30`）、`LYCampus-0.4.30-x64.dmg`（143,500,106 B，sha256 `56256dbd…1057`）
   - ad-hoc 签名、未公证：首次打开若提示「无法验证开发者 / 已损坏」，右键 App 选「打开」或到「系统设置 → 隐私与安全性」点「仍要打开」。
