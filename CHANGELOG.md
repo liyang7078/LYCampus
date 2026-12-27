@@ -2,6 +2,14 @@
 
 本项目独立于作者的工作台内部开发目录，此处从首个公开快照开始记录。
 
+## 0.4.47（2026-12-27）
+
+> 本仓库 `src/`、`ui/`、`mac/` 同为 0.4.47。神仙外企 / LinkedIn / Indeed 未验收前继续隐藏入口。
+
+- **最小化按钮修复（Windows）**：修复原生标题栏最小化偶发失效（实测 `SC_MINIMIZE` 成功 1/6、点击最小化按钮单点直成 0/8，需点好几下才生效）。`LY.cs` 用 `WndProc` 拦截 `WM_SYSCOMMAND/SC_MINIMIZE` 与 `WM_NCLBUTTONDOWN/HTMINBUTTON`，直接调用 Win32 `ShowWindow(Handle,6)`（实测 4/4 立即生效）；不改标题栏外观，不影响关闭与最大化。
+- **macOS**：Electron 默认原生标题栏，最小化由 AppKit 处理，不存在 WinForms 消息失效问题，本次仅同步版本号并构建 0.4.47 dmg。
+- **构建门禁**：`release.ps1` 与 `mac/sync.cjs` 新增最小化兜底守卫。
+
 ## 0.4.46（2026-12-27）
 
 > 本仓库 `src/`、`ui/`、`mac/` 同为 0.4.46。神仙外企 / LinkedIn / Indeed 未验收前继续隐藏入口。
