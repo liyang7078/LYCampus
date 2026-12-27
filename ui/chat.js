@@ -119,14 +119,29 @@ function skillBadge(){
 }
 function pickSkillPage(k){saved.skillPick??={};saved.skillPick.skills=k;save();toast(k==='@none'?'技能库改用内置提示':'技能库技能：'+k)}
 function optionButtons(s){
- let t=String(s||''),ms=[...t.matchAll(/^\s*(?:([1-9])[.、)）]|[（(]([1-9])[)）]|([\u2460-\u2468]))\s*(.{1,60})$/gm)].map(m=>[+(m[1]||m[2]||(m[3].codePointAt(0)-0x245F)),m[4].replace(/\*\*/g,'').trim()])
+ let t=String(s||''),lines=t.split(/\r?\n/),groups=[],cur=null,flatA=[];
+ let qRe=/^\s*(?:([1-9])[.、)）]|[（(]([1-9])[)）]|([\u2460-\u2468]))\s*(.{1,120})$/;
+ let aRe=/^\s*(?:([A-Z])[.、)）:：]|[（(]([A-Z])[)）])\s*(.{1,80})$/;
+ for(let line of lines){
+  let q=line.match(qRe),a=line.match(aRe);
+  if(q){cur={n:+(q[1]||q[2]||(q[3].codePointAt(0)-0x245F)),title:q[4].replace(/\*\*/g,'').trim(),opts:[]};groups.push(cur);continue}
+  if(a){let item=[a[1]||a[2],a[3].replace(/\*\*/g,'').trim()];if(cur)cur.opts.push(item);else flatA.push(item)}
+ }
+ let withOpts=groups.filter(g=>g.opts.length>=2);
+ if(withOpts.length){
+  return withOpts.map(g=>'<div class="optGroup"><div class="optGroupTitle">'+E(g.n+'. '+g.title)+'</div><div class="line gap optBtns">'+g.opts.map(([k,v])=>B(k+'. '+v,"fillOption('"+g.n+k+"')",'tiny')).join('')+'</div></div>').join('')
+ }
+ if(flatA.length>=2&&flatA.length<=9){
+  return '<div class="line gap optBtns">'+flatA.map(([k,v])=>B(k+'. '+v,"fillOption('"+k+"')",'tiny')).join('')+'</div>'
+ }
+ let ms=[...t.matchAll(/^\s*(?:([1-9])[.、)）]|[（(]([1-9])[)）]|([\u2460-\u2468]))\s*(.{1,60})$/gm)].map(m=>[+(m[1]||m[2]||(m[3].codePointAt(0)-0x245F)),m[4].replace(/\*\*/g,'').trim()])
  if(ms.length<2||ms.length>9){
   ms=[...t.matchAll(/([\u2460-\u2468])\s*([^\u2460-\u2469\n]{1,60})/g)].map(m=>[m[1].codePointAt(0)-0x245F,m[2].replace(/\*\*/g,'').trim()])
   if(ms.length<2||ms.length>9)return ''
  }
  return '<div class="line gap optBtns">'+ms.map(([n,t])=>B(t,"fillOption('"+n+"')",'tiny')).join('')+'</div>'
 }
-function fillOption(n){let f=$('#facts');if(!f)return;f.value=n+' ';f.focus();f.dispatchEvent(new Event('input'));toast('已填入序号 '+n+'，可补充后发送。')}
+function fillOption(n){let f=$('#facts');if(!f)return;f.value=n+' ';f.focus();f.dispatchEvent(new Event('input'));toast('已填入 '+n+'，可补充后发送。')}
 
 const noDockPages=['delivery','rules','stats']
 function dockSet(k){

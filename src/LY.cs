@@ -12,9 +12,9 @@ using System.Diagnostics;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly: System.Reflection.AssemblyTitle("LY 求职工作台")]
-[assembly: System.Reflection.AssemblyVersion("0.4.48")]
-[assembly: System.Reflection.AssemblyFileVersion("0.4.48")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.4.48")]
+[assembly: System.Reflection.AssemblyVersion("0.4.49")]
+[assembly: System.Reflection.AssemblyFileVersion("0.4.49")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.4.49")]
 partial class LY : Form {
  static string root=AppDomain.CurrentDomain.BaseDirectory;
  static string home;
@@ -49,7 +49,7 @@ partial class LY : Form {
  }
  [System.Runtime.InteropServices.DllImport("user32.dll")]static extern uint GetDpiForSystem();
  LY(){
- Text="LY 求职工作台    0.4.48    /    本机版";AutoScaleMode=AutoScaleMode.None;
+ Text="LY 求职工作台    0.4.49    /    本机版";AutoScaleMode=AutoScaleMode.None;
  double scale=1;try{scale=GetDpiForSystem()/96.0;}catch(EntryPointNotFoundException){}
  var area=Screen.PrimaryScreen.WorkingArea;
  Width=Math.Min((int)(1540*scale),area.Width-24);Height=Math.Min((int)(970*scale),area.Height-22);
@@ -61,7 +61,7 @@ partial class LY : Form {
 #endif
  Shown+=Start;
  }
- // 0.4.48：系统最小化消息偶发被吞（实测 SC_MINIMIZE 1/6、点击 0/8），
+ // 0.4.49：系统最小化消息偶发被吞（实测 SC_MINIMIZE 1/6、点击 0/8），
  // 直接走 Win32 SW_MINIMIZE（实测 4/4 立即生效）；不影响关闭与最大化。
  [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool ShowWindow(IntPtr hWnd,int nCmdShow);
  protected override void WndProc(ref Message m){

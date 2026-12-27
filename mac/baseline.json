@@ -1,5 +1,5 @@
 {
-  "version": "0.4.48",
+  "version": "0.4.49",
   "names": [
     "affields.js",
     "app.js",
@@ -26,13 +26,13 @@
   ],
   "sha": {
     "affields.js": "4cae5785c9aae67cf480a25fe581bbd489a8b9852872ad58c19e506879da8716",
-    "app.js": "00e6ff832052d513deeda21d238a0b1f6735b4649d1a2441ed58e8d3114907e5",
+    "app.js": "fd4ea8af5efeb55bd45c3a461bce09df44cb195cee499c2c771ef67dd00ff0a0",
     "resumes.js": "46a0e36db4e5a4b1715d5b4d2ca0aa0bd0b227b48b05ae366904ad9cd6b40267",
     "jobs.js": "11dce5f295290fb2fc3b1fa7ad60f90572c5ce481049f650c9f4539ffd978cf9",
     "match.js": "b47278d1a6275249dedc1f6913d589a50ab73942de7529dddc401dbbebd001f2",
     "position.js": "fd83e2024357e303c2de565adb510b3da2fd6f0a2bfb4cdd56d1a530b34c1958",
     "coach.js": "4ac5ec40db8c5052a4f790cc3920bd2d207fd8477402531ea04fedebaaff88d0",
-    "chat.js": "b16987635185867efd9f0a3fe68357a4811a6c2ba63243694567b58ea477e828",
+    "chat.js": "6d6414387dd389d9e400f340a385503a57054bc27c4727f211d287c4db3e09c0",
     "intake.js": "1047d8025185f9f9c7fe2d3a2901f9dee6dbcb8c625b6962df5002c215dcd894",
     "bots.js": "155a84565e676461b7f1d8a1f71fe8f1bca13df93dc9e40612deeb79076e097c",
     "delivery.js": "53ec8a2254e2c902bec4c04699680c9bead1e9aa78333a2930d92944a422e3e9",
@@ -47,7 +47,7 @@
     "checkup.js": "780f31e54e72d69447814a38c244fca930adac6f129c636ce8c1cc90251e09a0",
     "onboard.js": "56a9202879629a212a3767be0f3a5f4c8865f52730ecfc031675502bd4c9ccd8",
     "afprofile.js": "34593214e04e7e4242b8fb87ed62ee5f8ccc84e153ec8e4bd370e7542318a1b0",
-    "style.css": "8b40923e65b183ab6ba731e870aaa850f4e80196c554d346cb42ab2e56e6cb35",
+    "style.css": "c8d046e6829d335660d2153f2a1cb7fb571374e286c0f4f42e7abb498cf0b35f",
     "reader.js": "9b6971d22d0d2a83986f825ee16d45ba430f055b8d1b99c7fafa42070cc076b5",
     "LY.png": "cf2d2da43737a0903e982762c846ae251bf84cfd66241878a33a1d1e83a62c4a",
     "pdf.mjs": "a209a2124baa35cbb9015b809926f1bcec9dd1c247296290e205dd9d76cb9128",

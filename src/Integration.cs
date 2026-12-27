@@ -87,6 +87,11 @@ partial class LY {
  return ((o.Result??"")+"\n"+(e.Result??"")).Trim();}
  }catch{return "";}
  }
+ static string ErrBrief(int code,string err){
+  string s=String.IsNullOrWhiteSpace(err)?"":System.Text.RegularExpressions.Regex.Replace(err,@"\s+"," ").Trim();
+  if(s.Length>220)s=s.Substring(0,220)+"…";
+  return "（退出码 "+code+(s==""?"，stderr 为空":"，stderr："+s)+"）";
+ }
  static string LoginState(string id,string path){
  if(id=="claude"){int c;string t=RunCapture(path,"auth status",15000,out c);if(t.Contains("\"loggedIn\":true")||t.Contains("\"loggedIn\": true"))return "ok";if(t.Contains("\"loggedIn\":false")||t.Contains("\"loggedIn\": false"))return "noauth";}
  else if(id=="codex"){int c;string t=RunCapture(path,"login status",15000,out c).ToLowerInvariant();if(c==0&&t.Contains("logged in")&&!t.Contains("not logged in"))return "ok";if(t.Contains("not logged in")||t.Contains("not logged"))return "noauth";}
@@ -177,7 +182,7 @@ partial class LY {
  string workDir=SkillWork();if(hasSkill)Directory.CreateDirectory(workDir);
  string intakeFmt="只返回一个 JSON 对象，示例结构为 {\"reply\":\"简短回答或下一问\",\"facts\":{},\"material\":\"\",\"directions\":[]}。facts只返回本轮新确认或纠正的字段，使用中文键 届别(四位数字字符串)、学历(专科/本科/硕士/博士)、学校、专业、本科专业、硕士专业、求职路线、目标城市、招聘类型(校招/实习/不限)、行业偏好、岗位偏好、能力关键词。城市多个用空格隔开。material仅摘录本轮考生本人叙述的新增经历，不重复输入的简历。directions每项为对象，字段direction、job_titles(岗位名数组)、tier(强/中/弱/不限专业)、evidence(原文依据或不足)。无依据不要给强匹配。不要假装已写入本机。";
  string skillMd=skillDir==null?"":Path.Combine(skillDir,"SKILL.md");
- string intakeSkill="本轮流程以技能「"+skillName+"」为准：先完整阅读 "+skillMd+"，严格按它的步骤、追问方式与门禁执行（先问什么、一次问几个、什么时候才给方向，都照它做），沿用已确认的画像和对话，不重复问。环境适配：本环境没有 AskUserQuestion 这类交互式提问工具，也不能中途停下等考生选择；需要向考生提问或让考生选择时，把问题写进 reply 纯文本里，多个选项每条单独一行写成「1. 选项」「2. 选项」；考生下一轮回复会出现在待处理资料里。不得虚构数字、经历、岗位或资格。以下输出格式要求只约束返回结构，不改变技能流程：";
+ string intakeSkill="本轮流程以技能「"+skillName+"」为准：先完整阅读 "+skillMd+"，严格按它的步骤、追问方式与门禁执行（先问什么、一次问几个、什么时候才给方向，都照它做），沿用已确认的画像和对话，不重复问。环境适配：本环境没有 AskUserQuestion 这类交互式提问工具，也不能中途停下等考生选择；需要向考生提问或让考生选择时，把问题写进 reply 纯文本里：题目用阿拉伯数字编号，每题单独一行写成「1. 题目」「2. 题目」「3. 题目」；若该题提供选项，选项用大写字母编号，每个选项单独一行写成「A. 选项」「B. 选项」「C. 选项」。题目只能用阿拉伯数字、选项只能用大写字母，两者不得混用，每题的选项字母都从 A 开始。考生作答按「题号+选项字母」格式，例如 1A、2B，多个答案用空格分隔；考生下一轮回复会出现在待处理资料里。不得虚构数字、经历、岗位或资格。以下输出格式要求只约束返回结构，不改变技能流程：";
  string intake="你在帮助大学生做简历定位，能从零访谈。先回答考生当前问题，再一次只补问一个最有用的问题。沿用已确认的画像和对话，不重复问，不要求上传简历。按毕业届别、各阶段学历专业、路线和求职城市、招聘类型、真实经历逐步补充。资料够用时主动给出有依据的岗位方向。不得虚构数字、经历、岗位或资格。"+intakeFmt;
  string lead=hasSkill
   ?"你是中文求职助手。本轮必须使用本地技能「"+skillName+"」。技能目录："+skillDir+"（只读，不得修改）。工作目录："+workDir+"（可读写，产出文件与回执写到这里）。先完整阅读 "+Path.Combine(skillDir,"SKILL.md")+"，严格按其中的流程、追问方式、判断标准、门禁与脚本执行；references、scripts、assets 按需读取；需要运行脚本时在工作目录中用 python 运行技能目录里的脚本。不要复述技能原文。不得编造履历，不得把本机文件上传到外部网络。"
@@ -218,29 +223,45 @@ partial class LY {
  string rtPy=Path.Combine(root,"runtime","python");
  if(File.Exists(Path.Combine(rtPy,"python.exe")))info.EnvironmentVariables["PATH"]=rtPy+";"+(Environment.GetEnvironmentVariable("PATH")??"");
  q.TryGetValue("token",out agentToken);stopped=false;running=true;
+ var deadline=DateTime.UtcNow.AddMilliseconds(240000);string lastBrief="";
  try{
- using(var proc=Process.Start(info)){
- workJob=CreateJobObject(IntPtr.Zero,null);
- if(workJob==IntPtr.Zero||!AssignProcessToJobObject(workJob,proc.Handle)){if(!proc.HasExited)proc.Kill();throw new Exception("无法隔离任务进程，未发送材料。");}
- PushAgent("started");var output=name=="gemini"?GeminiReply(proc.StandardOutput):(name=="dsh"?DshReply(proc.StandardOutput):StreamReply(proc.StandardOutput,name=="codebuddy"||name=="claude"));var err=proc.StandardError.ReadToEndAsync();
- byte[] b;
- if(imgList.Count>0){
-  var content=new List<object>();
-  content.Add(new Dictionary<string,object>{{"type","text"},{"text",prompt}});
-  foreach(var im in imgList)content.Add(new Dictionary<string,object>{{"type","image"},{"source",new Dictionary<string,object>{{"type","base64"},{"media_type",im.Key},{"data",im.Value}}}});
-  b=utf.GetBytes(json.Serialize(new Dictionary<string,object>{{"type","user"},{"message",new Dictionary<string,object>{{"role","user"},{"content",content}}}})+"\n");
- }else b=utf.GetBytes(prompt+"\n");
- await proc.StandardInput.BaseStream.WriteAsync(b,0,b.Length);proc.StandardInput.Close();
- if(!await Task.Run(()=>proc.WaitForExit(240000)))throw new Exception("任务超时，已停止本次进程。");
- TerminateJobObject(workJob,1);
- var ar=await output;await err;
- string result=ar.Text,nextSession=ar.Session;
- if(stopped)throw new Exception("已停止。");if(name=="codex")result=Read(Path.Combine(dir,"reply.txt"));
- if(name=="gemini"||name=="dsh"){
- if(!String.IsNullOrWhiteSpace(ar.Error))throw new Exception(LoginState(name,path)=="noauth"?"该智能体还没有完成登录或密钥配置。请打开「选择智能体与模型」点「打开登录窗口」按提示完成（Gemini 用 GEMINI_API_KEY 或 Google 账号；DeepSeek Harness 用 DEEPSEEK_API_KEY），再点「重新检测」后重试。已保留原文。":"智能体返回错误："+ar.Error+" 已保留原文。");
- if(proc.ExitCode!=0||String.IsNullOrWhiteSpace(result)||result.Length>42000)throw new Exception(LoginState(name,path)=="noauth"?"该智能体还没有完成登录或密钥配置。请打开「选择智能体与模型」点「打开登录窗口」按提示完成（Gemini 用 GEMINI_API_KEY 或 Google 账号；DeepSeek Harness 用 DEEPSEEK_API_KEY），再点「重新检测」后重试。已保留原文。":"没有收到有效结果。请检查登录/密钥、用量、网络与命令行版本。已保留原文。");
- }else if(proc.ExitCode!=0||String.IsNullOrWhiteSpace(result)||result.Length>42000)throw new Exception(LoginState(name,path)=="noauth"?"该智能体还没有登录。请打开「选择智能体与模型」点「打开登录窗口」完成官方登录，再点「重新检测」后重试。已保留原文。":"没有收到有效结果。请检查官方登录、用量、网络与命令行版本。已保留原文。");
- return new{text=result.Trim(),session=name=="gemini"?sess:(String.IsNullOrEmpty(nextSession)?sess:nextSession)};}
+ for(int attempt=0;attempt<2;attempt++){
+  int wait=Math.Max(0,(int)(deadline-DateTime.UtcNow).TotalMilliseconds);
+  bool canRetry=attempt==0&&!stopped&&(deadline-DateTime.UtcNow).TotalMilliseconds>=30000;
+  using(var proc=Process.Start(info)){
+  workJob=CreateJobObject(IntPtr.Zero,null);
+  if(workJob==IntPtr.Zero||!AssignProcessToJobObject(workJob,proc.Handle)){if(!proc.HasExited)proc.Kill();throw new Exception("无法隔离任务进程，未发送材料。");}
+  PushAgent("started");var output=name=="gemini"?GeminiReply(proc.StandardOutput):(name=="dsh"?DshReply(proc.StandardOutput):StreamReply(proc.StandardOutput,name=="codebuddy"||name=="claude"));var err=proc.StandardError.ReadToEndAsync();
+  byte[] b;
+  if(imgList.Count>0){
+   var content=new List<object>();
+   content.Add(new Dictionary<string,object>{{"type","text"},{"text",prompt}});
+   foreach(var im in imgList)content.Add(new Dictionary<string,object>{{"type","image"},{"source",new Dictionary<string,object>{{"type","base64"},{"media_type",im.Key},{"data",im.Value}}}});
+   b=utf.GetBytes(json.Serialize(new Dictionary<string,object>{{"type","user"},{"message",new Dictionary<string,object>{{"role","user"},{"content",content}}}})+"\n");
+  }else b=utf.GetBytes(prompt+"\n");
+  await proc.StandardInput.BaseStream.WriteAsync(b,0,b.Length);proc.StandardInput.Close();
+  if(!await Task.Run(()=>proc.WaitForExit(wait)))throw new Exception("任务超时，已停止本次进程。");
+  TerminateJobObject(workJob,1);
+  var ar=await output;var er=await err;
+  string result=ar.Text,nextSession=ar.Session;
+  if(stopped)throw new Exception("已停止。");if(name=="codex")result=Read(Path.Combine(dir,"reply.txt"));
+  lastBrief=ErrBrief(proc.ExitCode,String.IsNullOrWhiteSpace(er)?ar.Error:er);
+  if(name=="gemini"||name=="dsh"){
+  if(!String.IsNullOrWhiteSpace(ar.Error)){
+   if(canRetry)continue;
+   throw new Exception(LoginState(name,path)=="noauth"?"该智能体还没有完成登录或密钥配置。请打开「选择智能体与模型」点「打开登录窗口」按提示完成（Gemini 用 GEMINI_API_KEY 或 Google 账号；DeepSeek Harness 用 DEEPSEEK_API_KEY），再点「重新检测」后重试。已保留原文。":"智能体返回错误："+ar.Error+lastBrief+" 已保留原文。");
+  }
+  if(proc.ExitCode!=0||String.IsNullOrWhiteSpace(result)||result.Length>42000){
+   if(canRetry)continue;
+   throw new Exception(LoginState(name,path)=="noauth"?"该智能体还没有完成登录或密钥配置。请打开「选择智能体与模型」点「打开登录窗口」按提示完成（Gemini 用 GEMINI_API_KEY 或 Google 账号；DeepSeek Harness 用 DEEPSEEK_API_KEY），再点「重新检测」后重试。已保留原文。":"没有收到有效结果"+lastBrief+"。请检查登录/密钥、用量、网络与命令行版本。已保留原文。");
+  }
+  }else if(proc.ExitCode!=0||String.IsNullOrWhiteSpace(result)||result.Length>42000){
+   if(canRetry)continue;
+   throw new Exception(LoginState(name,path)=="noauth"?"该智能体还没有登录。请打开「选择智能体与模型」点「打开登录窗口」完成官方登录，再点「重新检测」后重试。已保留原文。":"没有收到有效结果"+lastBrief+"。请检查官方登录、用量、网络与命令行版本。已保留原文。");
+  }
+  return new{text=result.Trim(),session=name=="gemini"?sess:(String.IsNullOrEmpty(nextSession)?sess:nextSession)};}
+ }
+ throw new Exception("没有收到有效结果"+lastBrief+"。请检查官方登录、用量、网络与命令行版本。已保留原文。");
  }finally{if(workJob!=IntPtr.Zero){TerminateJobObject(workJob,1);CloseHandle(workJob);workJob=IntPtr.Zero;}running=false;agentToken="";
  try{File.Delete(Path.Combine(dir,"reply.txt"));Directory.Delete(dir,false);}catch{}}
  }
