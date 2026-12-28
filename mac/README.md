@@ -1,4 +1,4 @@
-# LY 求职工作台 · macOS 版（同源版 0.4.50）
+# LY 求职工作台 · macOS 版（同源版 0.4.51）
 
 macOS 版用 Electron 封装**同一套界面与业务逻辑**（仓库根 `ui/`），功能蓝本是本仓库的 Windows 0.4.51 源码；本目录只做系统层移植（窗口、文件对话框、本机智能体 CLI、内嵌浏览器、CDP、Python 引擎调度）。界面脚本与 `call(op, arg)` 协议与 Windows 版一致。
 
@@ -73,9 +73,10 @@ npm run dist:x64       # Intel
 ## 状态说明
 
 - 本目录为**源码同源移植**：界面与功能对照 Windows 0.4.51 逐项移植；打包已由 GitHub Actions macOS 运行器完成，但尚未在 macOS 实机验证启动、界面、智能体登录与调用、网申脚本实跑（🕐待核）。
-- 已发布 macOS 安装包（2026-12-28，追加在 Release `v0.4.50`，与 Windows 资产同一 Release）：
-  - `LYCampus-0.4.50-arm64.dmg`（Apple 芯片）135,256,517 B，sha256 `4f43112ea0f16cf5f27d32be4977049b0b06b54010276d6e27cfa3f74ffecbc3`
-  - `LYCampus-0.4.50-x64.dmg`（Intel）143,556,705 B，sha256 `380658e5f27b53e01613c551b141ce39e5b2db40c39d0e3e6b17d935a2d0297d`
+- 已发布 macOS 安装包（2026-12-28，追加在 Release `v0.4.51`，与 Windows 资产同一 Release）：
+  - `LYCampus-0.4.51-arm64.dmg`（Apple 芯片）135,256,516 B，sha256 `9c851935a0ca29b86906a6176367f8c58270758bce2358cc7027487ae73dc116`
+  - `LYCampus-0.4.51-x64.dmg`（Intel）143,556,709 B，sha256 `72d16fb3f02181211779ed5c0d77d340afdfdb62506709623025e4991807985e`
+  - 历史：`LYCampus-0.4.50-arm64.dmg`（135,256,517 B，sha256 `4f43112ea0f16cf5f27d32be4977049b0b06b54010276d6e27cfa3f74ffecbc3`）、`LYCampus-0.4.50-x64.dmg`（143,556,705 B，sha256 `380658e5f27b53e01613c551b141ce39e5b2db40c39d0e3e6b17d935a2d0297d`）
   - 历史：`LYCampus-0.4.49-arm64.dmg`（135,256,746 B，sha256 `60ff2318546c02f8b996eaad42ad6190306f9321baab8b2c7844a94ac929ac6c`）、`LYCampus-0.4.49-x64.dmg`（143,556,374 B，sha256 `099fd52abf34f244ca89843d57cc99fc22e148692c1df40b323b63ba23a4dc4b`）
   - 历史：`LYCampus-0.4.37-arm64.dmg`（135,242,333 B，sha256 `a2e84ee0…41ea`）、`LYCampus-0.4.37-x64.dmg`（143,432,473 B，sha256 `b0b0ef33…6f7d`）
   - 历史：`LYCampus-0.4.36-arm64.dmg`（135,242,330 B，sha256 `4d9e5533…71aa`）、`LYCampus-0.4.36-x64.dmg`（143,432,489 B，sha256 `be79feff…746f`）；`LYCampus-0.4.33-arm64.dmg`（135,235,497 B，sha256 `f430cbcb…a300`）、`LYCampus-0.4.33-x64.dmg`（143,539,278 B，sha256 `8c840dfd…75ae`）；`LYCampus-0.4.31-arm64.dmg`（135,233,069 B，sha256 `4689a425…401a`）、`LYCampus-0.4.31-x64.dmg`（144,120,355 B，sha256 `def768eb…ecb3`）；`LYCampus-0.4.30-arm64.dmg`（135,237,414 B，sha256 `d0a5dc27…ce30`）、`LYCampus-0.4.30-x64.dmg`（143,500,106 B，sha256 `56256dbd…1057`）
