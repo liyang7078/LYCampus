@@ -1,7 +1,7 @@
 {
-  "version": "0.4.49",
-  "tag": "v0.4.49",
-            "note": "定位访谈题目改阿拉伯数字、选项改大写字母，对话选项按钮按题号分组并回填 1A/2B 与题目一一对应；智能体空结果自动重试 1 次并显示退出码/stderr 摘要；Win/Mac 同步。神仙外企/LinkedIn/Indeed 继续隐藏入口，未经实测验收不放出。",
+  "version": "0.4.50",
+  "tag": "v0.4.50",
+              "note": "定位访谈选项按钮累积作答：连续点选不同题按题号累积（1A 2B 3A），同题改选替换该题旧答案，保留手打补充文字并显示已选状态；Win/Mac 同源。神仙外企/LinkedIn/Indeed 继续隐藏入口，未经实测验收不放出。",
   "page": "https://github.com/liyang7078/LYCampus/releases",
   "setup": "https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe"
 }

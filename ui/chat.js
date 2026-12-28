@@ -118,8 +118,15 @@ function skillBadge(){
  return '<span class="skillNow" title="本板块固定使用该技能">本板块技能：'+E(nameOf(canonSkill(prim)))+'</span>'
 }
 function pickSkillPage(k){saved.skillPick??={};saved.skillPick.skills=k;save();toast(k==='@none'?'技能库改用内置提示':'技能库技能：'+k)}
+function chosenOpts(){
+ let f=typeof $==='function'?$('#facts'):null;
+ return new Set(String(f&&f.value||'').trim().split(/\s+/).filter(Boolean))
+}
+function optBtn(code,label,chosen){
+ return '<button class="tiny'+(chosen.has(code)?' sel':'')+'" data-opt="'+E(code)+'" onclick="fillOption(\''+code+'\')">'+E(code+'. '+label)+'</button>'
+}
 function optionButtons(s){
- let t=String(s||''),lines=t.split(/\r?\n/),groups=[],cur=null,flatA=[];
+ let t=String(s||''),lines=t.split(/\r?\n/),groups=[],cur=null,flatA=[],chosen=chosenOpts();
  let qRe=/^\s*(?:([1-9])[.、)）]|[（(]([1-9])[)）]|([\u2460-\u2468]))\s*(.{1,120})$/;
  let aRe=/^\s*(?:([A-Z])[.、)）:：]|[（(]([A-Z])[)）])\s*(.{1,80})$/;
  for(let line of lines){
@@ -129,19 +136,33 @@ function optionButtons(s){
  }
  let withOpts=groups.filter(g=>g.opts.length>=2);
  if(withOpts.length){
-  return withOpts.map(g=>'<div class="optGroup"><div class="optGroupTitle">'+E(g.n+'. '+g.title)+'</div><div class="line gap optBtns">'+g.opts.map(([k,v])=>B(k+'. '+v,"fillOption('"+g.n+k+"')",'tiny')).join('')+'</div></div>').join('')
+  return withOpts.map(g=>'<div class="optGroup"><div class="optGroupTitle">'+E(g.n+'. '+g.title)+'</div><div class="line gap optBtns">'+g.opts.map(([k,v])=>optBtn(g.n+k,v,chosen)).join('')+'</div></div>').join('')
  }
  if(flatA.length>=2&&flatA.length<=9){
-  return '<div class="line gap optBtns">'+flatA.map(([k,v])=>B(k+'. '+v,"fillOption('"+k+"')",'tiny')).join('')+'</div>'
+  return '<div class="line gap optBtns">'+flatA.map(([k,v])=>optBtn(k,v,chosen)).join('')+'</div>'
  }
  let ms=[...t.matchAll(/^\s*(?:([1-9])[.、)）]|[（(]([1-9])[)）]|([\u2460-\u2468]))\s*(.{1,60})$/gm)].map(m=>[+(m[1]||m[2]||(m[3].codePointAt(0)-0x245F)),m[4].replace(/\*\*/g,'').trim()])
  if(ms.length<2||ms.length>9){
   ms=[...t.matchAll(/([\u2460-\u2468])\s*([^\u2460-\u2469\n]{1,60})/g)].map(m=>[m[1].codePointAt(0)-0x245F,m[2].replace(/\*\*/g,'').trim()])
   if(ms.length<2||ms.length>9)return ''
  }
- return '<div class="line gap optBtns">'+ms.map(([n,t])=>B(t,"fillOption('"+n+"')",'tiny')).join('')+'</div>'
+ return '<div class="line gap optBtns">'+ms.map(([n,t])=>'<button class="tiny'+(chosen.has(String(n))?' sel':'')+'" data-opt="'+n+'" onclick="fillOption(\''+n+'\')">'+E(t)+'</button>').join('')+'</div>'
 }
-function fillOption(n){let f=$('#facts');if(!f)return;f.value=n+' ';f.focus();f.dispatchEvent(new Event('input'));toast('已填入 '+n+'，可补充后发送。')}
+function fillOption(n){
+ let f=$('#facts');if(!f)return;
+ let code=String(n).trim(),tokens=String(f.value||'').trim().split(/\s+/).filter(Boolean),qm=code.match(/^([1-9])([A-Z])$/);
+ if(qm){
+  let q=+qm[1];
+  tokens=tokens.filter(x=>!new RegExp('^'+q+'[A-Z]$').test(x));
+  let idx=tokens.findIndex(x=>{let m=x.match(/^([1-9])[A-Z]$/);return m&&+m[1]>q});
+  if(idx<0)idx=tokens.length;
+  tokens.splice(idx,0,code);
+ }else if(!tokens.includes(code))tokens.push(code);
+ f.value=tokens.join(' ')+' ';
+ f.focus();f.dispatchEvent(new Event('input'));
+ document.querySelectorAll('.optBtns button[data-opt]').forEach(b=>b.classList.toggle('sel',b.getAttribute('data-opt')===code));
+ toast('已选 '+code+'，当前作答：'+(tokens.join(' ')||'无')+'，可继续点选后发送。')
+}
 
 const noDockPages=['delivery','rules','stats']
 function dockSet(k){

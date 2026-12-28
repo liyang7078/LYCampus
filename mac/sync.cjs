@@ -35,8 +35,10 @@ if(!read(csharpFile).includes('ShowWindow(Handle,6)')||!read(csharpFile).include
 if(!read(path.join(base,'app.js')).includes('updateDot')||!read(path.join(base,'style.css')).includes('b.updDot'))throw Error('缺少 0.4.48 更新红点')
 if(!read(path.join(base,'chat.js')).includes('optGroupTitle'))throw Error('缺少 0.4.49 选项分组渲染')
 if(!read(path.join(app,'agents.cjs')).includes('题目用阿拉伯数字编号')||!read(path.join(app,'agents.cjs')).includes('errBrief('))throw Error('agents.cjs 缺少 0.4.49 编号口径与错误摘要')
+if(!read(path.join(base,'chat.js')).includes('function chosenOpts(')||!read(path.join(base,'chat.js')).includes('data-opt='))throw Error('缺少 0.4.50 选项累积与已选状态')
 
-if(!read(path.join(base,'app.js')).includes("APP_VER='0.4.49'"))throw Error('Review version before switching')
+
+if(!read(path.join(base,'app.js')).includes("APP_VER='0.4.50'"))throw Error('Review version before switching')
 fs.mkdirSync(dir,{recursive:true})
 for(let file of [...names,'reader.js','style.css','LY.png','pdf.mjs','pdf.worker.mjs','cmaps']){
  if(file==='cmaps'){
@@ -48,7 +50,7 @@ fs.copyFileSync(path.join(src,'licenses','PDFjs.txt'),path.join(dir,'PDFjs.txt')
 fs.copyFileSync(path.join(base,'platform-page.js'),path.join(app,'platform-page.js'))
 fs.copyFileSync(path.join(base,'LY.png'),path.join(app,'avatar.png')) // 打包图标与界面 Logo 同图，仓库不重复存一份
 const sha=Object.fromEntries([...names,'style.css','reader.js','LY.png','pdf.mjs','pdf.worker.mjs'].map(k=>[k,digest(path.join(base,k))]))
-fs.writeFileSync(baseline,JSON.stringify({version:'0.4.49',names,sha,platform:digest(path.join(app,'platform-page.js'))},null,2))
+fs.writeFileSync(baseline,JSON.stringify({version:'0.4.50',names,sha,platform:digest(path.join(app,'platform-page.js'))},null,2))
 fs.writeFileSync(dest,doc.replace('<script src=affields.js>','<script src="fflate.js"></script><script src=affields.js>').replace('<script>boot()','<script src="mac.js"></script><script>boot()'))
 const {sha:expected,names:mods,platform}=JSON.parse(fs.readFileSync(baseline,'utf8'))
 if(digest(path.join(app,'platform-page.js'))!==platform)throw Error('Platform adapter changed')
