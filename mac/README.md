@@ -1,12 +1,12 @@
 # LY 求职工作台 · macOS 版（同源版 0.4.50）
 
-macOS 版用 Electron 封装**同一套界面与业务逻辑**（仓库根 `ui/`），功能蓝本是本仓库的 Windows 0.4.50 源码；本目录只做系统层移植（窗口、文件对话框、本机智能体 CLI、内嵌浏览器、CDP、Python 引擎调度）。界面脚本与 `call(op, arg)` 协议与 Windows 版一致。
+macOS 版用 Electron 封装**同一套界面与业务逻辑**（仓库根 `ui/`），功能蓝本是本仓库的 Windows 0.4.51 源码；本目录只做系统层移植（窗口、文件对话框、本机智能体 CLI、内嵌浏览器、CDP、Python 引擎调度）。界面脚本与 `call(op, arg)` 协议与 Windows 版一致。
 
 许可：与仓库根 `LICENSE` 一致（PolyForm Noncommercial License 1.0.0，非商业）；内嵌的 `ui/fflate.js` 为 MIT（见 `ui/fflate-LICENSE.txt`）。
 
 ## 文件与 Windows 源码对应
 
-| 本目录 | Windows 0.4.50 | 作用 |
+| 本目录 | Windows 0.4.51 | 作用 |
 |---|---|---|
 | `app/main.cjs` | `src/LY.cs`（消息分发）+ `Program.cs` | 窗口、IPC `local`/`nav`/`agent-progress`、目录、导出、状态持久化 |
 | `app/preload.cjs` | — | 暴露 `lyDesktop.request / onAddress / onAgent / onCommand` |
@@ -34,7 +34,7 @@ npm ci
 npm start
 ```
 
-也可传入 Windows 0.4.50 开发目录做跨仓同步：
+也可传入 Windows 0.4.51 开发目录做跨仓同步：
 
 ```sh
 node sync.cjs /path/to/Windows/开发/源码043
@@ -51,7 +51,7 @@ npm run dist:x64       # Intel
 
 ### 在 GitHub Actions 上打包（无需 Mac 本机）
 
-仓库 `.github/workflows/macos-dmg.yml`：Actions → **macOS dmg** → Run workflow，输入要追加资产的 Release 标签（须等于 v<package.json version>，如 `v0.4.50`）。运行器（`macos-latest`）依次执行：`node mac/sync.cjs` 合成共享 `ui/` → `npm ci` → `electron-builder --mac dir` 出 arm64 与 x64 两个 `.app` → `codesign --force --deep --sign -` ad-hoc 签名 → `hdiutil` 生成 `dist/LYCampus-<version>-arm64.dmg` / `-x64.dmg` → `gh release upload --clobber` 追加到该 Release，并保留 workflow artifact 7 天。
+仓库 `.github/workflows/macos-dmg.yml`：Actions → **macOS dmg** → Run workflow，输入要追加资产的 Release 标签（须等于 v<package.json version>，如 `v0.4.51`）。运行器（`macos-latest`）依次执行：`node mac/sync.cjs` 合成共享 `ui/` → `npm ci` → `electron-builder --mac dir` 出 arm64 与 x64 两个 `.app` → `codesign --force --deep --sign -` ad-hoc 签名 → `hdiutil` 生成 `dist/LYCampus-<version>-arm64.dmg` / `-x64.dmg` → `gh release upload --clobber` 追加到该 Release，并保留 workflow artifact 7 天。
 
 ## 数据目录
 
@@ -72,7 +72,7 @@ npm run dist:x64       # Intel
 
 ## 状态说明
 
-- 本目录为**源码同源移植**：界面与功能对照 Windows 0.4.50 逐项移植；打包已由 GitHub Actions macOS 运行器完成，但尚未在 macOS 实机验证启动、界面、智能体登录与调用、网申脚本实跑（🕐待核）。
+- 本目录为**源码同源移植**：界面与功能对照 Windows 0.4.51 逐项移植；打包已由 GitHub Actions macOS 运行器完成，但尚未在 macOS 实机验证启动、界面、智能体登录与调用、网申脚本实跑（🕐待核）。
 - 已发布 macOS 安装包（2026-12-28，追加在 Release `v0.4.50`，与 Windows 资产同一 Release）：
   - `LYCampus-0.4.50-arm64.dmg`（Apple 芯片）135,256,517 B，sha256 `4f43112ea0f16cf5f27d32be4977049b0b06b54010276d6e27cfa3f74ffecbc3`
   - `LYCampus-0.4.50-x64.dmg`（Intel）143,556,705 B，sha256 `380658e5f27b53e01613c551b141ce39e5b2db40c39d0e3e6b17d935a2d0297d`

@@ -1,7 +1,7 @@
 {
-  "version": "0.4.50",
-  "tag": "v0.4.50",
-              "note": "定位访谈选项按钮累积作答：连续点选不同题按题号累积（1A 2B 3A），同题改选替换该题旧答案，保留手打补充文字并显示已选状态；Win/Mac 同源。神仙外企/LinkedIn/Indeed 继续隐藏入口，未经实测验收不放出。",
+  "version": "0.4.51",
+  "tag": "v0.4.51",
+                "note": "侧栏分组常显：修复矮窗口（≤820/800 CSS px）媒体查询隐藏「求职」「平台投递」分组标题的问题，收紧侧栏按钮与分组间距；仅超窄横向布局仍隐藏分组标题。Win/Mac 同源。神仙外企/LinkedIn/Indeed 继续隐藏入口，未经实测验收不放出。",
   "page": "https://github.com/liyang7078/LYCampus/releases",
   "setup": "https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe"
 }

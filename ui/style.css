@@ -64,7 +64,7 @@ main{padding:20px 24px 32px}
 .coach{grid-template-columns:minmax(300px,1fr) minmax(360px,1.5fr)}
 .review{max-height:42vh;overflow:auto}
 #err{white-space:pre-wrap}
-@media(max-height:800px){#side button{padding:7px 9px}#side .cap{display:none}.brand{margin-bottom:6px}}
+@media(max-height:800px){#side button{padding:5px 9px}.brand{margin-bottom:6px}}
 @media(max-width:1250px){#shell{grid-template-columns:177px minmax(0,1fr)}.jobs{grid-template-columns:220px minmax(0,1fr)}.jobs .card{padding:12px}main{padding:15px}#side{padding:13px 7px}.brand{font-size:15px}}
 @media(max-width:1000px){#shell{display:block}#side{height:auto;position:static;flex-direction:row;flex-wrap:wrap;gap:4px;max-height:none;padding:8px}#side button{width:auto;flex:0 0 auto;font-size:var(--small)}.brand,#side small,#side .cap{display:none}.jobs{grid-template-columns:210px minmax(0,1fr)}.split,.two,.queue{grid-template-columns:minmax(0,1fr)}}
 }
@@ -132,7 +132,7 @@ main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 auto
 .statSearch input{width:180px}
 .statSearch label,.statSearch select{margin:0;display:inline-flex!important;align-items:center;gap:8px}
 .statSearch select{width:auto!important}
-@media(max-height:820px){#side button{padding:6px 8px}#side .cap{display:none}}
+@media(max-height:820px){#side button{padding:5px 8px}#side .cap{margin:4px 10px 2px}}
 @media(max-width:1000px){#side button{width:auto}#side .cap{display:none}}
 }
 
