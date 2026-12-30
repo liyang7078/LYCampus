@@ -116,6 +116,7 @@ partial class LY{
   if(where==0)return cvDir;
   if(where==1)return Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
   if(where==2)return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads");
+  if(where==3)return Path.Combine(SyncLocate(),"求职材料");
   return "";
  }
  static bool AfResumeFile(FileInfo f,bool tighten){
@@ -139,7 +140,47 @@ partial class LY{
    }catch{}
   };
   scan(0);scan(1);scan(2);
+  // 0.4.70 · 第 4 个来源：考生工作目录 求职材料/（AGENT / LYSKILL 产出定制简历的地方，30 天内）
+  try{
+   string cw=AfResumeRoot(3);var cut=DateTime.Now.AddDays(-30);
+   if(!String.IsNullOrEmpty(cw)&&Directory.Exists(cw)){
+    foreach(var f in new DirectoryInfo(cw).EnumerateFiles().Where(x=>AfResumeFile(x,true)&&x.LastWriteTime>=cut).OrderByDescending(x=>x.LastWriteTimeUtc).Take(10)){
+     if(!seen.Add(f.FullName))continue;
+     list.Add(new{name=f.Name,where=3,size=f.Length,time=f.LastWriteTime.ToString("yyyy-MM-dd HH:mm"),dir="求职材料"});
+    }
+   }
+  }catch{}
   return list.ToArray();
+ }
+ // 0.4.70 · 新简历收件箱：列 求职材料/定制简历_*（.md/.docx/.pdf），按修改时间倒序
+ object AfResumeInbox(){
+  var list=new List<object>();
+  try{
+   string cw=AfResumeRoot(3);
+   if(String.IsNullOrEmpty(cw)||!Directory.Exists(cw))return list.ToArray();
+   foreach(var f in new DirectoryInfo(cw).EnumerateFiles().Where(x=>x.Name.StartsWith("定制简历")&&Regex.IsMatch(x.Extension,@"^\.(md|docx|pdf)$",RegexOptions.IgnoreCase)&&x.Length>200).OrderByDescending(x=>x.LastWriteTimeUtc).Take(20)){
+    list.Add(new{name=f.Name,size=f.Length,time=f.LastWriteTime.ToString("yyyy-MM-dd HH:mm"),mtime=new DateTimeOffset(f.LastWriteTime).ToUnixTimeMilliseconds()});
+   }
+  }catch{}
+  return list.ToArray();
+ }
+ // 0.4.70 · 把工作台里选中的底稿写 md 到 求职材料/_工作台底稿/，供考生的 AGENT 直接读
+ object AfBaseFile(string s){
+  var d=json.Deserialize<Dictionary<string,object>>(s);
+  if(d==null)throw new Exception("参数不正确。");
+  string name=d.ContainsKey("name")?Convert.ToString(d["name"]??""):"";
+  string text=d.ContainsKey("text")?Convert.ToString(d["text"]??""):"";
+  name=Path.GetFileName(name??"").Trim();
+  if(name==""||name.IndexOfAny(new[]{'/','\\'})>=0||name.Contains(".."))throw new Exception("文件名不正确。");
+  if(!name.EndsWith(".md",StringComparison.OrdinalIgnoreCase))name+=".md";
+  string wd=SyncLocate();
+  if(String.IsNullOrEmpty(wd)||!Directory.Exists(wd))throw new Exception("找不到考生工作目录，请先在「连接与设置」绑定。");
+  string baseDir=Path.Combine(wd,"求职材料");
+  string dir=Path.Combine(baseDir,"_工作台底稿");
+  Directory.CreateDirectory(dir);
+  string path=Path.Combine(dir,name);
+  File.WriteAllText(path,text??"",new System.Text.UTF8Encoding(false));
+  return new{path=path,dir=baseDir+Path.DirectorySeparatorChar};
  }
  object AfResumeTake(int where,string name){
   string root=AfResumeRoot(where);if(String.IsNullOrEmpty(root))throw new Exception("找不到对应文件夹。");
@@ -183,6 +224,138 @@ partial class LY{
   try{string p=Path.Combine(dir,"岗位方向卡.json");if(File.Exists(p))cards=Read(p);}catch{}
   return new{profile=prof,cards=cards,dir=dir};
  }
+ // ── 0.4.55 双向同步：唯一真源根 = LYSKILL 考生工作目录（手册口径：桌面「我的工作目录」，按锚点定位） ──
+ static string SyncWorkdir(){
+  string f=Path.Combine(data,"考生工作目录.txt");
+  string b="";try{if(File.Exists(f))b=Read(f).Trim();}catch{}
+  return b.Length>2&&Directory.Exists(b)?b:"";
+ }
+ static string SyncLocate(){
+  string bound=SyncWorkdir();if(bound!="")return bound;
+  string desktop=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+  string guess=Path.Combine(desktop,"我的工作目录");
+  if(Directory.Exists(guess)&&(File.Exists(Path.Combine(guess,"lyskill-root.md"))||Directory.Exists(Path.Combine(guess,"求职材料"))))return guess;
+  try{
+   string[] idx=Directory.GetFiles(desktop,"LYSKILL-考生索引.md",SearchOption.AllDirectories);
+   foreach(string x in idx){
+    if(x.Contains("\\_归档\\")||x.Contains("\\_沙盒")||x.Contains("\\.workbuddy\\"))continue;
+    foreach(string line in Read(x).Split('\n')){
+     if(!line.StartsWith("|"))continue;
+     string[] cols=line.Split('|');if(cols.Length<4)continue;
+     string p=cols[2].Trim();if(p.Length>2&&Directory.Exists(p))return p;
+    }
+   }
+  }catch{}
+  return guess;
+ }
+ // 0.4.63 · 运行态根：有状态根（工作台本机数据）时 _同步 / _运行状态 落那，考生目录只留考生会打开的文件
+ static string StateRootOf(string wd){
+  try{
+   string f=Path.Combine(wd,"lyskill-root.md");
+   if(File.Exists(f))foreach(string ln in File.ReadAllLines(f,utf)){
+    string s=ln.Trim();
+    if(s.StartsWith("状态根")){
+     string v=s.Substring(3).TrimStart(':','：',' ','\t').Trim();
+     if(v.Length>2&&Directory.Exists(v))return v;
+    }
+   }
+  }catch{}
+  return wd;
+ }
+ static string SyncEventFile(string wd){return Path.Combine(StateRootOf(wd),"_同步","events.jsonl");}
+ static string EnsureStateAnchor(){
+  string wd=SyncLocate();if(!Directory.Exists(wd))return "";
+  string root=Path.GetFullPath(home);
+  try{
+   string f=Path.Combine(wd,"lyskill-root.md");
+   string txt=File.Exists(f)?Read(f):"# LYSKILL 考生工作目录标记\r\n考生: （未填）\r\n建根日期: "+DateTime.Now.ToString("yyyy-MM-dd")+"\r\n";
+   var lines=txt.Replace("\r","").Split('\n').ToList();
+   int idx=lines.FindIndex(x=>x.Trim().StartsWith("状态根"));
+   string want="状态根: "+root.Replace('\\','/');
+   bool changed=false;
+   if(idx>=0){if(lines[idx].Trim()!=want){lines[idx]=want;changed=true;}}
+   else{while(lines.Count>0&&lines[lines.Count-1].Trim()=="")lines.RemoveAt(lines.Count-1);lines.Add(want);lines.Add("");changed=true;}
+   if(changed){try{File.WriteAllText(f,String.Join("\r\n",lines),utf);}catch{}}
+  }catch{}
+  foreach(string sub in new[]{"_运行状态","_同步"}){
+   try{
+    string src=Path.Combine(wd,sub);if(!Directory.Exists(src))continue;
+    string dst=Path.Combine(root,sub);if(Directory.Exists(dst))continue;
+    Directory.CreateDirectory(root);Directory.Move(src,dst);
+   }catch{}
+  }
+  return root;
+ }
+ static string SyncSha(string p){
+  try{using(var sha=System.Security.Cryptography.SHA256.Create())using(var st=File.OpenRead(p))return BitConverter.ToString(sha.ComputeHash(st)).Replace("-","").ToLowerInvariant();}catch{return "";}
+ }
+ static void SyncAppend(string wd,string origin,string skill,string artifact,string path){
+  try{
+   Directory.CreateDirectory(Path.GetDirectoryName(SyncEventFile(wd)));
+   var rec=new Dictionary<string,object>{{"ts",DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")},{"origin",origin},{"skill",skill},{"artifact",artifact},{"path",path},{"sha256",File.Exists(path)?SyncSha(path):""},{"version","0.4.55"}};
+   File.AppendAllText(SyncEventFile(wd),json.Serialize(rec)+"\r\n",utf);
+  }catch{}
+ }
+ static object SyncPull(){
+  string wd=SyncLocate();if(!Directory.Exists(wd))return new{ok=false,workdir=wd,reason="未找到考生工作目录"};
+  string prof=Path.Combine(wd,"我的画像.md"),cards=Path.Combine(wd,"岗位方向卡.json"),ledger=Path.Combine(wd,"我的投递.csv"),mats=Path.Combine(wd,"素材池.md"),ev=SyncEventFile(wd);
+  var cvs=new List<object>();
+  try{string cd=Path.Combine(wd,"求职材料");if(Directory.Exists(cd))foreach(var f in Directory.GetFiles(cd).OrderByDescending(x=>File.GetLastWriteTimeUtc(x)).Take(30))cvs.Add(new{name=Path.GetFileName(f),path=f,sha256=SyncSha(f)});}catch{}
+  var events=new List<object>();
+  try{if(File.Exists(ev))foreach(string line in File.ReadAllLines(ev,utf).Reverse().Take(40).Reverse())if(line.Trim().Length>0)events.Add(json.DeserializeObject(line));}catch{}
+  return new{ok=true,workdir=wd,profile=File.Exists(prof)?Read(prof):"",cards=File.Exists(cards)?Read(cards):"",materials=File.Exists(mats)?Read(mats):"",ledger=File.Exists(ledger)?Read(ledger):"",cvs=cvs,events=events,eventsSha=File.Exists(ev)?SyncSha(ev):""};
+ }
+ static object SyncPush(string body){
+  string wd=SyncLocate();if(!Directory.Exists(wd))return new{ok=false,workdir=wd,reason="未找到考生工作目录，请先绑定"};
+  var d=json.Deserialize<Dictionary<string,object>>(body??"");if(d==null)throw new Exception("同步内容不是有效对象。");
+  string prof=Path.Combine(wd,"我的画像.md");
+  string old=File.Exists(prof)?Read(prof):"";
+  var lines=old.Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries).ToList();
+  int changed=0;
+  foreach(var kv in d){
+   string k=Convert.ToString(kv.Key),v=Convert.ToString(kv.Value??"").Replace("\r"," ").Replace("\n"," ");
+   if(String.IsNullOrWhiteSpace(k)||k=="dir"||k.EndsWith(".json")||k.EndsWith(".md"))continue;
+   string prefix=k+"：";int idx=lines.FindIndex(x=>x.StartsWith(prefix)||x.StartsWith(k+":"));
+   if(idx>=0){if(lines[idx]!=prefix+v){lines[idx]=prefix+v;changed++;}}
+   else{lines.Add(prefix+v);changed++;}
+  }
+  if(changed>0){
+   if(File.Exists(prof)){try{File.Copy(prof,prof+".bak-"+DateTime.Now.ToString("yyyyMMdd-HHmmss"),false);}catch{}}
+   Write(prof,String.Join("\r\n",lines)+"\r\n");SyncAppend(wd,"workbench","LYCampus","画像写回",prof);
+  }
+  string mirror=Path.Combine(data,"定位成果");Directory.CreateDirectory(mirror);
+  try{Write(Path.Combine(mirror,"我的画像.md"),File.Exists(prof)?Read(prof):"");}catch{}
+  foreach(string fn in new[]{"岗位方向卡.json","素材池.md"}){
+   if(!d.ContainsKey(fn))continue;
+   string p=Path.Combine(wd,fn),val=Convert.ToString(d[fn]??"");
+   if(p!=Path.Combine(mirror,fn)){Write(p,val);Write(Path.Combine(mirror,fn),val);}
+   SyncAppend(wd,"workbench","LYCampus",fn,p);
+  }
+  return new{ok=true,workdir=wd,changed=changed};
+ }
+ // 0.4.67 · 投递看板改完自动回写《我的投递.csv》（17 列台账）：先备份旧文件再写，并记同步事件
+ static object LedgerPush(string body){
+  string wd=SyncLocate();if(!Directory.Exists(wd))return new{ok=false,reason="未找到考生工作目录"};
+  string csv=body??"";
+  if(csv.Length>3000000)throw new Exception("台账内容过大（上限 3 MB）。");
+  string ledger=Path.Combine(wd,"我的投递.csv");
+  if(File.Exists(ledger)){try{File.Copy(ledger,ledger+".bak-"+DateTime.Now.ToString("yyyyMMdd-HHmmss"),true);}catch{}}
+  Write(ledger,csv);
+  SyncAppend(wd,"workbench","LYCampus","我的投递.csv",ledger);
+  return new{ok=true,path=ledger,bytes=System.Text.Encoding.UTF8.GetByteCount(csv)};
+ }
+ static object SyncBind(string p){
+  string wd=(p??"").Trim();if(wd.Length<2||!Directory.Exists(wd))throw new Exception("请选择存在的考生工作目录。");
+  Write(Path.Combine(data,"考生工作目录.txt"),wd);
+  EnsureStateAnchor();
+  return SyncPull();
+ }
+ static object SyncDaily(){
+  string wd=SyncLocate();if(!Directory.Exists(wd))return new{ok=false,workdir=wd,reason="未找到考生工作目录"};
+  string[] cands={Path.Combine(wd,"我的日报.md"),Path.Combine(wd,"每日校招汇总.md")};
+  string p="";foreach(string x in cands)if(File.Exists(x)){p=x;break;}
+  return new{ok=true,workdir=wd,path=p,text=p!=""?Read(p):"",sha256=p!=""?SyncSha(p):""};
+ }
  static bool AfProfileSave(string body){
   Dictionary<string,object> d=null;
   try{d=json.Deserialize<Dictionary<string,object>>(body??"");}catch{}
@@ -192,7 +365,7 @@ partial class LY{
   if(File.Exists(path)){try{File.Copy(path,path+".bak-"+DateTime.Now.ToString("yyyyMMdd-HHmmss"),false);}catch{}}
   Write(path,json.Serialize(d));return true;
  }
- static string AfSkillDir(){return Path.Combine(SkillRoot(),"LYSKILL-apply");}
+ static string AfSkillDir(){return SkillFind("LYSKILL-apply")??Path.Combine(SkillRoot(),"LYSKILL-apply");}
  static string AfApplyRun(){return Path.Combine(AfSkillDir(),"scripts","apply_run.py");}
  static string AfAutoFillScript(){return Path.Combine(AfSkillDir(),"scripts","autofill.py");}
  static string AfManualScript(){return Path.Combine(AfSkillDir(),"scripts","manual_sheet.py");}
@@ -320,7 +493,8 @@ partial class LY{
   }
   if(prof==null){
    prof=new Dictionary<string,object>();created=true;changed=true;
-   string tpl=Path.Combine(SkillRoot(),"resume-autofill-agent","assets","candidate-profile-template.json");
+   string raDir=SkillFind("resume-autofill-agent")??Path.Combine(SkillRoot(),"resume-autofill-agent");
+   string tpl=Path.Combine(raDir,"assets","candidate-profile-template.json");
    if(File.Exists(tpl)){try{var t=json.Deserialize<Dictionary<string,object>>(Read(tpl));if(t!=null)prof=t;}catch{}}
   }
   string[][] map={
@@ -380,10 +554,144 @@ partial class LY{
   }catch(Exception ex){return "（报告读取失败："+ex.Message+"）";}
  }
 
+ // 0.4.57 · 用报告「规则库未命中」字段标签调 API 生成补充映射表（只送标签，真值仍本机注入）
+ // 0.4.62 修两点：① 模型返回键名须在「本机档案键 ∪ 基础表键」内，否则拒收并计数 ② 历次补充累积合并，不再每轮覆盖
+ static int apiMapNew=0,apiMapTotal=0,apiMapRej=0;
+ static string ApiNorm(string s){
+  if(String.IsNullOrEmpty(s))return "";
+  string t=System.Text.RegularExpressions.Regex.Replace(s,"[*＊：:]","");
+  t=System.Text.RegularExpressions.Regex.Replace(t,"[-－]","");
+  t=System.Text.RegularExpressions.Regex.Replace(t,"[（(][^）)]*[)）]","");
+  t=System.Text.RegularExpressions.Regex.Replace(t,@"[\s　]+","");
+  return t.ToLowerInvariant();
+ }
+ static HashSet<string> AfProfileKeys(){
+  var ks=new HashSet<string>();
+  try{
+   if(File.Exists(AfProfileFile())){
+    var d=json.Deserialize<Dictionary<string,object>>(Read(AfProfileFile()));
+    if(d!=null)foreach(var kv in d){string k=Convert.ToString(kv.Key);if(k.Length>0&&!k.StartsWith("_"))ks.Add(k);}
+   }
+  }catch{}
+  return ks;
+ }
+ static string ApiBuildTable(string report){
+  apiMapNew=0;apiMapTotal=0;apiMapRej=0;
+  if(!ApiEnabled()||String.IsNullOrEmpty(report)||!File.Exists(report))return "";
+  try{
+   var d=json.Deserialize<Dictionary<string,object>>(Read(report));
+   var miss=d!=null&&d.ContainsKey("规则库未命中")?d["规则库未命中"] as object[]:null;
+   var labels=new List<string>();
+   if(miss!=null)foreach(var m in miss){string sv=Convert.ToString(m);if(sv.Length>=2&&sv.Length<=80&&!labels.Contains(sv))labels.Add(sv);}
+   if(labels.Count==0)return "";
+   string baseTable=Path.Combine(AfSkillDir(),"assets","字段映射_通用.json");
+   var tbl=File.Exists(baseTable)?json.Deserialize<Dictionary<string,object>>(Read(baseTable)):null;
+   if(tbl==null)tbl=new Dictionary<string,object>();
+   var baseFields=new List<object>();
+   if(tbl.ContainsKey("fields")&&tbl["fields"] is object[])baseFields.AddRange((object[])tbl["fields"]);
+   var baseLabelIdx=new Dictionary<string,string>();
+   var valid=AfProfileKeys();
+   foreach(var it in baseFields){
+    var m=it as Dictionary<string,object>;if(m==null)continue;
+    string ky=m.ContainsKey("键")?Convert.ToString(m["键"]):"";
+    if(ky.Length>0)valid.Add(ky);
+    var tg=m.ContainsKey("标签")?m["标签"] as object[]:null;
+    if(tg!=null)foreach(var t in tg){string n=ApiNorm(Convert.ToString(t));if(n.Length>0&&ky.Length>0&&!baseLabelIdx.ContainsKey(n))baseLabelIdx[n]=ky;}
+   }
+   if(valid.Count==0)return "";
+   string outp=Path.Combine(AfWork(),"字段映射_模型补充.json");
+   // 继承上一轮已采纳的模型补充（基础表标签索引里没有的才算补充）
+   var merged=new Dictionary<string,string>();
+   var mergedNorm=new HashSet<string>();
+   if(File.Exists(outp)){
+    try{
+     var old=json.Deserialize<Dictionary<string,object>>(Read(outp));
+     var of=old!=null&&old.ContainsKey("fields")?old["fields"] as object[]:null;
+     if(of!=null)foreach(var it in of){
+      var m=it as Dictionary<string,object>;if(m==null)continue;
+      string ky=m.ContainsKey("键")?Convert.ToString(m["键"]):"";
+      if(ky.Length==0||!valid.Contains(ky))continue;
+      var tg=m.ContainsKey("标签")?m["标签"] as object[]:null;
+      if(tg==null)continue;
+      foreach(var t in tg){
+       string lb=Convert.ToString(t);string n=ApiNorm(lb);
+       if(lb.Length<2||lb.Length>80||n.Length==0)continue;
+       if(baseLabelIdx.ContainsKey(n)||mergedNorm.Contains(n))continue;
+       merged[lb]=ky;mergedNorm.Add(n);
+      }
+     }
+    }catch{}
+   }
+   int priorCount=merged.Count;
+   // 只把「基础表和历史补充里都没有的新标签」发给模型（避免每轮重复请求）
+   var fresh=new List<string>();
+   foreach(var lb in labels){
+    string n=ApiNorm(lb);
+    if(n.Length==0||baseLabelIdx.ContainsKey(n)||mergedNorm.Contains(n))continue;
+    fresh.Add(lb);
+   }
+   int rej=0;string map="";
+   if(fresh.Count>0)map=ApiMapJson(fresh,valid,out rej);
+   apiMapRej=rej;
+   if(!String.IsNullOrEmpty(map)){
+    var mp=json.Deserialize<Dictionary<string,string>>(map);
+    if(mp!=null)foreach(var kv in mp){
+     string n=ApiNorm(kv.Key);
+     if(n.Length==0||baseLabelIdx.ContainsKey(n)||mergedNorm.Contains(n))continue;
+     if(String.IsNullOrEmpty(kv.Value)||!valid.Contains(kv.Value))continue;
+     merged[kv.Key]=kv.Value;mergedNorm.Add(n);
+    }
+   }
+   if(merged.Count==0)return "";
+   apiMapTotal=merged.Count;apiMapNew=merged.Count-priorCount;
+   // 组装：基础表全量 + 模型补充（同键则并入标签，否则新建条目）
+   var rebuilt=new List<Dictionary<string,object>>();
+   foreach(var it in baseFields){
+    var m=it as Dictionary<string,object>;if(m==null)continue;
+    var copy=new Dictionary<string,object>();
+    foreach(var kv in m)copy[kv.Key]=kv.Value;
+    rebuilt.Add(copy);
+   }
+   foreach(var kv in merged){
+    string lb=kv.Key,ky=kv.Value;
+    if(ky==null||ky.Length==0)continue;
+    bool put=false;
+    foreach(var f in rebuilt){
+     if(!f.ContainsKey("键")||Convert.ToString(f["键"])!=ky)continue;
+     var cur=f.ContainsKey("标签")?f["标签"] as object[]:null;
+     var lst=new List<object>();if(cur!=null)lst.AddRange(cur);
+     bool dup=false;foreach(var x in lst)if(ApiNorm(Convert.ToString(x))==ApiNorm(lb))dup=true;
+     if(!dup)lst.Add(lb);
+     f["标签"]=lst.ToArray();put=true;break;
+    }
+    if(!put)rebuilt.Add(new Dictionary<string,object>{{"键",ky},{"标签",new object[]{lb}},{"类型","文本"},{"必填",false},{"来源","模型补充"}});
+   }
+   tbl["fields"]=rebuilt.ToArray();
+   Write(outp,json.Serialize(tbl));
+   return outp;
+  }catch{return "";}
+ }
+ static string AfBridge(){try{string ra=SkillFind("resume-autofill-agent")??Path.Combine(SkillRoot(),"resume-autofill-agent");return Path.Combine(ra,"scripts","browser-bridge","browser_bridge.js");}catch{return "";}}
+ static string AfGates(){return Path.Combine(AfSkillDir(),"scripts","apply_gates.py");}
+ // 0.4.56 · G3/G4 回写 apply_gates.py（G0 仍只由 --prep 产出，禁止 --mark G0）
+ static object AfGateMark(string s){
+  string[] p=(s??"").Split('|');if(p.Length<3)return new{ok=false,reason="参数不足"};
+  string gate=p[0].Trim().ToUpperInvariant(),jobId=p[1].Trim(),result=p[2].Trim();
+  if(gate!="G3"&&gate!="G4")return new{ok=false,reason="只允许 G3/G4"};
+  if(result!="pass"&&result!="wait"&&result!="fail")return new{ok=false,reason="结果无效"};
+  string gates=AfGates();if(!File.Exists(gates))return new{ok=false,reason="未安装 apply_gates.py"};
+  string wd=SyncLocate();if(!Directory.Exists(wd))return new{ok=false,reason="未找到考生工作目录"};
+  string py=AfPick(false);if(py=="")return new{ok=false,reason="未找到 Python 解释器"};
+  string co,ro,u,cv,md;AfFindJob(jobId,out co,out ro,out u,out cv,out md);
+  string args=AfQ(gates)+" --mark "+gate+" --result "+result+" --workdir "+AfQ(wd)+" --company "+AfQ(co)+" --job "+AfQ(ro)+" --note "+AfQ("工作台登记");
+  string o;int c=AfExec(py,args,AfWork(),60000,false,out o);
+  return new{ok=c==0,code=c,log=o.Length>600?o.Substring(o.Length-600):o};
+ }
  static object AfCheck(){
   string py=AfPick(false);
   bool pw=py!=""&&AfHasPlaywright(py);
   bool skill=File.Exists(AfApplyRun());
+  bool bridge=File.Exists(AfBridge())&&Find("node")!="";
   bool sheet=File.Exists(AfManualScript())&&File.Exists(AfSheetScript());
   int profile=0;
   bool hasProfile=File.Exists(AfProfileFile());
@@ -400,7 +708,7 @@ partial class LY{
    }
   }catch{}
   bool builtin=py!=""&&py.Equals(AfRuntimePy(),StringComparison.OrdinalIgnoreCase);
-  lock(afSync){return new{python=py,playwright=pw,builtin=builtin,skill=skill,sheet=sheet,edge=AfHasEdge(),profile=profile,hasProfile=hasProfile,workProfile=wb,busy=afBusy,installing=afInstalling,kind=afKind,stage=afStage,code=afCode,log=afLog,job=afJob,shot=afShot,report=afReport,workdir=AfWork()};}
+  lock(afSync){return new{python=py,playwright=pw,builtin=builtin,skill=skill,bridge=bridge,sheet=sheet,edge=AfHasEdge(),profile=profile,hasProfile=hasProfile,workProfile=wb,busy=afBusy,installing=afInstalling,kind=afKind,stage=afStage,code=afCode,log=afLog,job=afJob,shot=afShot,report=afReport,workdir=AfWork()};}
  }
 
  static string AfStart(string kind,string jobId){
@@ -433,12 +741,28 @@ partial class LY{
   string py2=AfPick(false);
   if(py2=="")throw new Exception("未找到 Python 解释器。");
   if(kind=="prepare"){
+   string co,ro,u,cv2,md;AfFindJob(jobId,out co,out ro,out u,out cv2,out md);
+   // 0.4.56 · G0 静默预备：apply_gates.py --prep 产出放行，拦下则真停（禁止 --mark G0 伪造放行）
+   string wd=SyncLocate();
+   if(!Directory.Exists(wd))throw new Exception("未找到考生工作目录，请先在「连接与设置 → 绑定考生工作目录」绑定。");
+   string gates=AfGates();
+   if(File.Exists(gates)){
+    AfSet("正在做 G0 静默预备（简历版本 / 志愿额度 / 数字核对回执 / 资格预筛）…");
+    string gargs=AfQ(gates)+" --prep --workdir "+AfQ(wd)+" --company "+AfQ(co)+" --job "+AfQ(ro);
+    if(!String.IsNullOrEmpty(u))gargs+=" --url "+AfQ(u);
+    string go;int gc=AfExec(py2,gargs,AfWork(),180000,true,out go);
+    if(gc!=0){
+     lock(afSync){afCode=gc.ToString();}
+     AfSay(go.Length>4000?go.Substring(go.Length-4000):go);
+     AfSet(gc==3?"G0 硬闸拦下：未放行，不进入填表。按上方关卡卡补齐后重试。":"G0 静默预备未完成（退出码 "+gc+"）。");
+     return;
+    }
+    AfSay("G0 静默预备放行。");
+   }
    AfSet("正在打开专属登录浏览器…");
    string o;int c=AfExec(py2,AfQ(AfApplyRun())+" --prepare-only --recover",AfWork(),180000,true,out o);
    lock(afSync){afCode=c.ToString();}
-   if(c==0){
-    try{string co,ro,u,cv2,md;AfFindJob(jobId,out co,out ro,out u,out cv2,out md);if(u!="")AfCdpOpen(u);}catch{}
-   }
+   if(c==0&&!String.IsNullOrEmpty(u)){try{AfCdpOpen(u);}catch{}}
    AfSet(c==0?"登录浏览器已打开，并已尝试打开本岗位官网（若窗口空白，请把岗位链接粘到地址栏）。登录并核对岗位页后，回工作台点「自动填写」。":"打开登录浏览器失败（退出码 "+c+"），请看下方输出。");
    return;
   }
@@ -454,6 +778,9 @@ partial class LY{
    string report=Path.Combine(AfWork(),"填表报告_"+stamp+".json");
    string shot="已填_"+stamp+".png";
    string args=AfQ(AfApplyRun())+" --url "+AfQ(url)+" --profile "+AfQ(AfProfileFile())+" --workdir "+AfQ(AfWork())+" --company "+AfQ(company)+" --job "+AfQ(role)+" --student --out "+AfQ(report)+" --screenshot "+AfQ(shot)+" --recover";
+   string extraTable=Path.Combine(AfWork(),"字段映射_模型补充.json");
+   if(!File.Exists(extraTable))extraTable="";
+   if(extraTable!="")args+=" --table "+AfQ(extraTable);
    AfSet("正在接管登录浏览器并按档案填表（最多 10 分钟）…");
    string o;int c=AfExec(py,args,AfWork(),600000,true,out o);
    lock(afSync){afCode=c.ToString();afShot="";afReport="";}
@@ -461,7 +788,11 @@ partial class LY{
    foreach(string p2 in cands)if(File.Exists(p2)){lock(afSync){afShot=p2;break;}}
    string summary=AfReportSummary(report);
    if(summary.Length>0){AfSay("—— 报告摘要 ——");AfSay(summary);lock(afSync){afReport=summary;}}
-   AfSet(c==0?"已填完并停在提交前。请到登录浏览器窗口核对，提交由本人完成。":"未完成（退出码 "+c+"）。看下方输出。");
+   string built=ApiBuildTable(report);
+   if(built!=""&&apiMapNew>0)AfSay(("已用大模型 API 生成键名映射建议：本轮新增 "+apiMapNew+" 条，累计 "+apiMapTotal+" 条"+(apiMapRej>0?"（模型给出、但不在本机档案键名里的 "+apiMapRej+" 条已拒绝）":"")+"。只送字段标签，值仍从本机档案读取。再点一次「自动填写」即可应用；提交由本人完成。"));
+   AfSet(c==0?(built!=""&&apiMapNew>0?"已填完并停在提交前，并新增 "+apiMapNew+" 条 API 映射建议（累计 "+apiMapTotal+" 条）：再点一次「自动填写」应用后核对，提交由本人完成。":"已填完并停在提交前。请到登录浏览器窗口核对，提交由本人完成。"):
+    c==4?"自动填写未启用（缺少 playwright）。已降级：请点页面上方「打开网申填写清单（手动逐项复制）」照清单填写，提交由本人完成。":
+    "未完成（退出码 "+c+"）。自动填写卡住时请点页面上方「打开网申填写清单（手动逐项复制）」降级，不静默重试。");
    return;
   }
   if(kind=="sheet"){

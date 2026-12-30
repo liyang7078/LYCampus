@@ -39,13 +39,25 @@ if(!read(path.join(base,'chat.js')).includes('function chosenOpts(')||!read(path
 if(!read(path.join(base,'style.css')).includes('@media(max-height:800px){#side button{padding:5px 9px}')||!read(path.join(base,'style.css')).includes('@media(max-height:820px){#side button{padding:5px 8px}#side .cap{margin:4px 10px 2px}}'))throw Error('缺少 0.4.51 侧栏分组常显')
 if(!read(path.join(app,'agents.cjs')).includes("kind==='error'")||!read(path.join(app,'agents.cjs')).includes('function sessionGone(')||!read(path.join(app,'agents.cjs')).includes('function errHint('))throw Error('缺少 0.4.52 智能体报错透出与会话失效识别')
 if(!read(path.join(path.dirname(csharpFile),'AgentStream.cs')).includes('kind=="error"')||!read(path.join(path.dirname(csharpFile),'Integration.cs')).includes('static bool SessionGone('))throw Error('缺少 0.4.52 错误解析与会话失效识别（Windows 源码）')
-if(!read(path.join(base,'jobs.js')).includes('function fpRender(')||!read(path.join(base,'match.js')).includes('data-i="__why"')||!read(path.join(base,'track.js')).includes('function tFilterOpen(')||!read(path.join(base,'style.css')).includes('.trackTable .colRole{min-width:300px}'))throw Error('缺少 0.4.52 表头筛选与看板布局')
+if(!read(path.join(base,'jobs.js')).includes('function fpRender(')||!read(path.join(base,'track.js')).includes('function tFilterOpen(')||!read(path.join(base,'style.css')).includes('.trackTable .colRole{min-width:300px}'))throw Error('缺少 0.4.52 表头筛选与看板布局')
 if(!read(path.join(base,'sheets.js')).includes('function infoRow(')||!read(path.join(path.dirname(csharpFile),'ResumeFiles.cs')).includes("info=p[0]=='i'"))throw Error('缺少 0.4.53 简历基础信息两列网格排版')
 if(!read(path.join(base,'coach.js')).includes('function dailyDue(')||!read(path.join(base,'coach.js')).includes('function dailyList(')||!read(path.join(base,'style.css')).includes('.dailyDue.urgent'))throw Error('缺少 0.4.54 日常跟进条件筛选与截止倒计时')
 
 
 
-if(!read(path.join(base,'app.js')).includes("APP_VER='0.4.54'"))throw Error('Review version before switching')
+if(read(path.join(base,'chat.js')).includes('skillBar')||read(path.join(base,'style.css')).includes('.skillBar'))throw Error('0.4.69 底部技能条应已全部移除')
+if(!read(path.join(base,'chat.js')).includes("if(k!=='skills'||"))throw Error('0.4.69 仅技能库显示底部对话框')
+if(read(path.join(base,'studio.js')).includes('function cvOverview(')||read(path.join(base,'studio.js')).includes('function dirVersionBar(')||read(path.join(base,'studio.js')).includes('function cvLibrary('))throw Error('0.4.70 简历管理旧版概览 / 方向条 / 版本库应已移除')
+if(!read(path.join(base,'studio.js')).includes('function cvTodoInner(')||!read(path.join(base,'studio.js')).includes('function cvCmdDialog(')||!read(path.join(base,'studio.js')).includes('function cvInboxLoad(')||!read(path.join(base,'studio.js')).includes('用 LYSKILL-resume 技能，按下面的岗位 JD'))throw Error('0.4.70 缺少待定制 / 定制指令 / 新简历识别条')
+if(!read(path.join(base,'studio.js')).includes("let j=c.job?job(c.job):null;db.target=(j&&j.status<3)?j.id:'';db.dir='';db.base=id;studioLaunch(false,true)"))throw Error('0.4.70 改字需继承岗位语境（岗位专版改字后仍用于本岗）')
+if(read(path.join(base,'style.css')).includes('.cvOverview{'))throw Error('0.4.70 style.css 旧概览样式应已移除')
+if(!read(path.join(base,'style.css')).includes('.cvCard{')||!read(path.join(base,'style.css')).includes('.cvTodo{'))throw Error('0.4.70 style.css 缺少待定制 / 卡片样式')
+if(!read(path.join(base,'app.js')).includes("if(k==='edit')setTimeout(()=>{if(page==='edit'&&typeof cvInboxLoad==='function')cvInboxLoad()},0);"))throw Error('0.4.70 app.js 缺少进入简历管理页时扫描新简历')
+if(!read(path.join(base,'app.js')).includes("APP_VER='0.4.71'"))throw Error('Review version before switching')
+if(!read(path.join(base,'app.js')).includes("function strFp(")||!read(path.join(base,'app.js')).includes("function lyBanner(")||!read(path.join(base,'app.js')).includes("function lyNoteOf("))throw Error('0.4.71 缺少 LYSKILL 刚写入横幅 / 受管文件指纹')
+if(!read(path.join(base,'app.js')).includes("strFp(r.ledger)")||!read(path.join(base,'app.js')).includes("lyNoteOf(r)"))throw Error('0.4.71 syncPull 缺少受管文件指纹判据 / lyskill 事件读取')
+if(!read(path.join(base,'app.js')).includes("if(typeof lyBanner==='function'){let _lb=lyBanner(k);if(_lb)$('main').insertAdjacentHTML('afterbegin',_lb)}"))throw Error('0.4.71 go() 未渲染 LYSKILL 刚写入横幅')
+if(!read(path.join(base,'studio.js')).includes("if(!cvs.length)return out+'<div id=\"cvList\"><p class=\"cvEmptyLine\">"))throw Error('0.4.71 简历管理空态下也要显示分类筛选行')
 fs.mkdirSync(dir,{recursive:true})
 for(let file of [...names,'reader.js','style.css','LY.png','pdf.mjs','pdf.worker.mjs','cmaps']){
  if(file==='cmaps'){
@@ -57,7 +69,7 @@ fs.copyFileSync(path.join(src,'licenses','PDFjs.txt'),path.join(dir,'PDFjs.txt')
 fs.copyFileSync(path.join(base,'platform-page.js'),path.join(app,'platform-page.js'))
 fs.copyFileSync(path.join(base,'LY.png'),path.join(app,'avatar.png')) // 打包图标与界面 Logo 同图，仓库不重复存一份
 const sha=Object.fromEntries([...names,'style.css','reader.js','LY.png','pdf.mjs','pdf.worker.mjs'].map(k=>[k,digest(path.join(base,k))]))
-fs.writeFileSync(baseline,JSON.stringify({version:'0.4.54',names,sha,platform:digest(path.join(app,'platform-page.js'))},null,2))
+fs.writeFileSync(baseline,JSON.stringify({version:'0.4.71',names,sha,platform:digest(path.join(app,'platform-page.js'))},null,2))
 fs.writeFileSync(dest,doc.replace('<script src=affields.js>','<script src="fflate.js"></script><script src=affields.js>').replace('<script>boot()','<script src="mac.js"></script><script>boot()'))
 const {sha:expected,names:mods,platform}=JSON.parse(fs.readFileSync(baseline,'utf8'))
 if(digest(path.join(app,'platform-page.js'))!==platform)throw Error('Platform adapter changed')

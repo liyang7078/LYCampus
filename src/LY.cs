@@ -12,9 +12,9 @@ using System.Diagnostics;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly: System.Reflection.AssemblyTitle("LY 求职工作台")]
-[assembly: System.Reflection.AssemblyVersion("0.4.54")]
-[assembly: System.Reflection.AssemblyFileVersion("0.4.54")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.4.54")]
+[assembly: System.Reflection.AssemblyVersion("0.4.70")]
+[assembly: System.Reflection.AssemblyFileVersion("0.4.70")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.4.70")]
 partial class LY : Form {
  static string root=AppDomain.CurrentDomain.BaseDirectory;
  static string home;
@@ -36,6 +36,7 @@ partial class LY : Form {
  lab=argv.Contains("--lab");Application.EnableVisualStyles();
  try{InitStorage();}catch(Exception ex){Report("工作台目录不可用，请检查磁盘与写入权限。\n"+ex.Message);return;}
  data=Path.Combine(home,"资料");files=Path.Combine(data,"文件");
+ try{if(!lab&&!IsTestBuild())EnsureStateAnchor();}catch{}
  try{foreach(string d in new[]{data,files})Directory.CreateDirectory(d);
  using(var session=new FileStream(Path.Combine(home,"session.lock"),FileMode.OpenOrCreate,FileAccess.Write,FileShare.None))Application.Run(new LY());}
  catch(Exception e){Report("请确认客户端没有重复打开，且本机目录可写。\n"+e.Message);}
@@ -49,7 +50,7 @@ partial class LY : Form {
  }
  [System.Runtime.InteropServices.DllImport("user32.dll")]static extern uint GetDpiForSystem();
  LY(){
- Text="LY 求职工作台    0.4.54    /    本机版";AutoScaleMode=AutoScaleMode.None;
+ Text="LY 求职工作台    0.4.70    /    本机版";AutoScaleMode=AutoScaleMode.None;
  double scale=1;try{scale=GetDpiForSystem()/96.0;}catch(EntryPointNotFoundException){}
  var area=Screen.PrimaryScreen.WorkingArea;
  Width=Math.Min((int)(1540*scale),area.Width-24);Height=Math.Min((int)(970*scale),area.Height-22);
@@ -140,7 +141,7 @@ partial class LY : Form {
 #endif
  if(!File.Exists(Path.Combine(root,"ui","app.js"))){
  var bundle=new StringBuilder();
- foreach(string name in new[]{"affields","app","resumes","jobs","match","position","coach","chat","intake","bots","delivery","modules","training","sheets","studio","track","platforms","autofill","conversation","checkup","onboard","afprofile"}){
+ foreach(string name in new[]{"affields","app","resumes","jobs","match","position","coach","chat","intake","bots","delivery","modules","sheets","studio","track","platforms","autofill","conversation","checkup","onboard","afprofile"}){
  using(var stream=typeof(LY).Assembly.GetManifestResourceStream("scripts."+name+".js"))
  using(var sr=new StreamReader(stream,utf)){bundle.AppendLine(sr.ReadToEnd());bundle.AppendLine(";");}}
  bundle.AppendLine("boot().catch(e=>toast(e.message))");
@@ -167,7 +168,7 @@ partial class LY : Form {
  }
  async System.Threading.Tasks.Task<object> Command(string op,string s){
  string state=Path.Combine(data,"工作台.json");
- if(lab&&new[]{"go","browser","pack","eject","candidate","rankStart","rankData","resume","table","launchLab","autoFillStart"}.Contains(op))throw new Exception("当前为隔离测试区。");
+ if(lab&&new[]{"go","browser","pack","eject","candidate","rankStart","rankData","resume","table","launchLab","autoFillStart","gateMark","syncPull","syncPush","ledgerPush","syncBind","cvBaseFile","syncDaily","apiConfigSet","apiProbe"}.Contains(op))throw new Exception("当前为隔离测试区。");
  switch(op){
  case "version":return CurrentVersion();
  case "updateCheck":if(lab||IsTestBuild())return new Dictionary<string,object>{{"ok",true},{"current",CurrentVersion()},{"latest",CurrentVersion()},{"latestClean",CurrentVersion()},{"newer",false},{"offline",true},{"note",""},{"page","https://github.com/"+RepoOwner+"/"+RepoName+"/releases"},{"setup",""},{"checkedAt",DateTime.Now.ToString("yyyy-MM-dd HH:mm")}};return FetchUpdate();
@@ -200,12 +201,12 @@ case "cancelAgent":return CancelAgent(s);
 case "sheet":case "refreshSheet":RenderSheet(s,op=="refreshSheet");return true;
 case "docxOut":return WordCV(s);
 case "revealCV":Process.Start("explorer.exe","/select,\""+CheckedAttachment(s)+"\"");return true;
- case "init":return new{skills=SkillList(),skillInfo=SkillInfo(),skillDir=SkillRoot(),skillWork=SkillWork(),modules=GetModules(),restore=lab?"":Read(Path.Combine(home,"待核对的回答.json")),lab=lab,index=lab?Read(LabIndex()):"",linked=!lab&&Linked(),catalog=lab?new string[0]:Catalog(),state=Read(state),folder=data,incoming=incoming,cvDir=cvDir,agents=lab?new Dictionary<string,string>():Detect(),agentInfo=lab?new Dictionary<string,object>():AgentInfo(false),pack=PackName(),terms=Terms(),test=IsTestBuild()};
+ case "init":return new{stateRoot=lab?"":EnsureStateAnchor(),skills=SkillList(),skillInfo=SkillInfo(),sources=SkillSourcesInfo(),skillDir=SkillRoot(),skillWork=SkillWork(),modules=GetModules(),restore=lab?"":Read(Path.Combine(home,"待核对的回答.json")),lab=lab,index=lab?Read(LabIndex()):"",linked=!lab&&Linked(),catalog=lab?new string[0]:Catalog(),state=Read(state),folder=data,incoming=incoming,cvDir=cvDir,agents=lab?new Dictionary<string,string>():Detect(),agentInfo=lab?new Dictionary<string,object>():AgentInfo(false),pack=PackName(),terms=Terms(),test=IsTestBuild()};
  case "candidate":return Candidate(s);
  case "terms":return Terms();
  case "pack":return SetPack();
  case "eject":File.Delete(Path.Combine(home,"adapter.path"));return true;
- case "agentProbe":if(lab)return new{agents=new Dictionary<string,string>(),info=new Dictionary<string,object>()};return new{agents=Detect(),info=AgentInfo(true)};
+ case "agentProbe":if(lab)return new{agents=new Dictionary<string,string>(),info=new Dictionary<string,object>()};return await System.Threading.Tasks.Task.Run(()=>AgentProbe(s=="force"));
  case "envInfo":return EnvInfo();
  case "installAgent":{if(lab)throw new Exception("当前为隔离测试区。");StartCliInstall((s??"").Trim());return true;}
  case "installAgentStatus":return CliInstallStatus();
@@ -214,13 +215,31 @@ case "revealCV":Process.Start("explorer.exe","/select,\""+CheckedAttachment(s)+"
  case "autoFillCheck":return AfCheck();
  case "autoFillStart":{if(lab)throw new Exception("当前为隔离测试区。");string[] p=(s??"").Split('|');return AfStart(p[0].Trim(),p.Length>1?p[1].Trim():"");}
  case "autoFillStatus":return AfStatus();
+ case "gateMark":if(lab)throw new Exception("当前为隔离测试区。");return AfGateMark(s);
  case "profileGet":return AfProfileLoad();
  case "profilePut":return AfProfileSave(s);
  case "profileInfo":return AfProfileInfo();
  case "resumeScan":return AfResumeScan();
+ case "cvInbox":return AfResumeInbox();
+ case "cvBaseFile":if(lab)throw new Exception("当前为隔离测试区。");return AfBaseFile(s);
  case "resumeTake":{string[] rt=(s??"").Split('|');int rw=0;int.TryParse(rt[0],out rw);return AfResumeTake(rw,rt.Length>1?rt[1]:"");}
  case "readModulesAuto":return AfZipAuto();
  case "goalFiles":return AfGoalFiles();
+ case "skillScan":return SkillScan();
+ case "skillAddSource":return SkillAddSource();
+ case "skillAddSourcePath":if(lab||IsTestBuild())throw new Exception("当前为隔离测试区。");return SkillAddSourcePath(s);
+ case "skillRemoveSource":return SkillRemoveSource(s);
+ case "apiConfigGet":return ApiConfigGet();
+ case "apiConfigSet":if(lab)throw new Exception("当前为隔离测试区。");return ApiConfigSet(s);
+ case "apiProbe":if(lab)throw new Exception("当前为隔离测试区。");return ApiProbe();
+ case "syncPull":return SyncPull();
+ case "syncPush":return SyncPush(s);
+ case "ledgerPush":return LedgerPush(s);
+ case "syncDaily":return SyncDaily();
+ case "syncBind":{
+  using(var d=new FolderBrowserDialog()){d.Description="选择 LYSKILL 考生工作目录（桌面「我的工作目录」）";d.SelectedPath=SyncLocate();
+   if(d.ShowDialog(this)!=DialogResult.OK)return null;return SyncBind(d.SelectedPath);}
+ }
  case "autoFillOpen":{string p=s=="shot"?afShot:s=="sheet"?AfSheetHtml():s=="profile"?AfProfileFile():"";if(p==""||!File.Exists(p))throw new Exception("还没有可打开的文件。");if(s=="shot"||s=="sheet")Process.Start(new ProcessStartInfo(p){UseShellExecute=true});else Process.Start("explorer.exe","/select,\""+p+"\"");return true;}
 #if TEST
  case "testAutoFill":{int f0;bool cr0;var prof=AfProfileMerge(out f0,out cr0);var ck=AfCheck();return new{created=cr0,filled=f0,email=prof.ContainsKey("电子邮箱")&&Convert.ToString(prof["电子邮箱"]).Length>0,check=ck};}

@@ -35,10 +35,12 @@ async function afPoll(){
  }
  if(s.kind==='install'){afInfo=null;afStatus=null;setTimeout(()=>{afKick(true);if(!s.busy&&s.stage)toast(s.stage)},300);return}
  if(s.stage)toast(s.stage);
+ else if(s.kind==='run'&&s.code!=null&&String(s.code)!=='0')toast('自动填写未完成（退出码 '+s.code+'）：可在「连接与设置」配置大模型 API 直连辅助识别难站点，或点上方「打开网申填写清单」降级。');
 }
 async function afStart(kind){
  if(kind!=='install'&&needPack('lyskill-apply'))return
  let j=afQueueJob();if(!j)return toast('先在左侧选一个岗位。');
+ if(kind==='prepare'||kind==='run')markApplyOpen(j.id,'网申队列');
  if(kind==='run'&&!j.url)return toast('先到岗位详情补全官网链接。');
  afStatus={busy:kind!=='install',installing:kind==='install',kind,job:j.id,stage:kind==='install'?'正在安装依赖…':'正在开始…',log:''};
  renderAf();

@@ -59,7 +59,7 @@ function chkBody(){
  let anyReady=Object.keys(brands).some(k=>agentState(k)==='ready');
  out+=chkRow(anyReady,'智能体（对话功能）',anyReady?'至少一个已接入':'都还没有接入，对话功能暂不可用',ag);
  let inst=skillList(),missing=SKILL_ALL.filter(k=>!hasSkill(k));
- out+=chkRow(missing.length===0,'LYSKILL 技能包',missing.length===0?'已全部安装（共 '+SKILL_ALL.length+' 项）':('未安装 '+missing.length+' 项：'+missing.join('、')),missing.length===0?'':'<div class="line gap">'+(demo()?'<small class="mini">当前是示例空间，先在顶部切到个人空间再导入。</small>':B('导入考生版 ZIP','chkImport()','tiny')+B('复制作者微信','copyAuthor()','tiny')+B('查看领取说明',"packTip('any')",'tiny'))+'</div>');
+ out+=chkRow(missing.length===0,'LYSKILL 技能包',missing.length===0?'已全部安装（考生版共 '+SKILL_ALL.length+' 项）':('未安装 '+missing.length+' 项：'+missing.map(k=>typeof skillLabel==='function'?skillLabel(k):k).join('、')),missing.length===0?'':'<div class="line gap">'+(demo()?'<small class="mini">当前是示例空间，先在顶部切到个人空间再导入。</small>':B('导入考生版 ZIP','chkImport()','tiny')+B('复制作者微信','copyAuthor()','tiny')+B('查看领取说明',"packTip('any')",'tiny'))+'</div>');
  let mine=saved[saved.mode]||{},pv=Object.values(mine.profile||{}).filter(x=>typeof x==='string'&&x.trim()).length;
  out+=chkRow(pv>0,'求职画像 / 我的资料',pv?('已填 '+pv+' 项画像字段'):'还没填，画像与简历匹配会用到','<div class="line gap">'+B('去「我的资料」',"closeD();go('me')",'tiny')+'</div>');
  let af=chk.af;

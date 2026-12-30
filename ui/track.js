@@ -8,7 +8,6 @@ const T_CHANNEL=['企业官网','校招平台','招聘平台','内推','双选�
 const T_TERM=['简历挂','笔试挂','面试挂','主动放弃','超时无回应']
 const T_ACTION=['待投递','待答复','等我回复','待参加','等待开始','待确认']
 const T_COLS=[['company','单位'],['industry','行业'],['role','岗位'],['city','就业地点'],['employer','雇主类型'],['url','投递链接'],['appliedAt','投递时间'],['channel','渠道'],['cvName','简历版本'],['progress','进展'],['progressState','进展状态'],['updatedAt','状态更新日'],['nextType','下一节点类型'],['nextDate','下一节点日期'],['intent','意向度'],['source','来源'],['note','备注']]
-const T_FIELDS=['industry','employer','appliedAt','channel','progressState','updatedAt','nextType','nextDate','intent','source']
 let boardSort={k:'',asc:true},boardQ='',boardProg='',boardFilters={},tFpKey='',tFpVals=[],tFpSel=new Set(),tFpQ=''
 const todayStr=()=>new Date().toLocaleDateString('sv-SE')
 function tChannelOf(j){
@@ -98,12 +97,12 @@ function trackSet(k,field,val){
    if(field==='progressState'&&val==='')delete j.track.progressState;else j.track[field]=val
   }
  }
- save();if(page==='board'){let y=$('main').scrollTop;refreshBoard();$('main').scrollTop=y}
+ save();ledgerTouch();if(page==='board'){let y=$('main').scrollTop;refreshBoard();$('main').scrollTop=y}
 }
 function trackAuto(k){
  let j=job(k);if(!j||!j.track)return
  delete j.track.progress
- save();if(page==='board'){let y=$('main').scrollTop;refreshBoard();$('main').scrollTop=y}
+ save();ledgerTouch();if(page==='board'){let y=$('main').scrollTop;refreshBoard();$('main').scrollTop=y}
  toast('已恢复自动：进展跟随网申队列与平台投递。')
 }
 function trackProg(p){boardProg=boardProg===p?'':p;refreshBoard()}
@@ -200,7 +199,6 @@ function trackTableRow(v){
  let inp=(f,ph='')=>'<input class="tk" value="'+E(v.t[f]||'')+'" placeholder="'+E(ph)+'" onchange="trackSet(\''+idAttr+'\',\''+f+'\',this.value)">'
  let ops=L('详情','detail(\''+idAttr+'\')')
  if(j.status<3)ops+=B('改简历','startEdit(\''+idAttr+'\',\''+E(j.cv||'')+'\')','tiny')
- if(j.status===5)ops+=B('面试','coachFor(\''+idAttr+'\')','tiny')
  if(j.status<3)ops+=B('网申','enqueue([\''+idAttr+'\'])','tiny')
  if(j.track?.progress)ops+=B('恢复自动','trackAuto(\''+idAttr+'\')','tiny')
  let urlCell=j.url&&safe(j.url)?'<button type="button" class="tiny" title="'+E(j.url)+'" onclick="openSite(\''+idAttr+'\',false)">打开 ↗</button>':(j.url?'<small>链接待核</small>':'')
@@ -251,7 +249,7 @@ function dupKeep(id){
  db.board=db.board.filter(j=>!gone.has(j.id))
  db.queue=(db.queue||[]).filter(x=>!gone.has(x))
  for(let x of gone)marked.delete(x)
- closeD();go('board');toast('已保留 1 条，移出 '+rest.length+' 条重复。')
+ closeD();ledgerTouch();go('board');toast('已保留 1 条，移出 '+rest.length+' 条重复。')
 }
 function board(){
  let shown=db.board.filter(j=>matchKind(kindOf(j),j.role,tabKind)).map(trackView)
@@ -264,14 +262,14 @@ function board(){
  let total=shown.length,term=shown.filter(v=>T_TERM.includes(v.t.progress)).length,act=shown.filter(v=>T_ACTION.includes(v.state)).length
  let chips='<button type="button" class="chip'+(boardProg?'':' on')+'" onclick="boardProg=\'\';refreshBoard()">全部 '+total+'</button>'+T_PROGRESS.filter(p=>count[p]).map(p=>'<button type="button" class="chip'+(boardProg===p?' on':'')+'" onclick="trackProg(\''+E(p)+'\')">'+E(p)+' '+count[p]+'</button>').join('')
  let thead=`<tr><th class="selCell"><input type="checkbox" aria-label="全选本页" ${filtered.length>0&&filtered.every(v=>marked.has(v.j.id)||v.j.status>=3)?'checked':''} onchange="boardMarkAll(this.checked)"></th>`+T_COLS.map(([k,label])=>`<th${k==='company'?' class="colCo"':''}><button type="button" class="thSort" onclick="trackSort('${k}')">${E(label)}${boardSort.k===k?(boardSort.asc?' ↑':' ↓'):''}</button><button type="button" class="fpBtn tFpBtn${boardFilters[k]&&boardFilters[k].length?' on':''}" data-k="${k}" title="按本列筛选" onclick="tFilterOpen(event,'${k}')">${E(tFilterLabel(k))}</button></th>`).join('')+'<th>操作</th></tr>'
- let body=filtered.map(trackTableRow).join('')||'<tr><td colspan="19" class="mini">当前筛选没有记录。点「手动加岗」录入，或到「岗位筛选」勾选岗位加入看板。</td></tr>'
- return title('投递看板','<details class="boardFold"><summary>说明</summary><span>与 LYSKILL-apply-track 台账 17 列同构：单元格可直接改，保存即写入看板；进展状态留空时按「进展＋下一节点」自动派生。进展默认跟随网申队列与平台投递自动更新，手动改过后以手动为准。表头「全部 ▾」可按列筛选。</span></details>',B('手动加岗','detail()','','plus')+P('加入网申队列 ('+marked.size+')','enqueue([...marked])','queue')+
+ let body=filtered.map(trackTableRow).join('')||'<tr><td colspan="19" class="mini">当前筛选没有记录。点「手动加岗」录入，或点「同步 LYSKILL」读取《我的投递.csv》。</td></tr>'
+ return title('投递看板','<details class="boardFold"><summary>说明</summary><span>与 LYSKILL-apply-track 台账 17 列同构：单元格可直接改，保存即写入看板；进展状态留空时按「进展＋下一节点」自动派生。进展默认跟随网申队列与平台投递自动更新，手动改过后以手动为准。改动自动保存到本机，并回写考生工作目录的《我的投递.csv》（写前自动备份旧文件）；本页筛选只作用于已入库的《我的投递.csv》行，不读取校招母库；表头「全部 ▾」可按列筛选。</span></details>',B('同步 LYSKILL','syncPull(true)','tiny')+B('手动加岗','detail()','','plus')+P('加入网申队列 ('+marked.size+')','enqueue([...marked])','queue')+
   '<label class="upload">导入台账 CSV<input type="file" accept=".csv" hidden onchange="importTrack(this.files[0]);this.value=null"></label>')+
  '<div class="trackTop">'+
   '<div class="trackOv"><div><small>总条数</small><b>'+total+'</b></div><div class="track"><small>在跟踪（未进终态）</small><b>'+(total-term)+'</b></div><div class="act"><small>需行动（待投递/待参加/待答复等）</small><b>'+act+'</b></div><div class="term"><small>终态（挂/放弃/无回应）</small><b>'+term+'</b></div></div>'+
   '<div class="line trackTools">'+kindSelect(tabKind,'tabKind=this.value;marked.clear();refreshBoard()')+
    '<input id="boardQ" type="search" placeholder="全局搜索：单位、岗位、进展、备注…" value="'+E(boardQ)+'" onkeydown="if(event.key===\'Enter\')trackSearch(this.value)" onchange="trackSearch(this.value)">'+
-   B('搜索','trackSearch(v(\'boardQ\'))','tiny')+B('清空','boardQ=\'\';boardProg=\'\';boardFilters={};boardSort={k:\'\',asc:true};refreshBoard()','tiny')+B('清除列筛选','tFilterClearAll()','tiny',fCols.length?'filter':'')+'<span id="boardCount" class="mini">显示 '+filtered.length+' / '+total+' 条</span></div>'+
+   B('搜索','trackSearch(v(\'boardQ\'))','tiny')+B('清空','boardQ=\'\';boardProg=\'\';boardFilters={};boardSort={k:\'\',asc:true};refreshBoard()','tiny')+B('清除列筛选','tFilterClearAll()','tiny',fCols.length?'filter':'')+'<span id="boardCount" class="mini">显示 '+filtered.length+' / '+total+' 条</span><span id="ledgerState" class="mini ledgerState">'+E(ledgerText())+'</span></div>'+
   '<div class="chips trackChips">'+chips+'</div>'+
 '</div>'+dupBar()+
 '<details class="boardFold"><summary>自动联动规则</summary><p class="mini">网申队列自动填写完成 / 登记草稿待核 → 草稿待核；网申队列「本人已提交」或平台确认投递 → 已投递（回写投递时间与简历版本）；平台投递待核对 → 投递待核对。手动选过进展后以手动为准，行尾「恢复自动」可改回跟随记录。</p></details>'+
@@ -296,6 +294,11 @@ function tParseCsv(text){
 async function importTrack(file){
  if(!file)return;if(file.size>3000000)return toast('台账文件过大（上限 3 MB）。')
  let text='';try{text=(await file.text()).replace(/^\ufeff/,'')}catch{return toast('文件读取失败。')}
+ await importTrackText(text,false)
+}
+async function importTrackText(text,quiet){
+ if(!text||text.length>3000000)return quiet?0:toast('台账文件过大（上限 3 MB）。')
+ text=text.replace(/^\ufeff/,'')
  let rows=tParseCsv(text)
  let hi=rows.findIndex(r=>r.some(x=>/^单位$/.test(String(x).trim()))&&r.some(x=>/^岗位$/.test(String(x).trim()))&&r.some(x=>/^进展$/.test(String(x).trim())))
  if(hi<0)return toast('没有找到 17 列表头（需要含 单位 / 岗位 / 进展 等列）。')
@@ -308,12 +311,48 @@ async function importTrack(file){
   let j=db.board.find(x=>x.company===company&&x.role===role&&(!g('city')||!x.city||x.city===g('city')))
   if(!j){j={id:id(),company,role,city:g('city'),url:safe(g('url')),jd:'',rev:0,cv:'',status:0,match:'',raw:[]};db.board.push(j);add++}else upd++
   j.track??={}
-  let map={industry:'industry',employer:'employer',appliedAt:'applied',channel:'channel',progress:'progress',progressState:'pstate',updatedAt:'updated',nextType:'nextType',nextDate:'nextDate',intent:'intent',source:'source'}
+  let map={industry:'industry',employer:'employer',appliedAt:'applied',channel:'channel',progressState:'pstate',updatedAt:'updated',nextType:'nextType',nextDate:'nextDate',intent:'intent',source:'source'}
   for(let [k,src] of Object.entries(map)){let v=g(src);if(v){if(k==='progressState'&&v==='(自动)')v='';if(v)j.track[k]=v}}
-  if(g('progress')){j.track.progress=g('progress');let st=tStageOf(g('progress'));if(st!=null)j.status=st}
+  // 进展：与本地自动派生值一致时不钉成手动（看板回写的 CSV 不会把自动进展锁死）；不一致才按外部台账记手动
+  let pv=g('progress');if(pv&&(j.track.progress||pv!==tProgressOf(j))){j.track.progress=pv;let st=tStageOf(pv);if(st!=null)j.status=st}
   let cvn=g('cvName');if(cvn){let hit=db.cvs.find(c=>c.name===cvn);if(hit){j.cv=hit.id;delete j.platformCV}else if(/在线简历/.test(cvn)){j.platformCV=true;j.cv=''}}
   if(g('note'))j.note=g('note')
   if(g('url')&&safe(g('url')))j.url=safe(g('url'))
  }
- await save();boardProg='';boardQ='';boardFilters={};refreshBoard();toast('已导入台账：新增 '+add+' 条，更新 '+upd+' 条'+(skip?'，跳过 '+skip+' 条不完整记录':'')+'。')
+ await save();boardProg='';boardQ='';boardFilters={};refreshBoard();
+ if(!quiet)toast('已导入台账：新增 '+add+' 条，更新 '+upd+' 条'+(skip?'，跳过 '+skip+' 条不完整记录':'')+'。')
+ return add+upd
+}
+
+// 0.4.67 · 看板改动自动回写《我的投递.csv》（17 列台账，UTF-8 BOM，写前后端自动备份旧文件）
+let ledgerTimer=null,ledgerInfo={ok:null,at:'',msg:''}
+function trackCsv(){
+ let head=['单位','行业','岗位','就业地点','雇主类型','投递链接','投递时间','渠道','简历版本','进展','进展状态','状态更新日','下一节点类型','下一节点日期','意向度','来源','备注']
+ let esc=x=>{x=String(x??'');return /[",\r\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x}
+ let lines=[head.join(',')]
+ for(let j of db.board||[]){
+  if(!j||!j.company||!j.role)continue
+  let v=trackView(j),t=v.t
+  lines.push([j.company,t.industry||'',j.role,j.city||'',t.employer||'',j.url||'',t.appliedAt||'',t.channel||'',t.cvName||'',t.progress||'',t.progressStateValue||'(自动)',t.updatedAt||'',t.nextType||'',t.nextDate||'',t.intent||'',t.source||'',t.note||''].map(esc).join(','))
+ }
+ return '\ufeff'+lines.join('\r\n')+'\r\n'
+}
+function ledgerText(){
+ if(demo()||host.lab)return ''
+ if(!syncState||!syncState.ok)return '未绑定考生工作目录：改动只保存到本机'
+ if(ledgerInfo.ok===true)return '已自动保存并写回《我的投递.csv》 '+ledgerInfo.at
+ if(ledgerInfo.ok===false)return ledgerInfo.msg
+ return '改动自动保存，并写回《我的投递.csv》'
+}
+function ledgerTouch(){if(demo()||host.lab)return;clearTimeout(ledgerTimer);ledgerTimer=setTimeout(()=>pushLedger(false),1500)}
+async function pushLedger(manual){
+ if(demo()||host.lab)return false
+ if(typeof syncState!=='object'||!syncState||!syncState.ok){if(manual)toast('未绑定考生工作目录，未写回《我的投递.csv》。');return false}
+ try{
+  let r=await call('ledgerPush',trackCsv())
+  if(r&&r.ok){ledgerInfo={ok:true,at:new Date().toLocaleTimeString('zh-CN',{hour12:false,hour:'2-digit',minute:'2-digit'}),msg:''};lastSyncSha=''}
+  else{ledgerInfo={ok:false,at:'',msg:'写回《我的投递.csv》失败：'+((r&&r.reason)||'未知原因')};if(manual)toast(ledgerInfo.msg)}
+ }catch(e){ledgerInfo={ok:false,at:'',msg:'写回《我的投递.csv》失败：'+e.message};if(manual)toast(ledgerInfo.msg)}
+ let el=$('#ledgerState');if(el)el.textContent=ledgerText()
+ return ledgerInfo.ok===true
 }

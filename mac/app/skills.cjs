@@ -3,6 +3,8 @@
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib'),os=require('node:os')
 const SKILL_SEG=/^(lyskill-(resume|plan|apply|apply-track|positions|soe-daily|interview|schedule|start|bookshelf|cangjie|papertoexam|zc)|resume-autofill-agent)$/
 const ROOT_FILES=['_门禁总表.md','VERSION','依赖清单.md']
+// 0.4.65 · 只认 LYSKILL 考生版技能（12 个 LYSKILL + 辅助填表），与 Windows Modules.cs 同口径
+const CAMPUS_SKILLS=new Set(['LYSKILL-apply','LYSKILL-apply-track','LYSKILL-bookshelf','LYSKILL-cangjie','LYSKILL-interview','LYSKILL-papertoexam','LYSKILL-positions','LYSKILL-resume','LYSKILL-schedule','LYSKILL-soe-daily','LYSKILL-start','LYSKILL-zc','resume-autofill-agent'].map(x=>x.toLowerCase()))
 const OK_EXT=new Set(['.md','.txt','.py','.js','.mjs','.json','.html','.css','.csv','.yaml','.yml','.ps1','.sh','.ts','.toml','.template','.ttf','.svg','.png','.webmanifest','.exe','.dll','._pth','.xml','.ico'])
 
 function unzip(buf){
@@ -50,7 +52,7 @@ class Skills{
  list(){
   try{
    if(!fs.existsSync(this.skillRoot))return []
-   return fs.readdirSync(this.skillRoot,{withFileTypes:true}).filter(d=>d.isDirectory()&&fs.existsSync(path.join(this.skillRoot,d.name,'SKILL.md'))).map(d=>d.name).sort((a,b)=>a.localeCompare(b))
+   return fs.readdirSync(this.skillRoot,{withFileTypes:true}).filter(d=>d.isDirectory()&&CAMPUS_SKILLS.has(d.name.toLowerCase())&&fs.existsSync(path.join(this.skillRoot,d.name,'SKILL.md'))).map(d=>d.name).sort((a,b)=>a.localeCompare(b))
   }catch{return []}
  }
  info(){
@@ -59,6 +61,7 @@ class Skills{
    if(!fs.existsSync(this.skillRoot))return map
    const refs=fs.existsSync(path.join(this.skillRoot,'references','隐私保护红线.md'))
    for(const d of fs.readdirSync(this.skillRoot,{withFileTypes:true}).filter(x=>x.isDirectory()).map(x=>x.name).sort()){
+    if(!CAMPUS_SKILLS.has(d.toLowerCase()))continue
     const dir=path.join(this.skillRoot,d)
     if(!fs.existsSync(path.join(dir,'SKILL.md')))continue
     let files=0,bytes=0

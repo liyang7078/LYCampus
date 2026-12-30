@@ -188,14 +188,6 @@ if(!/^\d+$/.test(String(p.dailyCap))||+p.dailyCap<1||+p.dailyCap>200)return toas
 if([p.low,p.high].some(s=>s&&!/^\d+(\.\d+)?$/.test(s))||p.low&&p.high&&+p.low>+p.high)return toast('请检查月薪范围。')
 if(words(p.times).some(t=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)))return toast('时间请按 09:30 填写，多项用空格隔开。')
 Object.assign(plan(),p);go(open?'delivery':page);toast('已保存投递方案。')}
-function launchPage(url){
-if(demo()||host.lab)return toast('示例或测试区不打开招聘网站。')
-if(!safe(url))return toast('请输入完整 HTTPS 链接。')
-if(hostnameKey(url))return platformOpen(hostnameKey(url),url);if(confirm('打开独立窗口？请确认域名。\n'+safe(url)))call('browser',safe(url))}
-function startRound(){
-let p=plan(),take=deliveries().pass.slice(0,+p.limit)
-if(!take.length)return toast('还没有符合条件的待投岗位。')
-db.round={ids:take.map(x=>x.id),name:p.name,at:Date.now(),paused:false};db.queue=[...new Set([...db.round.ids,...db.queue])];go()}
 function messageFor(j,later){let p=plan();return (later?p.later:autoPrefs().greeting).replaceAll('{岗位}',()=>j.role).replaceAll('{公司}',()=>j.company)}
 function composeGreeting(k,later=false){
 let j=job(k);modal(later?'跟进文案':'招呼语','<b>'+E(jn(j))+'</b>'+area('可编辑后复制，需本人发送','greet',messageFor(j,later),4),B('复制文案',"call('clip',v('greet')).then(()=>toast('已复制'))")+(later?P('本人已跟进',"markFollow('"+k+"')"):''))}
@@ -295,9 +287,4 @@ modal('核对投递记录','<p>新增 '+a.length+' 条，跳过 '+dups+' 条重�
 }finally{w.terminate()}}
 async function applyTransfer(){if(!pendingTransfer||pendingTransfer.space!==db)return
 let x=pendingTransfer;pendingTransfer=null;db.board=x.a.concat(db.board);closeD();statOffset=0;statQuery={};await save();go('stats');toast('已导入 '+x.a.length+' 条记录。')}
-async function collectPage(){
-let s=await call('currentPage')
-if(!safe(s))return toast('请先从投递首页打开招聘官网，并进入具体岗位页。')
-detail();let u=new URL(s);u.hash='';$('#url').value=u.href
-$('#err').textContent='已带入当前网页地址。请先移除临时登录参数，核实公司和职位后再保存。'}
 

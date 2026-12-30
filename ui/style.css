@@ -177,11 +177,6 @@ main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 auto
  #composer textarea:focus-visible{outline:none}
  .sheetBox{border:1px solid var(--l);border-radius:10px;box-shadow:0 2px 4px #271f1308;max-height:46vh;overflow:auto;padding:20px 26px;background:white}
  .editPaper{max-height:43vh}
- .cvToolbar{gap:18px;align-items:center;margin:0 0 13px}
- .cvToolbar label{margin:0}.cvToolbar select{min-width:0;max-width:100%;text-overflow:ellipsis}
- .cvToolbar>*{min-width:0}.cvToolbar.two{grid-template-columns:repeat(2,minmax(0,1fr))}
- .cvStudio .card{min-width:0}.cvStudio h2{overflow-wrap:anywhere}
- .cvJD{margin-bottom:14px;padding:10px 15px;border-radius:10px;background:#eaf3f7;color:#284964}
  .cvDiff{font-size:var(--text);line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 0;max-height:27vh;overflow:auto}
  .cvDiff .added{background:#dbf3ea;color:#175749}.cvDiff .cut{background:#fbe9df;color:#8a5216}
  #insertChoices{display:flex;flex-wrap:wrap;gap:5px;max-height:148px;overflow:auto}
@@ -191,7 +186,7 @@ main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 auto
 @media screen and (min-width:1251px){#shell{grid-template-columns:214px minmax(0,1fr)}}
 @media screen and (max-width:1250px){.brand{font-size:16px;gap:8px}.brand img{width:41px;height:41px}}
 @media screen and (max-height:820px){.brand img{width:38px;height:38px}#side .brand{margin-bottom:5px}}
-@media screen and (max-width:1000px){#side{background:#fffaf2;align-items:center}.brand{display:flex!important;margin:0 10px 0 2px!important;font-size:0;flex:none;gap:0}.brand img{width:34px;height:34px}.cvToolbar.two{grid-template-columns:1fr}.cvStudio.split{grid-template-columns:1fr}}
+@media screen and (max-width:1000px){#side{background:#fffaf2;align-items:center}.brand{display:flex!important;margin:0 10px 0 2px!important;font-size:0;flex:none;gap:0}.brand img{width:34px;height:34px}}
 @media print{html,body{height:auto!important;overflow:visible!important;background:#fff!important}#paper{padding:5mm 7mm;white-space:normal}#paper .folio{border:0;box-shadow:none}}
 
 
@@ -521,3 +516,88 @@ header button.obHead:hover{background:#854c13;color:#fff}
 .dailyDue.urgent{border-width:2px;box-shadow:0 0 0 2px #f3d9b8}
 .dailyDue.past{border-style:dashed;color:#5b6474;background:#f4f6f9;border-color:#9aa5b6}
 .dailyDue.unknown{border-style:dotted;color:#5b6474;background:#f8f9fb;border-color:#b8c0cc}
+
+/* 0.4.55 网申队列：左列独立上下滚动，右列固定不随左列移动 */
+.queue .qLeft{max-height:calc(100vh - 220px);overflow-y:auto;overscroll-behavior:contain}
+.queue .qRight{position:sticky;top:14px;max-height:calc(100vh - 220px);overflow-y:auto}
+@media(max-width:1000px){.queue .qLeft,.queue .qRight{position:static;max-height:none;overflow:visible}}
+
+/* 0.4.59 底部对话框（仅技能库）+ 设置页技能映射两列表格 */
+#dock{padding:8px 24px 12px}
+.mapTable{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:0 14px;margin-top:10px;border-top:1px solid var(--l)}
+.mapRow{display:contents}
+.mapRow>div{padding:10px 2px;border-bottom:1px solid var(--l);min-width:0;overflow-wrap:anywhere}
+.mapRow.mapHead>div{font-size:var(--small);font-weight:700;color:#5a6478;background:#f7f8fb}
+.mapName b{display:block;font-size:14px}
+.mapName small{display:block;color:#66718b;font-size:var(--small);margin-top:2px}
+.mapDest{font-size:var(--small);color:#3d4760;align-self:center}
+@media(max-width:1000px){.mapTable{grid-template-columns:1fr 1fr}}
+
+/* 0.4.66 连接与设置重排：顶部智能体 / 技能包导入，API 表单点添加后才出现，自适应栅格 */
+@media screen{
+main.setPage{max-width:none}
+.setTop,.setGrid,.setGrid2{display:grid;gap:14px;align-items:start}
+.setTop{grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));align-items:stretch}
+.setGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.setGrid2{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+.setTop>.card{height:100%}
+.apiHead .row{align-items:flex-start}
+.apiList{display:grid;gap:8px;margin-top:12px}
+.apiRow{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding:11px 14px;border:1px solid var(--l);border-radius:11px;background:#fff;min-width:0}
+.apiRow.on{border-color:#e3b594;background:#fffbf6}
+.apiMeta{min-width:0;flex:1 1 260px}
+.apiMeta b{font-size:var(--text);margin-right:6px;overflow-wrap:anywhere}
+.apiMeta small{display:block;margin-top:2px;overflow-wrap:anywhere;font-size:var(--small);color:var(--m)}
+.apiActs{flex:none;gap:6px}
+.apiActs button{padding:6px 12px;font-size:var(--small)}
+.apiEmpty{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin-top:12px}
+.apiForm{margin-top:12px;padding:14px 16px;border:1px solid #edc9b1;border-radius:12px;background:#fffaf4}
+.apiFormHead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.apiFormHead b{font-size:var(--text)}
+.apiFormHead small{font-size:var(--small);color:var(--m)}
+.apiFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 16px;margin-top:4px}
+.apiFields label{margin:9px 0 0}
+.apiFields .apiWide{grid-column:1/-1}
+.apiFields input{width:100%}
+.apiHint{font-weight:400;font-size:var(--small);color:var(--m);margin-left:6px}
+.apiFormActs{margin-top:14px}
+.setGrid>.card,.setGrid2>.card{height:100%}
+}
+@media screen and (max-width:760px){.apiFields{grid-template-columns:minmax(0,1fr)}}
+@media screen and (min-width:1500px){body[data-font=normal]{--text:16.5px;--small:14.5px}}
+@media screen and (min-width:1850px){body[data-font=normal]{--text:18px;--small:16px}}
+
+
+/* 0.4.70 简历管理：待定制 / 新简历识别条 / 库存条 / 筛选 / 卡片 */
+.ledgerState{margin-left:4px;color:var(--m)}
+.cvInbox{margin:0 0 12px}
+.cvInboxRow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#e9f7ef;border:1px solid #bfe3cd;border-radius:12px;padding:10px 14px;margin-bottom:8px}
+.cvInboxRow .line{gap:8px}
+.cvInboxRow b{overflow-wrap:anywhere}
+.cvTodo{background:white;border:1px solid var(--l);border-radius:16px;padding:16px 18px;margin:0 0 12px;box-shadow:0 2px 4px #1c253003}
+.cvTodo .row{margin-bottom:8px}
+.cvTodo h2{font-size:16px}
+.cvTodoHint{margin:0 0 8px}
+.cvTodoRow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 0;border-top:1px solid var(--l)}
+.cvTodoRow:first-of-type{border-top:0}
+.cvTodoMain{min-width:240px;flex:1 1 320px}
+.cvTodoMain .line{gap:6px;flex-wrap:wrap}
+.cvTodoActs{flex:none}
+.cvTodoNone{padding:8px 0;color:#4b5468}
+.cvBar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#f5f6fa;border:1px solid var(--l);border-radius:12px;padding:9px 14px;margin:0 0 12px}
+.cvBar .line{gap:6px}
+.cvFilters{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.cvFilters .line{gap:6px}
+.cvFilters input{min-width:200px}
+.cvGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.cvCard{border:1px solid var(--l);border-radius:14px;padding:15px 16px;background:#fff;min-width:0;box-shadow:0 2px 4px #1c253003;margin:0}
+.cvCardHead{gap:8px}
+.cvCard .cvName{font-size:15px;overflow-wrap:anywhere}
+.cvCard .cvBind{margin-top:6px;font-size:13px;color:#3f4860;overflow-wrap:anywhere}
+.cvCard .cvInfo,.cvCard .cvOut{margin-top:5px}
+.cvCard .cvOut.stale{color:#8a5216}
+.cvCard .cvActs{margin-top:10px;gap:6px}
+.cvCard .cvActs button{padding:4px 8px;font-size:var(--small)}
+.cvUnbound{color:var(--m)}
+.cvEmptyLine{color:#4b5468;margin:2px 0 0}
+@media screen and (max-width:1000px){.cvTodoRow{align-items:flex-start}.cvTodoActs{margin-top:4px}}

@@ -27,17 +27,18 @@ function detached(name,text,layout,refresh=false){
  let html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\'"><style>body{margin:0;background:#e6ebf2;padding:16px}.folio{margin:auto;padding:7.5%;max-width:177mm;min-height:90vh;box-shadow:0 3px 15px #24395d18}</style><body>'+folio(text,layout)+'</body></html>'
  return call(refresh?'refreshSheet':'sheet',JSON.stringify([name,html]))
 }
-function previewLive(refresh=false){let c=baseCV();if(c)detached(c.name,previewText(),c.layout||0,refresh)}
 function seeCV(k,layout=cv(k)?.layout||0){
  let c=cv(k);if(!c)return toast('找不到该版本。')
  let origin=cv(c.parent),j=job(c.job)
- let a='<p>'+E(j?jn(j):c.job?'岗位专版':'通用简历')+(origin?'　·　基于 '+E(origin.name):'')+'</p>'
+ let a='<p><b>'+E(c.name)+'</b>　'+E(j?jn(j):c.job?'岗位专版':'通用简历')+(origin?'　·　基于 '+E(origin.name):'')+'</p>'
  a+='<div class="line gap">'+stylesCV.map((x,i)=>B(x,"seeCV('"+c.id+"',"+i+")",layout===i?'sel':'')).join('')+'</div><div class="sheetBox gap">'+folio(c.text,layout)+'</div>'
  a+='<p class="mini">切换版式只重排文字。Word 和 PDF 另存到「我的简历」，不会更改原附件或自动上传。</p>'
- if(c.file)a+=B('另存导入原件',"call('copyOriginal','"+c.file.key+"')",'tiny')
- if(origin)a+=L('与上一版对比',"compareCV('"+c.id+"','"+origin.id+"')")
- a+=L('导出文字',"exportCV('"+k+"')")+L('打印',"printCV('"+k+"',"+layout+")")
- modal(c.name,a,B('独立预览',"openSheet('"+k+"',"+layout+")")+B('保存 Word',"saveSheet('"+k+"',"+layout+",'docx')")+P('保存 PDF',"saveSheet('"+k+"',"+layout+",'pdf')"))
+ let more=[]
+ if(c.file)more.push(L('另存导入原件',"call('copyOriginal','"+c.file.key+"')"))
+ if(origin)more.push(L('与上一版对比',"compareCV('"+c.id+"','"+origin.id+"')"))
+ more.push(L('独立预览',"openSheet('"+k+"',"+layout+")"),L('打印',"printCV('"+k+"',"+layout+")"),L('导出文字',"exportCV('"+k+"')"))
+ a+='<div class="line gap">'+more.join('')+'</div>'
+ modal('排版与导出 · '+c.name,a,B('保存 Word',"saveSheet('"+k+"',"+layout+",'docx')")+P('保存 PDF',"saveSheet('"+k+"',"+layout+",'pdf')"))
 }
 function openSheet(k,n){let c=cv(k);detached(c.name,c.text,n);closeD()}
 function printCV(k,n=0){closeD();$('#paper').innerHTML=folio(cv(k).text,n);call('print')}
@@ -58,7 +59,7 @@ async function saveSheet(k,n,ext){
  path=await call('pdf',name)
  }
  if(db!==space)return
- c.layout=n;c.outputs??={};c.outputs[ext]={leaf:path.split('\\').pop(),n}
+ c.layout=n;c.outputs??={};c.outputs[ext]={leaf:path.split('\\').pop(),n:n,at:new Date().toISOString()}
  await save();go()
  modal('已保存 '+(ext==='pdf'?'PDF':'Word'),'<div class="well">'+E(path)+'</div><p>仅关联到「'+E(c.name)+'」。请上传前检查分页、联系方式和目标单位。</p>',B('返回预览',"seeCV('"+k+"')")+P('定位到文件',"revealCV('"+k+"','"+ext+"')"))
  }catch(e){modal('未能完成导出',E(e.message),B('返回',"seeCV('"+k+"')"))}

@@ -17,7 +17,7 @@ function editPrefs(){
 if(screening)return toast('本轮筛选即将结束，请稍候。')
 let g=profileGoal(),pick=(t,k,options)=>'<label>'+t+'<select id="g_'+k+'">'+opt('','暂不设置',g[k])+[...new Set([...options,g[k]].filter(Boolean))].map(x=>opt(x,x,g[k])).join('')+'</select></label>',f=(t,k,ph)=>field(t,'g_'+k,g[k],ph)
 let year=new Date().getFullYear()
-modal('调整求职目标','<div class="line">'+L('从网申档案带入','fromArchive()')+L('读取定位成果的画像','goalFromDir()')+L('读取定位成果的方向卡','cardsFromDir()')+'</div><p class="mini">定位成果会自动从 本机数据/定位成果 读取，不用手选文件；只有想用别处的文件时才点：<label class="upload">其他画像文件<input type=file accept=".md,.txt" hidden onchange="readGoals(this.files[0])"></label><label class="upload">其他方向卡<input type=file accept=".json" hidden onchange="readCards(this.files[0])"></label></p><p>修改仅用于筛岗，不覆盖原档案。没填的条件不推断。</p>'+
+modal('调整求职目标','<div class="line">'+L('从网申档案带入','fromArchive()')+L('读取定位成果的画像','goalFromDir()')+L('读取定位成果的方向卡','cardsFromDir()')+'</div><p class="mini">定位成果自动从桌面考生工作目录读取，不用手选文件；只有想用别处的文件时才点：<label class="upload">其他画像文件<input type=file accept=".md,.txt" hidden onchange="readGoals(this.files[0])"></label><label class="upload">其他方向卡<input type=file accept=".json" hidden onchange="readCards(this.files[0])"></label></p><p>保存后字段级写回《我的画像.md》，不覆盖简历与台账。没填的条件不推断。</p>'+
 '<div class="two">'+pick('毕业届别','grad',[-1,0,1,2,3,4].map(x=>String(year+x)))+pick('最高学历','edu',['专科','本科','硕士','博士'])+f('所学专业','major','如 会计学')+f('目标省份或城市','city','如 陕西 西安，留空全国')+'</div>'+
 '<div class="mini"><b>简历定位方向</b>　'+L('去做定位',`go('position')`)+'</div><div id="dirList"></div>'+f('没有勾选方向时，使用我的意向','intent','如 财务 审计')+
 '<div class="two">'+f('偏好岗位','key','如 管培生 会计')+f('偏好行业','industry','如 金融 制造')+'</div><p>偏好影响顺序，不会排除其他合格岗位。多个词用空格隔开。</p>'+
@@ -37,7 +37,7 @@ if(okMsg)toast(okMsg+'，已带入画像字段，请核对。')}
 async function readGoals(file){if(!file||file.size>1000000)return toast('请选用 1 MB 内的画像。');applyGoalText(await file.text())}
 async function goalFromDir(){
  let r=null;try{r=await call('goalFiles')}catch(e){}
- if(!r||!r.profile)return toast('定位成果里还没有《我的画像.md》，可先到「简历定位」确认方向，或点「其他画像文件」手动选。')
+ if(!r||!r.profile)return toast('考生工作目录里还没有《我的画像.md》，可先由 LYSKILL 定位定稿并同步，或点「其他画像文件」手动选。')
  applyGoalText(r.profile,'已读取定位成果《我的画像.md》')
 }
 function applyCardsText(text){
@@ -47,7 +47,7 @@ function applyCardsText(text){
 }
 async function cardsFromDir(){
  let r=null;try{r=await call('goalFiles')}catch(e){}
- if(!r||!r.cards)return toast('定位成果里还没有《岗位方向卡.json》，可先到「简历定位」确认方向，或点「其他方向卡」手动选。')
+ if(!r||!r.cards)return toast('考生工作目录里还没有《岗位方向卡.json》，可先由 LYSKILL 定位定稿并同步，或点「其他方向卡」手动选。')
  try{applyCardsText(r.cards)}catch(e){toast('岗位方向卡读取失败。')}
 }
 async function readCards(file){try{if(!file||file.size>1000000)throw Error()
@@ -57,28 +57,9 @@ function confirmGoals(){let g=profileGoal();for(let k of Object.keys(g))if($('#g
 let base=profileGoal({});for(let k of ['major','edu','city','grad'])if(g[k]===base[k])delete g[k]
 db.goals=g;delete db.position;db.directionSource=draftSource;db.directions=all('.dirDraft:checked').map(x=>draftDirs[+x.value]);closeD();rerank()}
 function startRank(){let g=profileGoal();if(!g.edu&&!g.major&&!g.grad&&!g.city&&!g.key&&!db.directions.length&&!g.intent)return editPrefs();rerank()}
-function rerank(){if(screening)return;db.auto=host.linked;writeDirection().catch(e=>toast('保存定位文件失败：'+e.message));dropRank();filters={};query='';sortKey=-1;pg=0;chosen.clear();go('jobs')}
+// 0.4.58 · 求职目标写回真源根后回投递看板，不再进入校招母库筛选页
+function rerank(){writeDirection().catch(e=>toast('保存定位文件失败：'+e.message));go('board')}
 function rawCols(){return [...new Set([idx.company,idx.role,idx.city,idx.kind,idx.due,...head.keys()].filter(i=>i>=0))]}
-async function calculate(){
-if(screening||!rows.length||!host.linked||!db.auto||results)return
-let g=profileGoal(),source=rows,space=db,token=sheetToken
-screening=true
-if(page==='jobs'){$('.filters button.primary')?.setAttribute('disabled','');$('.filters select')?.setAttribute('disabled','')}
-try{
-let keys={company:'单位',role:'主要岗位',city:'就业地点',kind:'招聘类型',url:'投递链接',due:'截止日期'}
-let cols=head.map((h,i)=>Object.keys(keys).find(k=>idx[k]===i)).map((k,i)=>keys[k]||head[i])
-let used=cols.map((h,i)=>i).filter(i=>['单位','主要岗位','就业地点','招聘类型','投递链接','截止日期','雇主类型','行业','专业','毕业届别','状态','学历','更新日期','首次发现日期','官网地址','信息来源页'].includes(cols[i]))
-if(idx.role<0)throw Error('请先确认表格含有岗位列。')
-await call('rankStart',JSON.stringify({head:used.map(i=>cols[i]),goals:g,directions:directionsFor(g)}))
-for(let i=0;i<rows.length;i+=1800){
-if(source!==rows||space!==db||token!==sheetToken)return
-await call('rankData',JSON.stringify(source.slice(i,i+1800).map(r=>used.map(j=>String(r[j]??'')).concat(matchKind(get(r,'kind'),get(r,'role'),g.kind)))))}
-let data=JSON.parse(await call('rank'))
-if(space!==db||source!==rows||token!==sheetToken)return
-if(data.rows.length!==rows.length)throw Error('结果行数不一致，请重新筛选。')
-results=data;view='top';pg=0;chosen.clear()
-}catch(e){if(db===space){db.auto=false;toast(e.message)}}
-finally{screening=false;if(page==='jobs'&&!$('dialog').open)go()}}
 function switchView(k){view=k;pg=0;sortKey=-1;filters={};query='';chosen.clear();go()}
 function jobPools(){
 let p={top:[],hit:[],pass:[],check:[],drop:[],raw:[]}
@@ -98,9 +79,3 @@ function resultsHead(){
 let p=results?.pools
 if(!p&&!db.directions.length&&host.linked&&!screening&&!db.auto)return '<div class="line">'+P('从简历定位开始',`go('position')`,'position')+'<p>当前为原表。勾选方向后，自动按已答条件筛岗。</p></div>';if(!p&&!host.linked)return '<p>原表模式 · 此空间未启用筛岗模块。</p>';if(!p)return '<div class="line mini">'+(screening||db.auto&&host.linked?'正在本机筛选，请稍候…':'当前查看原表，按左侧条件筛选可生成清单。')+'</div>'
 return (db.directions.length?'<p class="directionInfo">'+E(db.directions.map(x=>x[0]).join('、'))+'　·　候选中有 '+p.hit.length.toLocaleString()+' 条方向命中　'+L('重新定位',`go('position')`)+'</p>':'')+'<div class="line views">'+Object.entries({top:'优先看',...(db.directions.length||db.goals.intent?{hit:'方向命中'}:{}),pass:'全部候选',check:'其中待核',drop:'未入选',raw:'原表'}).map(([k,t])=>B(t+' '+p[k].length.toLocaleString(),`switchView('${k}')`,view===k?'sel tiny':'tiny')).join('')+'</div>'}
-function jobsView(){
-let h=title('岗位筛选',rows.length?E(db.srcs?.length?db.srcs.length+' 个岗位表':db.src?.name||'示例岗位表')+'　·　'+rows.length.toLocaleString()+' 条':'导入表格，或先设置个人条件。',(tabs.length>1?'<select onchange="loadSheet(db.src,+this.value)">'+tabs.map((x,i)=>opt(i,x,db.src?.i)).join('')+'</select>':'')+(!demo()&&db.directions.length?L('定位文件',`call('dir','directions')`):'')+B('更新岗位表','sourceDialog()')+'<small class="mini">自动：'+(saved.mine?.watch===false?'暂停':'开启')+'</small>'+B('导入岗位表','loadSheet()','','plus'))
-if(results&&!results.pools)results.pools=jobPools()
-let right=rows.length?resultsHead()+'<div class="row gap"><input id=search placeholder="搜索当前清单" value="'+E(query)+'" onchange="query=this.value;pg=0;paint()"><button class="tiny" id="clearFilters" onclick="clearAllFilters()" hidden>清除全部筛选</button><span id=count></span><div id=add></div></div>'+
-'<div class="scroll gap"><table><thead><tr><th><input type=checkbox id=allRows onchange="markPage(this.checked)"></th>'+rawCols().map((i,z)=>'<th>'+L(head[i]+(sortKey===i?(asc?' ↑':' ↓'):''),`toggleSort(${i})`)+'<button class="fpBtn'+(filters[i]?.length?' on':'')+'" data-i="'+i+'" onclick="openFilter(event,'+i+')">'+E(filterLabel(i))+'</button></th>'+(z===1&&results?'<th>匹配说明<button class="fpBtn'+(filters.__why&&filters.__why.length?' on':'')+'" data-i="__why" onclick="openFilter(event,\'__why\')">'+E(filterLabel('__why'))+'</button></th>':'')).join('')+'</tr></thead><tbody></tbody></table></div><div id=pages class="line gap"></div><p class="mini">点单位查看原因和原表各列。待核项仍在候选内，请以公告为准。</p>':empty('导入一份岗位表','支持 Excel 和 CSV。已有目标可以先填左侧条件。',P('选择表格','loadSheet()'),'jobs')
-return h+'<div class="jobs">'+card(prefs(profileGoal()))+card(right)+'</div>'}

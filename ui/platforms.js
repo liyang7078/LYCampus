@@ -27,6 +27,7 @@ function webAddressShow(u){
 function openWeb(url){
  let u=safe(url);if(!u)return toast('仅支持完整的 HTTPS 网页链接。')
  if(demo())return toast('示例不访问官网。')
+ if(typeof markApplyOpen==='function'&&db?.board){let m=db.board.find(x=>x.url===u||x.applyUrl===u);if(m)markApplyOpen(m.id,'内嵌页')}
  if(page==='delivery'&&batch)return toast('本轮投递进行中，结束后再打开官网。')
  ensureWebPane()
  let p=$('#webPane');p.hidden=false
@@ -161,12 +162,6 @@ async function platformOpen(k=portalKey(),url=portalLists[k]||portals[k],slot='s
 }
 function togglePortal(k){return platformOpen(k,searchTabs.get(k)||portalLists[k]||portals[k],'search',searchTabs.has(k))}
 function returnSearch(){return togglePortal(portalKey())}
-function restoreChoice(){
- const k=portalKey()
- if(hostnameKey(platformURL)===k)return
- platformURL='';observedAddress='';activeSlot='search'
- if(searchTabs.has(k)&&!demo()&&!loadingPortal&&!batch)togglePortal(k)
-}
 function autoPrefs(){
  let p=plan();p.platformPrefs??={}
  return p.platformPrefs[portalKey()]??={action:NO_GREET.includes(portalKey())?'':(['BOSS直聘','猎聘'].includes(portalKey())?'hello':'apply'),greeting:p.greeting,limit:p.limit}
@@ -352,12 +347,6 @@ function platformLog(){
 function filterLog(i){
  let a=(db.platformLog||[]).filter(e=>i===1?e.site===portalKey():i===2?e.status==='待核对'&&job(e.jobId)?.outreach?.status==='待核对':true)
  $('#logBody').innerHTML=a.slice(0,150).map(renderEntry).join('')||'<p>当前没有相关记录。</p>'
-}
-function singleJob(k){
- let j=job(k)
- if(!j||j.status>=3||batch)return
- db.portalChoice=hostnameKey(j.url);go('delivery')
- if(!demo())reviewBatch([j])
 }
 function statusDate(x){return x?new Date(x).toLocaleDateString('sv-SE'):''}
 function platformMatch(j,k){
@@ -708,12 +697,6 @@ async function executeItems(a,items){
  }finally{batch=null;if(!pending.items.length)delete b.space.roundsBySite[b.k];await save();if(db===b.space&&page==='delivery'){if(!demo()&&searchTabs.has(b.k)&&!db.platformLog?.[0]?.status?.includes('待核对'))await returnSearch();else go();platformLog()}if(!demo()&&db===b.space&&items[0]?.action==='hello'&&plan().autoResume===true&&CHAT_URLS[b.k])setTimeout(()=>checkReplies(true),1500)}
 }
 
-function platformOptions(p){
- let k=portalKey(),so=NO_GREET.includes(k)
- return '<h3 class="gap">'+E(k)+' · 投递选项</h3>'+(so?'<div class="actionPick"><label class="pill"><input type="radio" checked disabled>仅扫岗（只读取岗位）</label></div><p class="mini">'+E(k)+' 仅支持在工作台内打开页面、扫岗与加入看板，不提供自动打招呼或自动投递；请在平台页面本人完成投递。</p>':
- '<div class="actionPick">'+[['hello-img','打招呼并发送简历图片'],['hello-text','仅发送文字招呼'],['apply','投递在线简历']].map(([key,name])=>'<label class="pill"><input type=radio name=runMode value="'+key+'" '+((p.action==='apply'?key==='apply':key===(plan().imgFirst!==false?'hello-img':'hello-text'))?'checked':'')+((k==='BOSS直聘'&&key==='apply')?' disabled':'')+'>'+name+'</label>').join('')+'</div>'+
- (k==='BOSS直聘'?'<p class="mini">BOSS 直聘以沟通为主，通常无在线投递入口，「投递在线简历」已置灰。</p>':'')+(!db.imgCV?.path?'<p class="mini">提示：发送简历图片附件需先在下方「简历图片附件」上传；未上传时自动只发文字招呼。</p>':''))
-}
 function platformSwitch(){
  return '<div class="platformSwitch">'+platformNames.map((k,i)=>B(k,'switchConfig('+i+')',portalKey()===k?'sel':'')).join('')+'</div>'
 }

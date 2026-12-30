@@ -12,21 +12,108 @@ partial class LY {
  static string SkillWork(){return Path.Combine(home,"技能工作区");}
  const string SkillSeg=@"^(lyskill-(resume|plan|apply|apply-track|positions|soe-daily|interview|schedule|start|bookshelf|cangjie|papertoexam|zc)|resume-autofill-agent)$";
  static readonly string[] RootFiles={"_门禁总表.md","VERSION","依赖清单.md"};
- static string[] SkillList(){
-  try{return Directory.Exists(SkillRoot())?Directory.GetDirectories(SkillRoot()).Where(d=>File.Exists(Path.Combine(d,"SKILL.md"))).Select(d=>Path.GetFileName(d)).OrderBy(x=>x).ToArray():new string[0];}catch{return new string[0];}
+ // 0.4.65 · 只扫描 LYSKILL 考生版：12 个 LYSKILL 技能 + 辅助填表（resume-autofill-agent）。
+ // 外部智能体目录里另装的个人/开发技能（lyskill-plan、lyskill-soe-daily-sandbox、LYSKILL-soe-video 等）不属于考生版，不扫描、不展示。
+ static readonly HashSet<string> CampusSkills=new HashSet<string>(StringComparer.OrdinalIgnoreCase){"LYSKILL-apply","LYSKILL-apply-track","LYSKILL-bookshelf","LYSKILL-cangjie","LYSKILL-interview","LYSKILL-papertoexam","LYSKILL-positions","LYSKILL-resume","LYSKILL-schedule","LYSKILL-soe-daily","LYSKILL-start","LYSKILL-zc","resume-autofill-agent"};
+ // 0.4.60 · 技能自动扫描：本机导入目录优先，其次只读扫描外部智能体已装目录（不复制、不改动外部文件）；0.4.65 起只认考生版名单
+ static string SkillSourceFile(){return Path.Combine(home,"技能扫描目录.txt");}
+ static List<string> SkillCustomSources(){
+  var list=new List<string>();
+  try{if(File.Exists(SkillSourceFile()))foreach(var l in File.ReadAllLines(SkillSourceFile())){string p=l.Trim();if(p.Length>2&&!list.Any(x=>x.Equals(p,StringComparison.OrdinalIgnoreCase)))list.Add(p);}}catch{}
+  return list;
  }
+ static string SkillOrigin(string root){
+  string sr=SkillRoot();
+  if(root.Equals(sr,StringComparison.OrdinalIgnoreCase))return "本机导入";
+  string prof=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+  foreach(var pair in new[]{new[]{".workbuddy","WorkBuddy"},new[]{".claude","Claude Code"},new[]{".codex","Codex"},new[]{".gemini","Gemini"},new[]{".agents","Agents"}})
+   if(root.StartsWith(Path.Combine(prof,pair[0]),StringComparison.OrdinalIgnoreCase))return pair[1];
+  return "自定义目录";
+ }
+ static List<string> SkillSources(){
+  var list=new List<string>();
+  var add=new Action<string>(p=>{
+   if(String.IsNullOrEmpty(p))return;
+   try{p=Path.GetFullPath(p);}catch{return;}
+   if(list.Any(x=>x.Equals(p,StringComparison.OrdinalIgnoreCase)))return;
+   list.Add(p);
+  });
+  add(SkillRoot());
+  if(lab||IsTestBuild())return list;
+  string prof=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+  foreach(var rel in new[]{".workbuddy",".claude",".codex",".gemini",".agents"})add(Path.Combine(Path.Combine(prof,rel),"skills"));
+  foreach(var c in SkillCustomSources())add(c);
+  return list;
+ }
+ static bool SkillNameOk(string name){
+  if(String.IsNullOrEmpty(name))return false;
+  return CampusSkills.Contains(name);
+ }
+ static List<KeyValuePair<string,string>> SkillDirs(){
+  var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+  var list=new List<KeyValuePair<string,string>>();
+  foreach(var root in SkillSources()){
+   try{
+    if(!Directory.Exists(root))continue;
+    foreach(var d in Directory.GetDirectories(root).OrderBy(x=>x,StringComparer.OrdinalIgnoreCase)){
+     string n=Path.GetFileName(d);
+     if(!SkillNameOk(n))continue;
+     if(!File.Exists(Path.Combine(d,"SKILL.md")))continue;
+     if(!seen.Add(n))continue;
+     list.Add(new KeyValuePair<string,string>(n,d));
+    }
+   }catch{}
+  }
+  return list.OrderBy(x=>x.Key,StringComparer.OrdinalIgnoreCase).ToList();
+ }
+ static string SkillFind(string name){
+  if(String.IsNullOrEmpty(name))return null;
+  foreach(var root in SkillSources()){
+   try{string d=Path.Combine(root,name);if(File.Exists(Path.Combine(d,"SKILL.md")))return d;}catch{}
+  }
+  return null;
+ }
+ static string[] SkillList(){return SkillDirs().Select(x=>x.Key).ToArray();}
  static object SkillInfo(){
   var map=new Dictionary<string,object>();
+  string localRoot=SkillRoot();
   try{
-   if(!Directory.Exists(SkillRoot()))return map;
-   bool refs=File.Exists(Path.Combine(SkillRoot(),"references","隐私保护红线.md"));
-   foreach(var d in Directory.GetDirectories(SkillRoot()).Where(x=>File.Exists(Path.Combine(x,"SKILL.md"))).OrderBy(x=>x)){
+   foreach(var kv in SkillDirs()){
+    string dir=kv.Value,root=Path.GetDirectoryName(dir)??"";
+    bool local=root.Equals(localRoot,StringComparison.OrdinalIgnoreCase);
     int n=0;long sz=0;
-    try{foreach(var f in Directory.GetFiles(d,"*",SearchOption.AllDirectories)){n++;sz+=new FileInfo(f).Length;}}catch{}
-    map[Path.GetFileName(d)]=new{files=n,bytes=sz,references=refs};
+    if(local){try{foreach(var f in Directory.GetFiles(dir,"*",SearchOption.AllDirectories)){n++;sz+=new FileInfo(f).Length;}}catch{}}
+    bool refs=File.Exists(Path.Combine(root,"references","隐私保护红线.md"))||File.Exists(Path.Combine(dir,"references","隐私保护红线.md"));
+    map[kv.Key]=new{files=n,bytes=sz,references=refs,source=root,origin=SkillOrigin(root),local=local};
    }
   }catch{}
   return map;
+ }
+ static object SkillSourcesInfo(){
+  var custom=SkillCustomSources();
+  return SkillSources().Select(r=>(object)new{dir=r,origin=SkillOrigin(r),exists=Directory.Exists(r),local=r.Equals(SkillRoot(),StringComparison.OrdinalIgnoreCase),custom=custom.Any(c=>c.Equals(r,StringComparison.OrdinalIgnoreCase))}).ToArray();
+ }
+ static object SkillScanResult(){return new{skills=SkillList(),skillInfo=SkillInfo(),sources=SkillSourcesInfo()};}
+ static object SkillScan(){return SkillScanResult();}
+ static object SkillAddSource(){
+  if(lab||IsTestBuild())throw new Exception("当前为隔离测试区。");
+  using(var d=new FolderBrowserDialog()){
+   d.Description="选择已安装 LYSKILL 技能的目录（只读扫描，不复制文件）";
+   if(d.ShowDialog()!=DialogResult.OK)return SkillScanResult();
+   return SkillAddSourcePath(d.SelectedPath);
+  }
+ }
+ static object SkillAddSourcePath(string p){
+  p=(p??"").Trim();
+  if(p.Length<3||!Directory.Exists(p))throw new Exception("所选目录不存在。");
+  var list=SkillCustomSources();
+  if(!list.Any(x=>x.Equals(p,StringComparison.OrdinalIgnoreCase))){list.Add(p);Directory.CreateDirectory(home);File.WriteAllLines(SkillSourceFile(),list.ToArray(),new UTF8Encoding(false));}
+  return SkillScanResult();
+ }
+ static object SkillRemoveSource(string p){
+  var list=SkillCustomSources().Where(x=>!x.Equals((p??"").Trim(),StringComparison.OrdinalIgnoreCase)).ToList();
+  Directory.CreateDirectory(home);File.WriteAllLines(SkillSourceFile(),list.ToArray(),new UTF8Encoding(false));
+  return SkillScanResult();
  }
  static bool SkillFileOk(string name){
   string ext=Path.GetExtension(name).ToLowerInvariant();

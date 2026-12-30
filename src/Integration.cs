@@ -136,6 +136,16 @@ partial class LY {
  if(full&&a.id=="gemini")dd["models"]=GeminiModels();
  d[a.id]=dd;}
  return d;}
+ static readonly object agentProbeLock=new object();
+ static object agentProbeCache;static DateTime agentProbeAt=DateTime.MinValue;
+ // 0.4.64 · 智能体探测很慢（每个 CLI 跑一次 --version，gemini 还要 --list-models）：
+ // 结果缓存 45 秒，并在后台线程执行，避免每次窗口聚焦都卡住界面（曾导致最小化/点击像被吞）。
+ static object AgentProbe(bool force){
+  lock(agentProbeLock){if(!force&&agentProbeCache!=null&&(DateTime.UtcNow-agentProbeAt).TotalSeconds<45)return agentProbeCache;}
+  var res=new{agents=Detect(),info=AgentInfo(true)};
+  lock(agentProbeLock){agentProbeCache=res;agentProbeAt=DateTime.UtcNow;}
+  return res;
+ }
  static string[] GeminiModels(){
  try{
   string p;if(!Detect().TryGetValue("gemini",out p)||String.IsNullOrEmpty(p))return new string[0];
@@ -174,8 +184,9 @@ partial class LY {
  string sess;q.TryGetValue("session",out sess);if(String.IsNullOrEmpty(sess)||!System.Text.RegularExpressions.Regex.IsMatch(sess,@"\A[A-Za-z0-9_-]{8,80}\z"))sess="";
  string skill;q.TryGetValue("skill",out skill);if(String.IsNullOrEmpty(skill)||!System.Text.RegularExpressions.Regex.IsMatch(skill,@"\A[A-Za-z0-9_-]{1,60}\z"))skill="";
  string skillDir=null,skillName="";
- if(skill!=""&&Directory.Exists(SkillRoot())){foreach(var sd in Directory.GetDirectories(SkillRoot())){if(Path.GetFileName(sd).Equals(skill,StringComparison.OrdinalIgnoreCase)&&File.Exists(Path.Combine(sd,"SKILL.md"))){skillDir=sd;skillName=Path.GetFileName(sd);break;}}}
+ if(skill!=""){skillDir=SkillFind(skill);if(skillDir!=null)skillName=Path.GetFileName(skillDir);}
  bool hasSkill=skillDir!=null;
+ string skillBase=hasSkill?(Path.GetDirectoryName(skillDir)??SkillRoot()):SkillRoot();
  string imagesJson;q.TryGetValue("images",out imagesJson);
  var imgList=new List<KeyValuePair<string,string>>();
  if(!String.IsNullOrEmpty(imagesJson)){
@@ -211,12 +222,12 @@ partial class LY {
  string reply=Path.Combine(dir,"reply.txt");
  string sandbox=hasSkill?"workspace-write":"read-only";
  string toolArgs=hasSkill?" --tools \"Read,Glob,Grep,Bash,Write,Edit\" --allowedTools Read Glob Grep Bash Write Edit":" --tools \"\"";
- string addDir=hasSkill?" --add-dir \""+SkillRoot()+"\" --add-dir \""+workDir+"\"":"";
+ string addDir=hasSkill?" --add-dir \""+skillBase+"\" --add-dir \""+workDir+"\"":"";
  string qreply="\""+reply+"\"";
  string args;
  if(name=="codex")args=resume?"exec resume "+sess+" --json --skip-git-repo-check --ignore-user-config --ignore-rules -c sandbox_mode="+sandbox+" -o "+qreply+" -":"exec --json --skip-git-repo-check --ignore-user-config --ignore-rules --sandbox "+sandbox+addDir+" -o "+qreply+" -";
- else if(name=="gemini")args="-p \"请严格按标准输入中的任务、资料与输出格式要求作答。\" --output-format json --skip-trust"+(hasSkill?" --approval-mode yolo --include-directories \""+SkillRoot()+","+workDir+"\"":" --approval-mode plan");
- else if(name=="dsh")args="--profile headless --json --permission-mode "+sandbox+" --approval-policy never"+(hasSkill?" --add-dir \""+SkillRoot()+"\"":"")+(resume?" --session-id "+sess:"")+" -";
+ else if(name=="gemini")args="-p \"请严格按标准输入中的任务、资料与输出格式要求作答。\" --output-format json --skip-trust"+(hasSkill?" --approval-mode yolo --include-directories \""+skillBase+","+workDir+"\"":" --approval-mode plan");
+ else if(name=="dsh")args="--profile headless --json --permission-mode "+sandbox+" --approval-policy never"+(hasSkill?" --add-dir \""+skillBase+"\"":"")+(resume?" --session-id "+sess:"")+" -";
  else args="-p --verbose --output-format stream-json --include-partial-messages"+toolArgs+" --strict-mcp-config --setting-sources \"\""+addDir+(resume?" --resume "+sess:"");
  if(imgList.Count>0){
   if(name!="codebuddy")throw new Exception("当前智能体暂未接入图片识别，请改用 CodeBuddy 后重试，或把简历文字粘贴到正文框。");
@@ -283,6 +294,159 @@ partial class LY {
  Form pane;
  WebView2 site;
  void CloseSite(){if(pane!=null){pane.Dispose();pane=null;site=null;}}
+ // ── 0.4.59 · 大模型 API 直连：多组配置（profiles + activeId），只送字段标签，真值不出本机 ──
+ static string ApiConfigFile(){return Path.Combine(data,"api_config.json");}
+ static Dictionary<string,object> ApiCfg(){
+  var root=new Dictionary<string,object>();
+  try{var d=json.Deserialize<Dictionary<string,object>>(Read(ApiConfigFile()));if(d!=null)root=d;}catch{}
+  if(!root.ContainsKey("profiles")){
+   var list=new List<object>();
+   string bu=Convert.ToString(root.ContainsKey("baseUrl")?root["baseUrl"]:"");
+   if(bu.Length>0){
+    list.Add(new Dictionary<string,object>{{"id","p1"},{"name","默认配置"},{"baseUrl",bu},
+     {"apiKey",Convert.ToString(root.ContainsKey("apiKey")?root["apiKey"]:"")},
+     {"model",Convert.ToString(root.ContainsKey("model")?root["model"]:"")}});
+   }
+   root["profiles"]=list.ToArray();
+   root["activeId"]=list.Count>0?"p1":"";
+  }
+  return root;
+ }
+ static List<Dictionary<string,object>> ApiProfiles(Dictionary<string,object> root){
+  var res=new List<Dictionary<string,object>>();
+  var arr=root.ContainsKey("profiles")?root["profiles"] as object[]:null;
+  if(arr!=null)foreach(var it in arr){var p=it as Dictionary<string,object>;if(p!=null)res.Add(p);}
+  return res;
+ }
+ static Dictionary<string,object> ApiActive(Dictionary<string,object> root){
+  string id=Convert.ToString(root.ContainsKey("activeId")?root["activeId"]:"");
+  foreach(var p in ApiProfiles(root))if(Convert.ToString(p.ContainsKey("id")?p["id"]:"").Equals(id))return p;
+  return null;
+ }
+ static object ApiConfigGet(){
+  var root=ApiCfg();
+  var outList=new List<object>();
+  foreach(var p in ApiProfiles(root)){
+   string k=Convert.ToString(p.ContainsKey("apiKey")?p["apiKey"]:"");
+   outList.Add(new Dictionary<string,object>{
+    {"id",Convert.ToString(p.ContainsKey("id")?p["id"]:"")},
+    {"name",Convert.ToString(p.ContainsKey("name")?p["name"]:"")},
+    {"baseUrl",Convert.ToString(p.ContainsKey("baseUrl")?p["baseUrl"]:"")},
+    {"model",Convert.ToString(p.ContainsKey("model")?p["model"]:"")},
+    {"hasKey",k.Length>0},{"keyTail",k.Length>4?k.Substring(k.Length-4):""}});
+  }
+  return new{activeId=Convert.ToString(root.ContainsKey("activeId")?root["activeId"]:""),profiles=outList.ToArray()};
+ }
+ static object ApiConfigSet(string body){
+  var root=ApiCfg();
+  var list=ApiProfiles(root);
+  var d=json.Deserialize<Dictionary<string,object>>(body??"");
+  if(d==null)throw new Exception("配置内容不是有效对象。");
+  string action=d.ContainsKey("action")?Convert.ToString(d["action"]):"";
+  if(action=="select"){
+   string sid=Convert.ToString(d.ContainsKey("id")?d["id"]:"");
+   if(!list.Any(x=>Convert.ToString(x.ContainsKey("id")?x["id"]:"").Equals(sid)))throw new Exception("找不到要切换的 API 配置。");
+   root["activeId"]=sid;
+   Write(ApiConfigFile(),json.Serialize(root));return ApiConfigGet();
+  }
+  if(action=="delete"){
+   string did=Convert.ToString(d.ContainsKey("id")?d["id"]:"");
+   list.RemoveAll(x=>Convert.ToString(x.ContainsKey("id")?x["id"]:"").Equals(did));
+   var arr=list.Cast<object>().ToArray();root["profiles"]=arr;
+   if(Convert.ToString(root.ContainsKey("activeId")?root["activeId"]:"").Equals(did))
+    root["activeId"]=list.Count>0?Convert.ToString(list[0]["id"]):"";
+   Write(ApiConfigFile(),json.Serialize(root));return ApiConfigGet();
+  }
+  string id=d.ContainsKey("id")?Convert.ToString(d["id"]??""):"";
+  Dictionary<string,object> p=list.FirstOrDefault(x=>Convert.ToString(x.ContainsKey("id")?x["id"]:"").Equals(id));
+  bool isNew=p==null;
+  if(isNew)p=new Dictionary<string,object>{{"apiKey",""}};
+  string bu=d.ContainsKey("baseUrl")?Convert.ToString(d["baseUrl"]??"").Trim().TrimEnd('/'):Convert.ToString(p.ContainsKey("baseUrl")?p["baseUrl"]:"");
+  string key=d.ContainsKey("apiKey")?Convert.ToString(d["apiKey"]??"").Trim():"";
+  string model=d.ContainsKey("model")?Convert.ToString(d["model"]??"").Trim():Convert.ToString(p.ContainsKey("model")?p["model"]:"");
+  string name=d.ContainsKey("name")?Convert.ToString(d["name"]??"").Trim():Convert.ToString(p.ContainsKey("name")?p["name"]:"");
+  if(bu.Length>0){Uri u;if(!Uri.TryCreate(bu,UriKind.Absolute,out u)||u.Scheme!="https")throw new Exception("Base URL 必须是 https 地址。");}
+  if(key.Length>0)p["apiKey"]=key;
+  if(name.Length==0)name=model.Length>0?model:(isNew?("配置"+(list.Count+1)):Convert.ToString(p.ContainsKey("name")?p["name"]:""));
+  p["id"]=isNew?("p"+DateTime.Now.ToString("yyMMddHHmmssfff")):id;
+  p["name"]=name;p["baseUrl"]=bu;p["model"]=model;
+  if(isNew)list.Add(p);
+  root["profiles"]=list.Cast<object>().ToArray();
+  root["activeId"]=Convert.ToString(p["id"]);
+  Write(ApiConfigFile(),json.Serialize(root));
+  return ApiConfigGet();
+ }
+ static bool ApiEnabled(){
+  var p=ApiActive(ApiCfg());
+  if(p==null)return false;
+  return Convert.ToString(p.ContainsKey("baseUrl")?p["baseUrl"]:"").Length>8
+   &&Convert.ToString(p.ContainsKey("apiKey")?p["apiKey"]:"").Length>0
+   &&Convert.ToString(p.ContainsKey("model")?p["model"]:"").Length>0;
+ }
+ static readonly System.Text.RegularExpressions.Regex ApiPiiRe=new System.Text.RegularExpressions.Regex(
+  @"(?:\b1[3-9]\d{9}\b|\b\d{17}[\dXx]\b|[\w.+-]+@[\w-]+\.[\w.-]+|\b\d{16,19}\b)",
+  System.Text.RegularExpressions.RegexOptions.Compiled);
+ static string ApiGuard(string s){
+  if(ApiPiiRe.IsMatch(s??""))throw new Exception("API 发送前拦截：内容含疑似手机号 / 身份证 / 邮箱 / 16–19 位数字，已拒发。");
+  return s??"";
+ }
+ static string ApiChat(string system,string user){
+  var c=ApiActive(ApiCfg());
+  if(c==null||!ApiEnabled())throw new Exception("尚未启用大模型 API 直连，请到「连接与设置」添加并保存一组 API 配置。");
+  string url=Convert.ToString(c["baseUrl"]).TrimEnd('/')+"/chat/completions";
+  string key=Convert.ToString(c["apiKey"]),model=Convert.ToString(c["model"]);
+  ApiGuard(system);ApiGuard(user);
+  var body=new Dictionary<string,object>{
+   {"model",model},{"temperature",0},
+   {"messages",new object[]{new Dictionary<string,object>{{"role","system"},{"content",system}},
+                            new Dictionary<string,object>{{"role","user"},{"content",user}}}}
+  };
+  System.Net.ServicePointManager.SecurityProtocol|=System.Net.SecurityProtocolType.Tls12;
+  var req=(System.Net.HttpWebRequest)System.Net.WebRequest.Create(url);
+  req.Method="POST";req.ContentType="application/json; charset=utf-8";
+  req.Headers["Authorization"]="Bearer "+key;
+  req.Timeout=30000;req.ReadWriteTimeout=30000;
+  byte[] bs=utf.GetBytes(json.Serialize(body));
+  req.ContentLength=bs.Length;
+  using(var st=req.GetRequestStream())st.Write(bs,0,bs.Length);
+  using(var resp=(System.Net.HttpWebResponse)req.GetResponse())
+  using(var sr=new StreamReader(resp.GetResponseStream(),utf)){
+   var r=json.Deserialize<Dictionary<string,object>>(sr.ReadToEnd());
+   var ch=(object[])r["choices"];var m=(Dictionary<string,object>)((Dictionary<string,object>)ch[0])["message"];
+   return Convert.ToString(m["content"]);
+  }
+ }
+ static object ApiProbe(){
+  if(!ApiEnabled())return new{ok=false,reason="尚未启用 API 直连"};
+  try{string t=ApiChat("只回复 OK 两个字母，不要输出其他内容。","ping");return new{ok=true,reply=t.Length>80?t.Substring(0,80):t};}
+  catch(Exception ex){return new{ok=false,reason=ex.Message};}
+ }
+ // 0.4.62 · 键名存在性校验：模型返回的 key 必须在本机档案键（或基础表键）里，否则拒收（对齐 field_mapper.validate_model_mapping）
+ static string ApiMapJson(List<string> labels,HashSet<string> validKeys,out int rejected){
+  rejected=0;
+  var res=new Dictionary<string,string>();
+  if(labels==null||labels.Count==0||!ApiEnabled())return "";
+  string sys="你是网申字段映射助手。只输出一个 JSON 对象：{\"map\":[{\"label\":\"页面字段标签\",\"key\":\"本机档案键名\"}]}。key 只能从给定「可选档案键名」里挑，映射不上就不要输出该条；禁止输出任何具体字段值、个人信息或解释文字。";
+  string usr=ApiGuard("页面字段标签："+json.Serialize(labels.Take(60).ToList())+"\n可选档案键名："+json.Serialize((validKeys??new HashSet<string>()).Take(400).ToList()));
+  string raw=ApiChat(sys,usr);
+  int a=raw.IndexOf('{'),b=raw.LastIndexOf('}');
+  if(a<0||b<=a)return "";
+  Dictionary<string,object> d;
+  try{d=json.Deserialize<Dictionary<string,object>>(raw.Substring(a,b-a+1));}catch{return "";}
+  var arr=d.ContainsKey("map")?d["map"] as object[]:null;
+  if(arr==null)return "";
+  foreach(var it in arr){
+   var m=it as Dictionary<string,object>;if(m==null)continue;
+   string lb=Convert.ToString(m.ContainsKey("label")?m["label"]:"").Trim();
+   string ky=Convert.ToString(m.ContainsKey("key")?m["key"]:"").Trim();
+   if(lb.Length<2||lb.Length>80||ky.Length<1||ky.Length>60)continue;
+   if(ky=="null"||ky.ToLowerInvariant()=="none")continue;
+   try{ApiGuard(lb);ApiGuard(ky);}catch{return "";}
+   if(validKeys!=null&&validKeys.Count>0&&!validKeys.Contains(ky)){rejected++;continue;}
+   if(!res.ContainsKey(lb))res[lb]=ky;
+  }
+  return res.Count>0?json.Serialize(res):"";
+ }
  static bool SiteOK(string s){Uri u;return Uri.TryCreate(s,UriKind.Absolute,out u)&&u.Scheme=="https"&&u.UserInfo==""&&!u.IsLoopback&&u.Host!="ly.localhost";}
  async void ShowSite(string url,bool doc=false){
  if(!SiteOK(url))return;

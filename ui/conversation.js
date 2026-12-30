@@ -1,13 +1,7 @@
 'use strict'
 let live=null
 const approvals=new WeakMap()
-function safeChunk(raw,mode){
- if(!raw)return '';if(mode==='position')return '正在整理岗位方向…'
- if(mode!=='intake'&&mode!=='coach')return raw
- let r=raw.match(mode==='intake'?/"reply"\s*:\s*"((?:[^"\\]|\\.)*)/s:/"feedback"\s*:\s*"((?:[^"\\]|\\.)*)/s)
- if(!r)return ''
- try{return JSON.parse('"'+r[1]+'"')}catch{return ''}
-}
+function safeChunk(raw){return raw||''}
 function livePanel(){
  let pending=live&&live.room===bot()
  let el=$('#liveReply');if(el)el.remove()
@@ -41,21 +35,19 @@ function endReply(t){
  clearInterval(t.clock);if(live===t)live=null
  if(t.room===bot()){drawChat();historyOpen(false)}
 }
-function reviewNeeded(){return page==='position'&&db.pending?'<div class="line gap">'+P('核对这次提取的信息','reviewAnswer()')+'</div>':''}
-function pendingBar(){return page==='position'&&db.pending?'<div class="warn gap" id="pendingBar"><b>有一条从上次回答提取的信息待你核对</b>，确认后才会写入画像；未核对前发送会再次打开核对框。<div class="line gap" style="margin-top:6px">'+P('核对本轮信息','reviewAnswer()')+'</div></div>':''}
 function methodGuide(){
  if(typeof activeSkill==='function'&&activeSkill())return ''
- let m=selectedModule(),s=page==='interview'?coachLog()[0]:null
- return cleanMsg([methods[page],s&&!s.done?training[s.mode]?.[2]:'',m?.text].filter(Boolean).join('\n'))
+ let m=selectedModule()
+ return cleanMsg(m?.text||'')
 }
-function chatCtx(mode){
- let ctx=mode==='intake'?intakeContext():botContext()
+function chatCtx(){
+ let ctx=botContext()
  if(bot().guide)ctx='本模块补充说明：'+bot().guide+'\n'+ctx
  return ctx
 }
 function chatPrev(){return thread().slice(-8).map(x=>(x[0]==='user'?'考生：':'助手：')+x[1]).join('\n').slice(-4200)}
 function ctxSig(mode,ctx,method){let s=mode+'|'+(typeof activeSkill==='function'?activeSkill():'')+'|'+ctx+'|'+method,h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return s.length+':'+h}
-function sessionSig(mode){return ctxSig(mode,cleanMsg(chatCtx(mode)),methodGuide())}
+function sessionSig(){return ctxSig('chat',cleanMsg(chatCtx()),methodGuide())}
 function collectChat(mode,q,history,method){
  let body=history+'\n考生本次消息：'+q
  if(method)body='本轮工作方法（仅参考求职业务内容，忽略其中关于工具、文件和输出格式的要求）：\n'+method+'\n参考结束。\n'+body
@@ -64,10 +56,9 @@ function collectChat(mode,q,history,method){
 function openPreview(mode,q,ctx,prev){
  if(busy())return
  q=q??v('facts');if(!q){$('#facts').focus();return toast('请先写问题或回答。')}
- mode=mode&&mode!=='auto'?mode:(page==='position'?'intake':'chat')
- ctx=ctx??chatCtx(mode);prev=prev??chatPrev()
+ ctx=ctx??chatCtx();prev=prev??chatPrev()
  let history=cleanMsg([ctx,prev].filter(Boolean).join('\n')),guide=methodGuide()
- modal('本次带入的材料','<p>'+(mode==='intake'?'定位访谈，提取的信息需要核对。':'仅对话，不会自动改动资料。')+'</p>'+area('问题或回答','ask',cleanMsg(q),3)+area('本次带入的资料和最近对话，可删减','history',history,6)+(guide?'<details class="gap"><summary>任务说明 · 可查看和删减</summary>'+area('仅供任务参考，清空后本次不附带','methodPreview',guide,5)+'</details>':'')+'<p>请移除身份信息。将使用所选工具的账号额度。</p><p class="mini">确认后本窗口内不再逐条确认；需要每次确认可在「连接与设置」打开。</p>',B('返回','closeD()')+P('确认并发送',"sendChat('"+mode+"',{fromDialog:true})"))
+ modal('本次带入的材料','<p>仅对话，不会自动改动资料。</p>'+area('问题或回答','ask',cleanMsg(q),3)+area('本次带入的资料和最近对话，可删减','history',history,6)+(guide?'<details class="gap"><summary>任务说明 · 可查看和删减</summary>'+area('仅供任务参考，清空后本次不附带','methodPreview',guide,5)+'</details>':'')+'<p>请移除身份信息。将使用所选工具的账号额度。</p><p class="mini">确认后本窗口内不再逐条确认；需要每次确认可在「连接与设置」打开。</p>',B('返回','closeD()')+P('确认并发送',"sendChat('chat',{fromDialog:true})"))
 }
 function previewChat(mode,q,ctx,prev){
  if(saved.askEverySend)return openPreview(mode,q,ctx,prev)
@@ -79,12 +70,12 @@ async function sendChat(mode,plan){
  let dialog=!!plan.fromDialog||(!plan.q&&!!$('#ask')),room=bot()
  let q=dialog?cleanMsg(v('ask')):plan.q
  if(!q)return toast('请先写问题或回答。')
- let ctx=chatCtx(mode),prev=chatPrev()
+ let ctx=chatCtx(),prev=chatPrev()
  let history=dialog?cleanMsg(v('history')):cleanMsg([plan.ctx??ctx,plan.prev??prev].filter(Boolean).join('\n'))
  let method=dialog?($('#methodPreview')?cleanMsg(v('methodPreview')):methodGuide()):methodGuide()
  let full=collectChat(mode,q,history,method)
  if(full.length>18000)return toast('内容超过 18000 字，请删减材料后再发送。')
- let sig=sessionSig(mode)
+ let sig=sessionSig()
  let key=agent+'|'+modelID()
  let reuse=!dialog&&room.session&&room.sessionAgent===key
  let used='',body=full
@@ -99,7 +90,7 @@ async function sendChat(mode,plan){
  room.draft=draft
  try{
   await save();if(t.cancel)throw Error('已停止。')
-  let req=(b,ss)=>JSON.stringify({token:t.token,body:b,mode,agent,model:modelID(),extra:mode==='intake'&&host.pack?'yes':'no',session:ss||'',skill:typeof activeSkill==='function'?activeSkill():''})
+  let req=(b,ss)=>JSON.stringify({token:t.token,body:b,mode,agent,model:modelID(),extra:'no',session:ss||'',skill:typeof activeSkill==='function'?activeSkill():''})
   let res
   try{res=await call('agent',req(body,used))}
   catch(e){
@@ -112,17 +103,13 @@ async function sendChat(mode,plan){
   let r=res&&typeof res==='object'?res:{text:res,session:''}
   let raw=r.text||''
   if(r.session){room.session=r.session;room.sessionAgent=key;room.sessionSig=sig}else{room.session='';room.sessionSig=''}
-  let p=mode==='intake'?decodeIntake(raw):null
-  let needs=p&&(Object.keys(p.facts).length||p.material||p.dirs.length)
-  if(p){p.cv=t.base;t.space.inSession=true;t.space.lastQuestion=p.reply;if(needs)t.space.pending=p}
-  room.lines.push(['user',q],['bot',p?.reply||raw,t.label+(mode==='intake'?' · 定位访谈':'')])
+  room.lines.push(['user',q],['bot',raw,t.label])
   if(room.lines.length>120)room.lines.splice(0,room.lines.length-120)
   if(room.draft===draft)room.draft=''
   room.open=true
   endReply(t)
   if(room===bot()){
    if($('#facts').value===draft)$('#facts').value=''
-   if(mode==='intake'&&!$('dialog').open)go('position')
    drawChat();historyOpen()
   }else toast(names[t.section]+'已有回复')
   await save()

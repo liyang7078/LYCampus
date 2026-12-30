@@ -1,7 +1,6 @@
 // 网申档案：以 求职材料/本机档案.json 为真源，完整编辑 + 从简历本地抽取同步。
 let afData=null;
 const AF_DEF_BY={};for(const f of AF_DEFAULTS.fields)AF_DEF_BY[f[0]]=f;
-const AF_COMMON_SET=new Set(AF_DEFAULTS.common||[]);
 const AF_MIRROR=[['姓名','姓名'],['手机号','手机号'],['电子邮箱','邮箱'],['毕业院校','毕业院校'],['专业','专业'],['最高学历','学历'],['毕业时间','毕业时间'],['意向城市','意向城市']];
 const AF_GOALMAP={毕业时间:'grad',最高学历:'edu',专业:'major',意向城市:'city'};
 
@@ -30,7 +29,6 @@ for(const f of AF_DEFAULTS.fields)if(f[2])AF_SEC_OF[f[0]]='req';
 for(const sid of ['campus','social'])for(const k of AF_SEC_BY[sid].keys)if(AF_DEF_BY[k]&&!AF_DEF_BY[k][2]&&!AF_SEC_OF[k])AF_SEC_OF[k]=sid;
 const AF_RARE_LAST=['参军服役经历','体检结论','是否集体户口','是否自有房产'];
 function afSecOf(k){const f=AF_DEF_BY[k];if(!f)return 'rare';if(f[2])return 'req';return AF_SEC_OF[k]||'rare'}
-const afBandOf=k=>afSecOf(k);
 function afSecFields(id){
  let fs=AF_DEFAULTS.fields.filter(f=>afSecOf(f[0])===id);
  if(id==='campus'||id==='social'){const idx={};AF_SEC_BY[id].keys.forEach((k,i)=>idx[k]=i);fs.sort((a,b)=>(idx[a[0]]??9999)-(idx[b[0]]??9999))}
@@ -139,15 +137,6 @@ async function afMirror(prof,prev){
   if(gk){let gv=nv;if(ak==='毕业时间')gv=nv.match(/20\d\d/)?.[0]||'';let cur=db.goals[gk];if(cur&&(cur===ov||cur===String(prev?.[dk]??'')))db.goals[gk]=gv}
   db.profile[dk]=nv}
  dropRank();writeDirection().catch(()=>{})}
-async function afImportFile(f){
- if(!f)return;if(f.size>1000000)return toast('文件过大。');
- let raw;try{raw=JSON.parse(await f.text())}catch{return toast('不是有效的 JSON 文件。')}
- if(!raw||typeof raw!=='object'||Array.isArray(raw))return toast('档案文件格式不对。');
- let prof;try{prof=JSON.parse(await call('profileGet')||'{}')}catch(e){return toast(e.message)}
- let prev={...db.profile},add=0,conf=0;
- for(const [k,v] of Object.entries(raw)){if(k.startsWith('_'))continue;if(typeof v!=='string'&&typeof v!=='number')continue;let val=String(v).trim();if(!val)continue;let cur=String(prof[k]??'').trim();if(!cur){prof[k]=val;add++}else if(cur!==val)conf++}
- try{await call('profilePut',JSON.stringify(prof))}catch(e){return toast(e.message)}
- afData=prof;await afMirror(prof,prev);await save();renderAfPage();toast('已导入 '+add+' 项新字段'+(conf?'；'+conf+' 项已有不同值未覆盖':'')+'。')}
 // 本地正则抽取（手机/邮箱/身份证 + 字段标签），不调用模型。
 function afExtract(text){
  const cand={},t=String(text||'');if(!t.trim())return cand;

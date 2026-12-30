@@ -2,14 +2,13 @@
 // 0.4.33 新手引导：两条独立线（求职=校招网申 / 平台投递=招聘平台），半透明聚光遮罩 + 气泡卡
 // 进度按本机记录判断（不编状态）；每步不改动资料，只做说明与跳转
 const OB_LINES={
- job:{name:'求职线（校招网申）',steps:[
-  {id:'nav',title:'先认清两条线',text:'左栏上半「求职」是校招网申全流程；下半「平台投递」是招聘平台上的自动打招呼 / 投递。两条线互不为前置，可以分开用。',sel:'#side'},
-  {id:'me',page:'me',title:'① 我的资料',text:'先在这里填资料或导入简历（Word / PDF / JPG / PNG / WEBP 图片）。后面的定位、筛岗、改稿都会读取这里。',sel:'main',act:()=>importDoc(),pack:'all',check:()=>((db.cvs||[]).length>0||Object.values(db.profile||{}).some(x=>typeof x==='string'&&x.trim())),need:'填了资料或导入至少一份简历'},
-  {id:'position',page:'position',title:'② 简历定位',text:'和助手聊过几轮，勾选方向；定位结果会沿用到筛岗和改稿。',sel:'main',act:()=>askFirst(),pack:'all',check:()=>((db.directions||[]).length>0),need:'至少得到一个方向'},
-  {id:'jobs',page:'jobs',title:'③ 岗位筛选',text:'先导入校招日更表（.xlsx / .csv），再按专业、城市、学历等条件筛岗位。',sel:'main',act:()=>loadSheet(),pack:'sheet',check:()=>((typeof rows!=='undefined'&&rows.length>0)||!!(db&&db.src)),need:'导入校招日更表'},
-  {id:'edit',page:'edit',title:'④ 简历制作',text:'选一个版本，按方向改稿；改完另存为新版本，原稿保留。',sel:'main',act:()=>studioLaunch(false),pack:'all',check:()=>Object.values(db.reviews||{}).some(r=>r&&(r.range||r.out)),need:'至少有一次改稿或诊断记录'},
-  {id:'board',page:'board',title:'⑤ 投递看板 / 网申队列',text:'在投递看板登记进度；网申队列按平台整理官网链接，用「自动填写」按档案补空，提交由本人完成。',sel:'main',act:()=>detail(),pack:'all',check:()=>((db.board||[]).length>0||(db.queue||[]).length>0),need:'看板或网申队列里有岗位'},
-  {id:'interview',page:'interview',title:'⑥ 面试教练',text:'八种练习、AI 点评和复盘都在这里；练完的记录按岗位保存。',sel:'main',act:()=>beginCoach(),pack:'all',check:()=>{try{return typeof coachLog==='function'&&coachLog().length>0}catch(e){return false}},need:'至少练过一次'}
+ job:{name:'求职线（LYSKILL 数据看板）',steps:[
+  {id:'nav',title:'先认清两条线',text:'左栏上半「网申求职」是 LYSKILL 产物看板；下半「平台投递」是招聘平台上的自动打招呼 / 投递。两条线互不为前置，可以分开用。',sel:'#side'},
+  {id:'position',page:'position',title:'① 简历定位',text:'展示 LYSKILL 定稿后写入考生工作目录的《我的画像.md》《岗位方向卡.json》《素材池.md》；改画像会字段级写回本地文件。',sel:'main',act:()=>syncPull(true),pack:'',check:()=>!!(syncState&&syncState.ok),need:'已绑定考生工作目录并同步'},
+  {id:'edit',page:'edit',title:'② 简历管理',text:'展示 LYSKILL 定稿的各版本简历，绑定对应岗位或同类型岗位，供网申填写复用。',sel:'main',act:()=>syncPull(true),pack:'',check:()=>((db.cvs||[]).length>0||!!(syncState&&syncState.cvs?.length)),need:'已同步定稿简历'},
+  {id:'board',page:'board',title:'③ 投递看板',text:'与《我的投递.csv》17 列同构；本页筛选已入库岗位，不读取校招母库。',sel:'main',act:()=>syncPull(true),pack:'',check:()=>((db.board||[]).length>0),need:'看板里有岗位'},
+  {id:'daily',page:'daily',title:'④ 校招日报',text:'展示考生工作目录《我的日报.md》，按报名条件初筛与截止倒计时。',sel:'main',act:()=>loadDailyDoc(),pack:'',check:()=>!!(document.querySelector('#dailyDoc')?.textContent||'').trim(),need:'已同步当日日报'},
+  {id:'queue',page:'queue',title:'⑤ 网申队列',text:'先过 G0 硬闸，再用「打开登录浏览器」登录官网、「自动填写」按档案补空；提交由本人完成。',sel:'main',act:()=>afKick(false),pack:'',check:()=>((db.queue||[]).length>0),need:'网申队列里有岗位'}
  ]},
  portal:{name:'平台投递线（招聘平台）',steps:[
   {id:'prep',page:'delivery',title:'① 投递前 3 件事（都在招聘平台做）',text:'在平台里做好在线简历、编辑平台账号里的求职意向、先自己在平台筛出岗位——当前页面显示出来的岗位才是可投的。',sel:'#portalPrep',check:()=>(!!platformURL||(db.platformLog||[]).length>0),need:'打开过职位页或已有平台记录'},
@@ -157,15 +156,11 @@ function obClose(){
  document.removeEventListener('keydown',obKey)
  window.removeEventListener('resize',obPaint)
  window.removeEventListener('scroll',obPaint,true)
- setTimeout(()=>{
-  if(window.obActive||$('dialog').open)return
-  if(page==='jobs'&&typeof needPack==='function')needPack('sheet')
- },80)
 }
 function onboardHub(){
  let rows=['job','portal'].map(k=>{
   let l=OB_LINES[k],p=onboardProgress(k),all=p.done>=p.total
-  let desc=k==='job'?'校招网申：我的资料 → 简历定位 → 岗位筛选 → 简历制作 → 投递看板 / 网申队列 → 面试教练':'招聘平台：投递前 3 件事 → 打开职位页手动筛岗 → 投递设置 → 投递分析'
+  let desc=k==='job'?'LYSKILL 数据看板：简历定位 → 简历管理 → 投递看板 → 校招日报 → 网申队列':'招聘平台：投递前 3 件事 → 打开职位页手动筛岗 → 投递设置 → 投递分析'
   return '<div class="well mini">'+row('<b>'+E(l.name)+' · 已看过 '+p.done+' / '+p.total+'</b><p>'+E(desc)+'</p>',B(all?'重看':'继续引导',"closeD();onboardStart('"+k+"',"+(all?'0':'null')+')',all?'soft':'cta'))+'</div>'
  }).join('')
  modal('新手引导','<p class="mini">两条线互不为前置，按你需要的那条走。引导只带你熟悉流程和功能，不要求完成任务；进度只看你看过哪几步（按本机记录），不改动你的资料。</p>'+rows,B('环境自检','closeD();openCheckup()','soft')+B('功能用不了？','closeD();whyUnavailable()','soft')+B('关闭','closeD()'))

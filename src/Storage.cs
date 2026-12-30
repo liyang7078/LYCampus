@@ -12,10 +12,17 @@ partial class LY{
   try{Directory.CreateDirectory(p);string t=Path.Combine(p,".写测试");File.WriteAllText(t,"");File.Delete(t);return true;}catch{return false;}
  }
  static string ResolveBox(){
-  string want=@"D:\LY求职工作台";
-  if(Directory.Exists(@"D:\")&&BoxOk(want))return want;
+  // 0.4.59 · 安装位置以用户安装时选的盘/目录为准（注册表 Box / 数据目录.txt），不写死 D 盘
+  try{
+   using(var k=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\LY求职工作台")){
+    string reg=k==null?"":Convert.ToString(k.GetValue("Box")??"").Trim();
+    if(reg.Length>3&&BoxOk(reg))return reg;
+   }
+  }catch{}
   string alt=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LY求职工作台");
   if(BoxOk(alt))return alt;
+  string want=@"D:\LY求职工作台";
+  if(Directory.Exists(@"D:\")&&BoxOk(want))return want;
   return want;
  }
  static void InitStorage(){
@@ -30,7 +37,7 @@ partial class LY{
    else{box=ResolveBox();try{File.WriteAllText(f,box,utf);}catch{}}
   }
 #endif
- if(lab)box=Path.Combine(box,"测试区","0.4.54");
+ if(lab)box=Path.Combine(box,"测试区","0.4.58");
  home=Path.Combine(box,"本机数据");
  incoming=Path.Combine(box,"岗位下载");cvDir=Path.Combine(box,"我的简历");backups=Path.Combine(box,"备份");
  foreach(string p in new[]{home,incoming,cvDir,backups})Directory.CreateDirectory(p);

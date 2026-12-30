@@ -85,7 +85,7 @@ let n=Math.max(1,Math.ceil(list.length/40));pg=Math.min(pg,n-1);visibleIds=list.
 $('#count').textContent=`${list.length.toLocaleString()} 条`
 $('tbody').innerHTML=visibleIds.map(i=>`<tr><td><input type=checkbox ${chosen.has(i)?'checked':''} onchange="if(this.checked)chosen.add(${i});else chosen.delete(${i});pickState()"></td>${rawCols().map((j,z)=>`<td><div title="${E(rows[i][j])}">${idx.company===j?L(rows[i][j]||'查看详情',`rawRow(${i})`):E(rows[i][j])}</div></td>${z===1&&results?'<td>'+reason(i)+'</td>':''}`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length+1}">未找到符合条件的岗位，请调整筛选条件。</td></tr>`
 $('#pages').innerHTML=(pg?B('上一页','pg--;paint()','tiny'):'')+`第 ${pg+1} / ${n} 页`+(pg+1<n?B('下一页','pg++;paint()','tiny'):'')+L('清除勾选','chosen.clear();paint()')
-let _pk=pg+'|'+query+'|'+(results?view:'')+'|'+JSON.stringify(filters);if(_pk!==paintKey){paintKey=_pk;$('.scroll').scrollTop=0}pickState();syncFilterBtns()}
+let pk=pg+'|'+query+'|'+(results?view:'')+'|'+JSON.stringify(filters);if(pk!==paintKey){paintKey=pk;$('.scroll').scrollTop=0}pickState();syncFilterBtns()}
 function whyTags(i){
  if(!results)return []
  let [score,dir,why,flags]=results.rows[i]
@@ -159,12 +159,18 @@ function detail(k){let j=job(k)||{};modal(k?'岗位详情':'添加目标岗位',
 function saveJob(k){let j=job(k)||{id:id(),rev:0,status:0,cv:''}
 if(j.status<3){let url=safe(v('url')),apUrl=v('applyUrl')?safe(v('applyUrl')):'';if(!v('co')||!v('role')||v('url')&&!url||v('applyUrl')&&!apUrl)return toast('请填好单位、岗位，网址只支持 HTTPS。')
 if(kindOf(j)!==v('kind')||j.role!==v('role')||j.company!==v('co')||j.url!==url||(j.applyUrl||'')!==apUrl||j.jd!==v('jd')){Object.assign(j,{kind:v('kind'),company:v('co'),role:v('role'),url,applyUrl:apUrl,jd:v('jd'),rev:j.rev+1,checked:false,receipt:'',status:j.cv?1:0});if(!demo())j.site=''}}
-if($('#allowRetry')?.checked)j.importBlock='';j.note=v('note');j.follow=v('follow');if(!k)db.board.unshift(j);go()}
-function removeJob(k){if(!confirm('移出岗位及其队列记录？已保存的简历和面试记录仍会保留。'))return;if(db.sessions?.[k]){db.sessions.standalone??=[];db.sessions.standalone.push(...db.sessions[k].map(s=>({...s,done:true})));delete db.sessions[k]}db.board=db.board.filter(j=>j.id!==k);db.queue=db.queue.filter(i=>i!==k);marked.delete(k);go('board')}
-function statusFor(k,n,src){let j=job(k);if(j.status<3&&n>=3&&n<7&&!confirm('确认已由本人在官网投递？本次选版将锁定。')||j.status>=3&&n<3&&!confirm('重新打开记录并允许换版？'))return go()
-if(j.status!==n){j.events??=[];j.events.push({at:new Date().toISOString(),from:j.status,to:n,cv:j.cv,src:src||'本人登记'});if(j.status<3&&n>=3&&n<7)j.submittedAt=new Date().toISOString()}if(n===3&&j.status<3){j.receipt=j.receipt||'本人已在官网提交';j.checked=false}j.status=n;if(n<3)delete j.platformCV;if(n>=3){marked.delete(k);db.queue=db.queue.filter(i=>i!==k);j.rev++}go()}
-function openSite(k,inside){let j=job(k);if(!j)return;if(hostnameKey(j.url))return platformOpen(hostnameKey(j.url),j.url,'task');if(demo())return toast('示例不访问官网。');if(!safe(j.url))return detail(k)
-return openWeb(j.url)}
+if($('#allowRetry')?.checked)j.importBlock='';j.note=v('note');j.follow=v('follow');if(!k)db.board.unshift(j);ledgerTouch();go()}
+function removeJob(k){if(!confirm('移出岗位及其队列记录？已保存的简历版本仍保留。'))return;db.board=db.board.filter(j=>j.id!==k);db.queue=db.queue.filter(i=>i!==k);marked.delete(k);ledgerTouch();go('board')}
+function statusFor(k,n,src){let j=job(k),was=j.status;if(was<3&&n>=3&&n<7&&!confirm('确认已由本人在官网投递？本次选版将锁定。')||was>=3&&n<3&&!confirm('重新打开记录并允许换版？'))return go()
+if(was!==n){j.events??=[];j.events.push({at:new Date().toISOString(),from:was,to:n,cv:j.cv,src:src||'本人登记'});if(was<3&&n>=3&&n<7)j.submittedAt=new Date().toISOString()}if(n===3&&was<3){j.receipt=j.receipt||'本人已在官网提交';j.checked=false}j.status=n;if(n<3)delete j.platformCV;if(n>=3){marked.delete(k);db.queue=db.queue.filter(i=>i!==k);j.rev++}ledgerTouch();go()
+if(!demo()&&!host.lab&&typeof call==='function'){
+ if(n===3&&was<3)call('gateMark','G4|'+k+'|pass').catch(e=>toast('G4 审核单未写入（需先过 G0 静默预备）：'+e.message));
+ else if(n===2&&src==='网申队列')call('gateMark','G3|'+k+'|pass').catch(()=>{});
+}}
+// 0.4.55 状态自动识别：点开网申链接只记「草稿待核」，不切页、不弹模态、不推断「已投递」
+function markApplyOpen(k,src){let j=job(k);if(!j||j.status>=3||demo())return;let t=j.track||(j.track={});if(t.progress)return;t.progress='草稿待核';t.updatedAt=todayStr();j.applyOpenedAt=new Date().toISOString();if(typeof ledgerTouch==='function')ledgerTouch();save();toast('已记录：正在填写网申（草稿待核），回投递看板可见。')}
+function openSite(k,inside){let j=job(k);if(!j)return;if(hostnameKey(j.url)){markApplyOpen(k,'平台');return platformOpen(hostnameKey(j.url),j.url,'task')}if(demo())return toast('示例不访问官网。');if(!safe(j.url))return detail(k)
+markApplyOpen(k,'官网');return openWeb(j.url)}
 function enqueue(keys){stopQueue();let a=keys.filter(k=>job(k)?.status<3);if(!a.length)return toast('先勾选待投岗位。');db.queue=[...new Set([...db.queue,...a])].sort((a,b)=>siteName(job(a)).localeCompare(siteName(job(b))));queueFocus=a[0];marked.clear();go('queue')}
 function stopQueue(){clearTimeout(clock);playing=false;progress=''}
 function pauseQ(){stopQueue();go('queue');toast('已暂停，已完成的复查继续保留。')}
@@ -186,13 +192,14 @@ return `<div class="guideBanner" role="note">
  </ol>
  <p class="gNote">登录态保存在这个独立浏览器里，下次不用重登；提交永远由你本人点。</p>
 </div>`}
+const qLeft=s=>card(s).replace('<div class="card">','<div class="card qLeft">'),qRight=s=>card(s).replace('<div class="card">','<div class="card qRight">');
 function queue(){
 let a=db.queue.map(job).filter(j=>j&&j.status<3),checked=a.filter(j=>j.checked).length
 if(!a.some(j=>j.id===queueFocus))queueFocus=a[0]?.id||''
 let h=title('网申队列',demo()?'虚构表单演练 · 同一时间只处理一个岗位，不访问外网。':'按平台归组 · 同一时间只处理一个岗位；照下方步骤点，卡住可用手动清单。',B('从看板添加',`go('board')`)+(!demo()&&!host.lab&&a.some(x=>afTargetUrl(x))?B('批量自动填写','afBatchStart()','sel'):'')+(demo()&&a.length?(playing?P('暂停队列','pauseQ()'):P(checked===a.length?'重新演练':'开始批量演练','playQueue()')):''))
-if(!a.length)return h+empty('没有待处理的网申','选择看板中尚未投递的岗位。',usable().length?P('加入全部待投岗位 ('+usable().length+')','enqueue(usable().map(j=>j.id))'):B('去选岗位',`go('jobs')`),'queue')
+if(!a.length)return h+empty('没有待处理的网申','选择看板中尚未投递的岗位。',usable().length?P('加入全部待投岗位 ('+usable().length+')','enqueue(usable().map(j=>j.id))'):B('去投递看板',`go('board')`),'queue')
 let j=job(queueFocus),c=cv(j.cv)
-return h+sheetBar()+queueGuide()+`<div class="queue">${card(`<b>已复查 ${checked} / ${a.length}</b><div class="progress"><i style="width:${100*checked/a.length}%"></i></div>`+a.map((x,i)=>`${!i||siteName(a[i-1])!==siteName(x)?`<p class="gap">${E(siteName(x))}</p>`:''}<button class="qrow ${x.id===queueFocus?'sel':''}" ${playing?'disabled':''} onclick="queueFocus='${x.id}';go()"><b>${E(x.company)}</b><small>${E(x.role)} · ${x.checked?'待本人复核':!x.cv?'缺简历':playing&&x.id===queueFocus?'演练中':'待处理'}</small></button>`).join(''))}${card(row(`<h2>${E(jn(j))}</h2><p>${E(c?.name||'请先选择简历')}</p>`,playing?T('演练中'):B('选择简历',`bindCV('${j.id}')`))+filesFor(c)+`<div class="divider"></div>`+(demo()?`<h3>示例官网　${T('仅演练','gold')}</h3><div class="two">${['姓名','邮箱','毕业院校','专业'].map((k,i)=>`<label>${k}<input readonly value="${E(i===2?'已有院校，不覆盖':j.checked||playing&&buffer.includes(i)?db.profile[k]:'')}"></label>`).join('')}</div><div class="notice gap">${E(progress||j.receipt||'点击开始批量演练，观察依次补空、保留原值、标记人工项。')}</div>`:`<div class="well">${E(afTargetUrl(j)||'请先到岗位详情补全网申链接（或官网链接）')}</div>`+(j.outreach?.status==='需网申'?`<div class="notice gap">平台提示该岗位需网申 / 需完善简历：在岗位详情补上「网申链接」后点上方「批量自动填写」，填完停在提交前由本人点提交。</div>`:'')+(afTargetUrl(j)?'':`<div class="line gap">${P('补充网申链接',`detail('${j.id}')`)}</div>`)+`<p class="gap">先点下方「① 打开登录浏览器」完成登录，再点「② 自动填写」；登录一次长期保留，下次直接自动填写。</p>`)+`<div id="afBox">${afBoxInner()}</div><div class="warn gap">请本人核对企业、志愿限制、附件、验证码与声明。复核完成不代表已投递。</div>`+(playing?'':`<div class="line gap">${L('移出队列',`db.queue=db.queue.filter(x=>x!=='${j.id}');go()`)}${B('登记为草稿待核',`job('${j.id}').checked=true;statusFor('${j.id}',2,'网申队列')`)}${!demo()?P('本人已提交',`statusFor('${j.id}',3,'网申队列')`):''}</div>`))}</div>`}
+return h+sheetBar()+queueGuide()+`<div class="queue">${qLeft(`<b>已复查 ${checked} / ${a.length}</b><div class="progress"><i style="width:${100*checked/a.length}%"></i></div>`+a.map((x,i)=>`${!i||siteName(a[i-1])!==siteName(x)?`<p class="gap">${E(siteName(x))}</p>`:''}<button class="qrow ${x.id===queueFocus?'sel':''}" ${playing?'disabled':''} onclick="queueFocus='${x.id}';go()"><b>${E(x.company)}</b><small>${E(x.role)} · ${x.checked?'待本人复核':!x.cv?'缺简历':playing&&x.id===queueFocus?'演练中':'待处理'}</small></button>`).join(''))}${qRight(row(`<h2>${E(jn(j))}</h2><p>${E(c?.name||'请先选择简历')}</p>`,playing?T('演练中'):B('选择简历',`bindCV('${j.id}')`))+filesFor(c)+`<div class="divider"></div>`+(demo()?`<h3>示例官网　${T('仅演练','gold')}</h3><div class="two">${['姓名','邮箱','毕业院校','专业'].map((k,i)=>`<label>${k}<input readonly value="${E(i===2?'已有院校，不覆盖':j.checked||playing&&buffer.includes(i)?db.profile[k]:'')}"></label>`).join('')}</div><div class="notice gap">${E(progress||j.receipt||'点击开始批量演练，观察依次补空、保留原值、标记人工项。')}</div>`:`<div class="well">${E(afTargetUrl(j)||'请先到岗位详情补全网申链接（或官网链接）')}</div>`+(j.outreach?.status==='需网申'?`<div class="notice gap">平台提示该岗位需网申 / 需完善简历：在岗位详情补上「网申链接」后点上方「批量自动填写」，填完停在提交前由本人点提交。</div>`:'')+(afTargetUrl(j)?'':`<div class="line gap">${P('补充网申链接',`detail('${j.id}')`)}</div>`)+`<p class="gap">先点下方「① 打开登录浏览器」完成登录，再点「② 自动填写」；登录一次长期保留，下次直接自动填写。</p>`)+`<div id="afBox">${afBoxInner()}</div><div class="warn gap">请本人核对企业、志愿限制、附件、验证码与声明。复核完成不代表已投递。</div>`+(playing?'':`<div class="line gap">${L('移出队列',`db.queue=db.queue.filter(x=>x!=='${j.id}');go()`)}${B('登记为草稿待核',`job('${j.id}').checked=true;statusFor('${j.id}',2,'网申队列')`)}${!demo()?P('本人已提交',`statusFor('${j.id}',3,'网申队列')`):''}</div>`))}</div>`}
 function playQueue(){
 if(!demo()||playing)return
 if(db.queue.every(i=>job(i).checked))for(let i of db.queue){job(i).checked=false;job(i).receipt=''}
