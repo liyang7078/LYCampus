@@ -306,17 +306,17 @@ main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 auto
 .afConfRow small{color:#5a6478}
 
 /* 投递看板 · 17 列台账同构（2026-12-22） */
-.trackTop{background:#fff;border:1px solid var(--l);border-radius:14px;padding:14px 16px;margin-bottom:12px;box-shadow:0 2px 4px #1c253003}
-.trackOv{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
-.trackOv>div{border:1px solid var(--l);border-radius:10px;padding:7px 13px;min-width:120px;background:#fff}
+.trackTop{background:#fff;border:1px solid var(--l);border-radius:14px;padding:8px 12px;margin-bottom:8px;box-shadow:0 2px 4px #1c253003}
+.trackOv{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.trackOv>div{border:1px solid var(--l);border-radius:10px;padding:4px 10px;min-width:110px;background:#fff}
 .trackOv small{display:block;line-height:1.4;font-size:var(--small)}
-.trackOv b{font-size:21px;line-height:1.25;color:var(--ink)}
+.trackOv b{font-size:17px;line-height:1.2;color:var(--ink)}
 .trackOv .track b{color:#1f4e79}.trackOv .act{background:#fffbf0;border-color:#e3c07a}.trackOv .act b{color:#7a4a00}.trackOv .term{background:#f4f4f5}.trackOv .term b{color:#444}
-.trackTools{gap:8px}
-.trackTools input[type=search]{flex:1;min-width:220px;max-width:460px;padding:6px 10px}
-.trackChips{margin-top:4px;gap:6px}
+.trackTools{gap:6px}
+.trackTools input[type=search]{flex:1;min-width:220px;max-width:460px;padding:4px 8px}
+.trackChips{margin-top:2px;gap:6px}
 .trackChips .chip{cursor:pointer;font-weight:400}
-.trackWrap{overflow:auto;max-height:calc(100vh - 322px);border:1px solid var(--l);border-radius:12px;background:#fff}
+.trackWrap{overflow:auto;max-height:calc(100vh - 250px);border:1px solid var(--l);border-radius:12px;background:#fff}
 .trackTable{border-collapse:separate;border-spacing:0;font-size:calc(var(--small) - 1px);min-width:2400px;width:max-content}
 .trackTable th{position:sticky;top:0;z-index:3;background:#eef1f6;color:#3b4559;text-align:left;padding:7px 6px;border-bottom:1px solid #cfd5e0;white-space:nowrap;font-weight:600}
 .trackTable th button.thSort{border:0;background:none;padding:0;font-weight:600;font-size:calc(var(--small) - 1px);color:#3b4559;min-width:0}
@@ -330,11 +330,18 @@ main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 auto
 .trackTable th.selCell{z-index:6;background:#eef1f6}
 .trackTable tr:hover td.selCell{background:#fff7ef}
 .trackTable .colCo{min-width:168px}.trackTable .colCo input{min-width:150px;font-weight:600}
-.trackTable .colRole{min-width:170px}.trackTable .colRole input{min-width:150px}
+.trackTable .colRole{min-width:300px}.trackTable .colRole input{min-width:280px}
 .trackTable .colNote{min-width:190px}.trackTable .colNote input{min-width:170px}
 .trackTable .colOps{white-space:nowrap}
 .trackTable .colOps button{padding:3px 6px;font-size:var(--small);margin-right:2px}
 .trackTable .colProg select{font-weight:600;color:#1f4e79}
+.trackTable th{padding:5px 6px}
+.trackTable th button.fpBtn.tFpBtn{display:inline-block;max-width:74px;font-size:11px;font-weight:400;padding:1px 5px;margin:0 0 0 4px;vertical-align:middle;border:1px solid #dfe3ec;line-height:1.3}
+main.boardPage>.title{margin-bottom:8px}
+.boardFold{font-size:var(--small);color:var(--m);margin:2px 0 0;max-width:980px}
+.boardFold summary{cursor:pointer;color:#66718b;font-weight:400;display:inline-block}
+.boardFold[open] summary{margin-bottom:4px}
+.boardFold span,.boardFold p{margin:0;line-height:1.5}
 /* 简历制作 · 版本库与方向条 */
 .verGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px;margin-top:8px}
 .verItem{border:1px solid var(--l);border-radius:10px;padding:9px 11px;background:#fff;min-width:0}

@@ -78,53 +78,65 @@ const get=(r,k)=>String(r[idx[k]]||'').trim(),words=x=>String(x||'').toLowerCase
 function toggleSort(i){asc=sortKey===i?!asc:true;sortKey=i;pg=0;paint()}
 let visibleIds=[],paintKey=''
 function paint(){
-let q=query.toLowerCase(),f=Object.entries(filters).filter(([i,s])=>s&&s.length).map(([i,s])=>[+i,new Set(s)])
-let list=(results?results.pools[view]:Array.from(rows.keys())).filter(i=>{let r=rows[i];return (!q||r.some(x=>String(x).toLowerCase().includes(q)))&&!f.some(([j,t])=>!t.has(String(r[j]??'').trim()))})
+let q=query.toLowerCase(),f=Object.entries(filters).filter(([i,s])=>s&&s.length).map(([i,s])=>[i==='__why'?'__why':+i,new Set(s)])
+let list=(results?results.pools[view]:Array.from(rows.keys())).filter(i=>{let r=rows[i];return (!q||r.some(x=>String(x).toLowerCase().includes(q)))&&!f.some(([j,t])=>j==='__why'?!whyTags(i).some(x=>t.has(x)):!t.has(String(r[j]??'').trim()))})
 if(sortKey>=0)list.sort((a,b)=>(asc?1:-1)*String(rows[a][sortKey]||'').localeCompare(String(rows[b][sortKey]||''),'zh-CN',{numeric:true}))
 let n=Math.max(1,Math.ceil(list.length/40));pg=Math.min(pg,n-1);visibleIds=list.slice(pg*40,pg*40+40)
 $('#count').textContent=`${list.length.toLocaleString()} 条`
 $('tbody').innerHTML=visibleIds.map(i=>`<tr><td><input type=checkbox ${chosen.has(i)?'checked':''} onchange="if(this.checked)chosen.add(${i});else chosen.delete(${i});pickState()"></td>${rawCols().map((j,z)=>`<td><div title="${E(rows[i][j])}">${idx.company===j?L(rows[i][j]||'查看详情',`rawRow(${i})`):E(rows[i][j])}</div></td>${z===1&&results?'<td>'+reason(i)+'</td>':''}`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length+1}">未找到符合条件的岗位，请调整筛选条件。</td></tr>`
 $('#pages').innerHTML=(pg?B('上一页','pg--;paint()','tiny'):'')+`第 ${pg+1} / ${n} 页`+(pg+1<n?B('下一页','pg++;paint()','tiny'):'')+L('清除勾选','chosen.clear();paint()')
 let _pk=pg+'|'+query+'|'+(results?view:'')+'|'+JSON.stringify(filters);if(_pk!==paintKey){paintKey=_pk;$('.scroll').scrollTop=0}pickState();syncFilterBtns()}
+function whyTags(i){
+ if(!results)return []
+ let [score,dir,why,flags]=results.rows[i]
+ return score<0?['未入选']:[dir||'资格初筛通过',...(score>=0&&flags.length?['待核']:[])]
+}
 function colCounts(j){
-let pool=results?results.pools[view]:Array.from(rows.keys()),m=new Map()
-for(let i of pool){let v=String(rows[i][j]??'').trim();m.set(v,(m.get(v)||0)+1)}
-return [...m].sort((a,b)=>a[0]===''?1:b[0]===''?-1:a[0].localeCompare(b[0],'zh-CN',{numeric:true}))}
+ let pool=results?results.pools[view]:Array.from(rows.keys()),m=new Map()
+ if(j==='__why'){for(let i of pool)for(let v of whyTags(i))m.set(v,(m.get(v)||0)+1)}
+ else for(let i of pool){let v=String(rows[i][j]??'').trim();m.set(v,(m.get(v)||0)+1)}
+ return [...m].sort((a,b)=>a[0]===''?1:b[0]===''?-1:a[0].localeCompare(b[0],'zh-CN',{numeric:true}))
+}
 function filterLabel(i){let f=filters[i];return f&&f.length?(f.length===1?(f[0]||'（空白）'):'已选 '+f.length+' 项'):'全部 ▾'}
-let fpIndex=-1
+let fpIndex=-1,fpVals=[],fpSel=new Set(),fpQ=''
 function syncFilterBtns(){
  if(fpIndex>=0&&!$('#fp'))fpIndex=-1
- for(let b of all('.fpBtn')){let i=+b.dataset.i;b.classList.toggle('on',!!(filters[i]&&filters[i].length));b.textContent=filterLabel(i)}
- let cf=$('#clearFilters');if(cf)cf.hidden=!(Object.keys(filters).some(i=>filters[i]&&filters[i].length)||query)}
-function applyFilter(i,sel){
- if(sel&&sel.length)filters[i]=sel;else delete filters[i]
- pg=0;paint()
- let all=$('#fpList')&&[...$('#fpList').querySelectorAll('input[type=checkbox]')],on=$('#fpAll')
- if(all&&on)on.checked=!!all.length&&all.every(x=>x.checked)}
-function fpPick(){if(fpIndex<0)return;applyFilter(fpIndex,[...$('#fpList').querySelectorAll('input:checked')].map(x=>x.value))}
-function fpAll(on){if(fpIndex<0)return;for(let x of $('#fpList').querySelectorAll('input[type=checkbox]'))x.checked=on;fpPick()}
-function fpFilter(q){q=q.toLowerCase();for(let l of $('#fpList').children)l.hidden=!!q&&!l.textContent.toLowerCase().includes(q)}
-function fpClear(){for(let x of $('#fpList').querySelectorAll('input[type=checkbox]'))x.checked=false;fpPick()}
-function closeFilter(){if(fpIndex>=0){$('#fp')?.remove();fpIndex=-1}}
+ for(let b of all('.fpBtn[data-i]')){let raw=b.dataset.i,i=raw==='__why'?'__why':+raw;b.classList.toggle('on',!!(filters[i]&&filters[i].length));b.textContent=filterLabel(i)}
+ let cf=$('#clearFilters');if(cf)cf.hidden=!(Object.keys(filters).some(i=>filters[i]&&filters[i].length)||query)
+}
+function applyFilter(i,sel){if(sel&&sel.length)filters[i]=sel;else delete filters[i];pg=0;paint()}
+function fpRender(q=''){
+ fpQ=q
+ let panel=$('#fp');if(!panel||fpIndex<0)return
+ let hits=fpVals.filter(([v])=>!fpQ||String(v).toLowerCase().includes(fpQ.toLowerCase()))
+ let show=hits.slice(0,200),list=$('#fpList')
+ list.innerHTML=show.map(([v,n])=>'<label class="fpItem"><input type="checkbox" value="'+E(v)+'"'+(fpSel.has(v)?' checked':'')+' onchange="fpToggle(this.value,this.checked)"><span>'+E(v||'（空白）')+'</span><small>'+n+'</small></label>').join('')||'<p class="mini">没有可选值</p>'
+ let hint=$('#fpHint');if(hint)hint.textContent=hits.length>200?'显示前 '+show.length+' / 共 '+hits.length+' 项，继续输入缩小范围':(fpQ?'匹配 '+hits.length+' 项':'')
+ let on=$('#fpAll');if(on)on.checked=!!hits.length&&hits.every(([v])=>fpSel.has(v))
+}
+function fpToggle(v,on){if(on)fpSel.add(v);else fpSel.delete(v);applyFilter(fpIndex,[...fpSel])}
+function fpAll(on){let hits=fpVals.filter(([v])=>!fpQ||String(v).toLowerCase().includes(fpQ.toLowerCase()));for(let [v] of hits)on?fpSel.add(v):fpSel.delete(v);applyFilter(fpIndex,[...fpSel]);fpRender(fpQ)}
+function fpClear(){fpSel.clear();applyFilter(fpIndex,[]);fpRender(fpQ)}
+function closeFilter(){if(fpIndex>=0){let p=$('#fp');if(p)p.remove();fpIndex=-1}}
 function clearAllFilters(){filters={};query='';if($('#search'))$('#search').value='';pg=0;paint()}
 function openFilter(ev,i){
  ev.stopPropagation()
  if(fpIndex===i){closeFilter();return}
  closeFilter();fpIndex=i
- let sel=new Set(filters[i]||[]),vals=colCounts(i)
- if(vals.length>400){toast('该列有 '+vals.length+' 个不同值，选项过多；请在顶部搜索框按关键词筛选。');return}
+ fpVals=colCounts(i);fpSel=new Set(filters[i]||[]);fpQ=''
  let el=document.createElement('div');el.id='fp';el.className='fp'
- el.innerHTML='<input id="fpq" placeholder="搜索选项" oninput="fpFilter(this.value)">'+
-  '<label class="fpAll"><input type=checkbox id="fpAll" onchange="fpAll(this.checked)">全选</label>'+
-  '<div class="fpList" id="fpList">'+(vals.map(([v,n])=>'<label class="fpItem"><input type=checkbox value="'+E(v)+'"'+(sel.has(v)?' checked':'')+' onchange="fpPick()"><span>'+E(v||'（空白）')+'</span><small>'+n+'</small></label>').join('')||'<p class="mini">没有可选值</p>')+'</div>'+
+ el.innerHTML='<input id="fpq" placeholder="搜索选项（输入关键词过滤）" oninput="fpRender(this.value)">'+
+  '<label class="fpAll"><input type=checkbox id="fpAll" onchange="fpAll(this.checked)">全选当前显示</label>'+
+  '<small class="mini" id="fpHint" style="display:block"></small>'+
+  '<div class="fpList" id="fpList"></div>'+
   '<div class="line fpFoot"><button class="tiny" onclick="fpClear()">清空</button><button class="primary tiny" onclick="closeFilter()">完成</button></div>'
  el.onclick=e=>e.stopPropagation()
  document.body.appendChild(el)
- let r=ev.currentTarget.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight
+ let r=ev.currentTarget.getBoundingClientRect()
+ fpRender('')
+ let w=el.offsetWidth,h=el.offsetHeight
  el.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px'
  el.style.top=(r.bottom+6+h>innerHeight-8?Math.max(8,r.top-h-6):r.bottom+6)+'px'
- let boxes=[...el.querySelectorAll('#fpList input[type=checkbox]')],on=$('#fpAll')
- if(on)on.checked=!!boxes.length&&boxes.every(x=>x.checked)
 }
 document.addEventListener('click',closeFilter)
 addEventListener('scroll',e=>{if(fpIndex>=0&&!(e.target&&e.target.closest&&e.target.closest('#fp')))closeFilter()},true)

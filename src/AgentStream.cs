@@ -41,8 +41,9 @@ partial class LY {
  continue;
  }
  var ev=Entry(x,"event")??x;
+ if(kind=="error"){string em=Field(x,"error");if(em=="")em=Field(x,"message");if(em!="")res.Error=em;continue;}
  if(kind=="system"&&Field(x,"subtype")=="init"){string sid0=Field(x,"session_id");if(sid0!="")res.Session=sid0;}
- if(kind=="result"){done=true;bad=Object.Equals(Entry(x,"is_error"),true);final=Field(x,"result");string sid=Field(x,"session_id");if(sid!="")res.Session=sid;continue;}
+ if(kind=="result"){done=true;bad=Object.Equals(Entry(x,"is_error"),true);final=Field(x,"result");if(bad&&final!=""){res.Error=final;}string sid=Field(x,"session_id");if(sid!="")res.Session=sid;continue;}
  if(kind=="assistant"){
  var blocks=Entry(Entry(x,"message"),"content") as IEnumerable;
  if(blocks!=null){var sb=new StringBuilder();foreach(object b in blocks)if(Field(b,"type")=="text")sb.Append(Field(b,"text"));if(sb.Length>0)full=sb.ToString();}
@@ -56,7 +57,7 @@ partial class LY {
  if(start||tick.ElapsedMilliseconds>70){PushAgent("text",parts.ToString());tick.Restart();}
  }
  }
- if(bad||!done)return res;
+ if(bad||!done){if(bad&&res.Error=="")res.Error="智能体返回错误结果，但没有给出原因。";return res;}
  res.Text=!String.IsNullOrWhiteSpace(final)?final:full;
  return res;
  }

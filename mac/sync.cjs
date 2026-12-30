@@ -23,7 +23,7 @@ if(!read(path.join(base,'resumes.js')).includes('IMG_REFUSE')||!read(path.join(b
 if(!read(path.join(base,'delivery.js')).includes('autoResume:false')||!read(path.join(base,'delivery.js')).includes('简历图片附件（打招呼时发送）'))throw Error('delivery.js 缺少 0.4.48 自动回简历默认关闭 / 简历图片附件命名')
 if(!read(path.join(base,'platforms.js')).includes('开始扫岗（仅读取岗位）')||!read(path.join(base,'platforms.js')).includes('schedBlocked'))throw Error('platforms.js 缺少 0.4.48 仅扫岗 / 定时顺延')
 if(!read(path.join(base,'delivery.js')).includes('HIDDEN_PLATFORMS')||!read(path.join(base,'platforms.js')).includes('const platformNames=visiblePlatforms'))throw Error('delivery/platforms 缺少 0.4.48 隐藏三家未验收平台（HIDDEN_PLATFORMS / visiblePlatforms）')
-if(!read(path.join(base,'app.js')).includes("addEventListener('cancel'")||!read(path.join(base,'jobs.js')).includes('不同值，选项过多')||!read(path.join(base,'style.css')).includes('#9e5a16'))throw Error('ui 缺少 0.4.48 Esc 关闭统一 / 高基数列筛选保护 / 主色对比度')
+if(!read(path.join(base,'app.js')).includes("addEventListener('cancel'")||!read(path.join(base,'style.css')).includes('#9e5a16'))throw Error('ui 缺少 0.4.48 Esc 关闭统一 / 主色对比度')
 const doc=read(path.join(base,'index.html'))
 const names=Array.from(doc.matchAll(/<script src="?([\w-]+\.js)"?>/g),x=>x[1])
 const list=read(csharpFile).match(/foreach\(string name in new\[\]\{("affields"[^}]+)\}/)?.[1]
@@ -37,10 +37,13 @@ if(!read(path.join(base,'chat.js')).includes('optGroupTitle'))throw Error('缺�
 if(!read(path.join(app,'agents.cjs')).includes('题目用阿拉伯数字编号')||!read(path.join(app,'agents.cjs')).includes('errBrief('))throw Error('agents.cjs 缺少 0.4.49 编号口径与错误摘要')
 if(!read(path.join(base,'chat.js')).includes('function chosenOpts(')||!read(path.join(base,'chat.js')).includes('data-opt='))throw Error('缺少 0.4.50 选项累积与已选状态')
 if(!read(path.join(base,'style.css')).includes('@media(max-height:800px){#side button{padding:5px 9px}')||!read(path.join(base,'style.css')).includes('@media(max-height:820px){#side button{padding:5px 8px}#side .cap{margin:4px 10px 2px}}'))throw Error('缺少 0.4.51 侧栏分组常显')
+if(!read(path.join(app,'agents.cjs')).includes("kind==='error'")||!read(path.join(app,'agents.cjs')).includes('function sessionGone(')||!read(path.join(app,'agents.cjs')).includes('function errHint('))throw Error('缺少 0.4.52 智能体报错透出与会话失效识别')
+if(!read(path.join(path.dirname(csharpFile),'AgentStream.cs')).includes('kind=="error"')||!read(path.join(path.dirname(csharpFile),'Integration.cs')).includes('static bool SessionGone('))throw Error('缺少 0.4.52 错误解析与会话失效识别（Windows 源码）')
+if(!read(path.join(base,'jobs.js')).includes('function fpRender(')||!read(path.join(base,'match.js')).includes('data-i="__why"')||!read(path.join(base,'track.js')).includes('function tFilterOpen(')||!read(path.join(base,'style.css')).includes('.trackTable .colRole{min-width:300px}'))throw Error('缺少 0.4.52 表头筛选与看板布局')
 
 
 
-if(!read(path.join(base,'app.js')).includes("APP_VER='0.4.51'"))throw Error('Review version before switching')
+if(!read(path.join(base,'app.js')).includes("APP_VER='0.4.52'"))throw Error('Review version before switching')
 fs.mkdirSync(dir,{recursive:true})
 for(let file of [...names,'reader.js','style.css','LY.png','pdf.mjs','pdf.worker.mjs','cmaps']){
  if(file==='cmaps'){
@@ -52,7 +55,7 @@ fs.copyFileSync(path.join(src,'licenses','PDFjs.txt'),path.join(dir,'PDFjs.txt')
 fs.copyFileSync(path.join(base,'platform-page.js'),path.join(app,'platform-page.js'))
 fs.copyFileSync(path.join(base,'LY.png'),path.join(app,'avatar.png')) // 打包图标与界面 Logo 同图，仓库不重复存一份
 const sha=Object.fromEntries([...names,'style.css','reader.js','LY.png','pdf.mjs','pdf.worker.mjs'].map(k=>[k,digest(path.join(base,k))]))
-fs.writeFileSync(baseline,JSON.stringify({version:'0.4.51',names,sha,platform:digest(path.join(app,'platform-page.js'))},null,2))
+fs.writeFileSync(baseline,JSON.stringify({version:'0.4.52',names,sha,platform:digest(path.join(app,'platform-page.js'))},null,2))
 fs.writeFileSync(dest,doc.replace('<script src=affields.js>','<script src="fflate.js"></script><script src=affields.js>').replace('<script>boot()','<script src="mac.js"></script><script>boot()'))
 const {sha:expected,names:mods,platform}=JSON.parse(fs.readFileSync(baseline,'utf8'))
 if(digest(path.join(app,'platform-page.js'))!==platform)throw Error('Platform adapter changed')

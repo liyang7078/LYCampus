@@ -1,7 +1,7 @@
 {
-  "version": "0.4.51",
-  "tag": "v0.4.51",
-                "note": "侧栏分组常显：修复矮窗口（≤820/800 CSS px）媒体查询隐藏「求职」「平台投递」分组标题的问题，收紧侧栏按钮与分组间距；仅超窄横向布局仍隐藏分组标题。Win/Mac 同源。神仙外企/LinkedIn/Indeed 继续隐藏入口，未经实测验收不放出。",
+  "version": "0.4.52",
+  "tag": "v0.4.52",
+  "note": "表头筛选与看板布局：岗位筛选面板内搜索（大数值列可筛）+匹配说明列筛选；投递看板 17 列表头筛选（搜索/多选/叠加）；顶部压缩、岗位列加宽到 300px。智能体报错透出与会话失效识别：续聊会话不存在自动带入完整资料重发，模型服务/网络/额度等原因直接显示。Win/Mac 同源。",
   "page": "https://github.com/liyang7078/LYCampus/releases",
   "setup": "https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe"
 }

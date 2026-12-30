@@ -9,7 +9,7 @@ const T_TERM=['简历挂','笔试挂','面试挂','主动放弃','超时无回�
 const T_ACTION=['待投递','待答复','等我回复','待参加','等待开始','待确认']
 const T_COLS=[['company','单位'],['industry','行业'],['role','岗位'],['city','就业地点'],['employer','雇主类型'],['url','投递链接'],['appliedAt','投递时间'],['channel','渠道'],['cvName','简历版本'],['progress','进展'],['progressState','进展状态'],['updatedAt','状态更新日'],['nextType','下一节点类型'],['nextDate','下一节点日期'],['intent','意向度'],['source','来源'],['note','备注']]
 const T_FIELDS=['industry','employer','appliedAt','channel','progressState','updatedAt','nextType','nextDate','intent','source']
-let boardSort={k:'',asc:true},boardQ='',boardProg=''
+let boardSort={k:'',asc:true},boardQ='',boardProg='',boardFilters={},tFpKey='',tFpVals=[],tFpSel=new Set(),tFpQ=''
 const todayStr=()=>new Date().toLocaleDateString('sv-SE')
 function tChannelOf(j){
  let site=String(j.site||'')
@@ -116,6 +116,80 @@ function tSortVal(v,key){
  if(['company','industry','role','city'].includes(key))return String(v.j[key]||'')
  return String(v.t[key]||'')
 }
+function tCellVal(v,k){
+ let j=v.j,t=v.t
+ if(k==='company')return j.company||''
+ if(k==='industry')return t.industry||''
+ if(k==='role')return j.role||''
+ if(k==='city')return j.city||''
+ if(k==='employer')return t.employer||'待确认'
+ if(k==='url')return j.url&&safe(j.url)?'打开 ↗':(j.url?'链接待核':'')
+ if(k==='appliedAt')return t.appliedAt||''
+ if(k==='channel')return t.channel||'未填'
+ if(k==='cvName')return v.cvName||'未选'
+ if(k==='progress')return t.progress||''
+ if(k==='progressState')return t.progressStateValue||('自动 · '+t.state)
+ if(k==='updatedAt')return t.updatedAt||''
+ if(k==='nextType')return t.nextType||'无'
+ if(k==='nextDate')return t.nextDate||''
+ if(k==='intent')return t.intent||'—'
+ if(k==='source')return t.source||''
+ if(k==='note')return t.note||''
+ return ''
+}
+function tFilterCounts(k){
+ let m=new Map()
+ for(let v of db.board.filter(j=>matchKind(kindOf(j),j.role,tabKind)).map(trackView)){
+  let x=tCellVal(v,k);m.set(x,(m.get(x)||0)+1)
+ }
+ return [...m].sort((a,b)=>a[0]===''?1:b[0]===''?-1:a[0].localeCompare(b[0],'zh-CN',{numeric:true}))
+}
+function tFilterLabel(k){let f=boardFilters[k];return f&&f.length?(f.length===1?(f[0]||'（空白）'):'已选 '+f.length+' 项'):'全部 ▾'}
+function tFilterRender(q=''){
+ tFpQ=q
+ let panel=$('#fp');if(!panel||!tFpKey)return
+ let hits=tFpVals.filter(([v])=>!tFpQ||String(v).toLowerCase().includes(tFpQ.toLowerCase()))
+ let show=hits.slice(0,200),list=$('#fpList')
+ list.innerHTML=show.map(([v,n])=>'<label class="fpItem"><input type="checkbox" value="'+E(v)+'"'+(tFpSel.has(v)?' checked':'')+' onchange="tFilterPick(this.value,this.checked)"><span>'+E(v||'（空白）')+'</span><small>'+n+'</small></label>').join('')||'<p class="mini">没有可选值</p>'
+ let hint=$('#fpHint');if(hint)hint.textContent=hits.length>200?'显示前 '+show.length+' / 共 '+hits.length+' 项，继续输入缩小范围':(tFpQ?'匹配 '+hits.length+' 项':'')
+ let on=$('#fpAll');if(on)on.checked=!!hits.length&&hits.every(([v])=>tFpSel.has(v))
+}
+function tFilterPick(v,on){
+ if(on)tFpSel.add(v);else tFpSel.delete(v)
+ if(tFpSel.size)boardFilters[tFpKey]=[...tFpSel];else delete boardFilters[tFpKey]
+ refreshBoard()
+ tFilterRender(tFpQ)
+}
+function tFilterAll(on){
+ let hits=tFpVals.filter(([v])=>!tFpQ||String(v).toLowerCase().includes(tFpQ.toLowerCase()))
+ for(let [v] of hits)on?tFpSel.add(v):tFpSel.delete(v)
+ if(tFpSel.size)boardFilters[tFpKey]=[...tFpSel];else delete boardFilters[tFpKey]
+ refreshBoard();tFilterRender(tFpQ)
+}
+function tFilterClear(){tFpSel.clear();delete boardFilters[tFpKey];refreshBoard();tFilterRender(tFpQ)}
+function tFilterClose(){tFpKey='';let p=$('#fp');if(p)p.remove()}
+function tFilterClearAll(){boardFilters={};tFilterClose();refreshBoard()}
+function tFilterOpen(ev,k){
+ ev.stopPropagation()
+ if(tFpKey===k){tFilterClose();return}
+ tFilterClose();tFpKey=k
+ tFpVals=tFilterCounts(k);tFpSel=new Set(boardFilters[k]||[]);tFpQ=''
+ let el=document.createElement('div');el.id='fp';el.className='fp'
+ el.innerHTML='<input id="fpq" placeholder="搜索选项（输入关键词过滤）" oninput="tFilterRender(this.value)">'+
+  '<label class="fpAll"><input type=checkbox id="fpAll" onchange="tFilterAll(this.checked)">全选当前显示</label>'+
+  '<small class="mini" id="fpHint" style="display:block"></small>'+
+  '<div class="fpList" id="fpList"></div>'+
+  '<div class="line fpFoot"><button class="tiny" onclick="tFilterClear()">清空</button><button class="primary tiny" onclick="tFilterClose()">完成</button></div>'
+ el.onclick=e=>e.stopPropagation()
+ document.body.appendChild(el)
+ let r=ev.currentTarget.getBoundingClientRect()
+ tFilterRender('')
+ let w=el.offsetWidth,h=el.offsetHeight
+ el.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px'
+ el.style.top=(r.bottom+6+h>innerHeight-8?Math.max(8,r.top-h-6):r.bottom+6)+'px'
+}
+document.addEventListener('click',e=>{if(tFpKey&&!(e.target&&e.target.closest&&e.target.closest('#fp')))tFilterClose()})
+addEventListener('scroll',e=>{if(tFpKey&&!(e.target&&e.target.closest&&e.target.closest('#fp')))tFilterClose()},true)
 function tOpts(list,cur,blank){
  let a=blank!=null?[opt('',blank,'')]:[]
  if(cur&&!list.includes(cur))a.push(opt(cur,cur,cur))
@@ -183,23 +257,24 @@ function board(){
  let shown=db.board.filter(j=>matchKind(kindOf(j),j.role,tabKind)).map(trackView)
  let q=boardQ.trim().toLowerCase()
  let textOf=v=>[v.j.company,v.j.role,v.j.city,v.t.industry,v.t.employer,v.t.channel,v.t.progress,v.state,v.cvName,v.t.source,v.t.note,v.j.note].join(' ').toLowerCase()
- let filtered=shown.filter(v=>(!q||textOf(v).includes(q))&&(!boardProg||v.t.progress===boardProg))
+ let fCols=Object.entries(boardFilters).filter(([k,s])=>s&&s.length)
+ let filtered=shown.filter(v=>(!q||textOf(v).includes(q))&&(!boardProg||v.t.progress===boardProg)&&!fCols.some(([k,s])=>!s.includes(tCellVal(v,k))))
  if(boardSort.k)filtered.sort((a,b)=>{let x=tSortVal(a,boardSort.k),y=tSortVal(b,boardSort.k);return (boardSort.asc?1:-1)*(typeof x==='number'?x-y:String(x).localeCompare(String(y),'zh-CN',{numeric:true}))})
  let count={};for(let v of shown)count[v.t.progress]=(count[v.t.progress]||0)+1
  let total=shown.length,term=shown.filter(v=>T_TERM.includes(v.t.progress)).length,act=shown.filter(v=>T_ACTION.includes(v.state)).length
  let chips='<button type="button" class="chip'+(boardProg?'':' on')+'" onclick="boardProg=\'\';refreshBoard()">全部 '+total+'</button>'+T_PROGRESS.filter(p=>count[p]).map(p=>'<button type="button" class="chip'+(boardProg===p?' on':'')+'" onclick="trackProg(\''+E(p)+'\')">'+E(p)+' '+count[p]+'</button>').join('')
- let thead='<tr><th class="selCell"><input type="checkbox" aria-label="全选本页" '+(filtered.length>0&&filtered.every(v=>marked.has(v.j.id)||v.j.status>=3)?'checked':'')+' onchange="boardMarkAll(this.checked)"></th>'+T_COLS.map(([k,label])=>'<th'+(k==='company'?' class="colCo"':'')+'><button type="button" class="thSort" onclick="trackSort(\''+k+'\')">'+E(label)+(boardSort.k===k?(boardSort.asc?' ↑':' ↓'):'')+'</button></th>').join('')+'<th>操作</th></tr>'
+ let thead=`<tr><th class="selCell"><input type="checkbox" aria-label="全选本页" ${filtered.length>0&&filtered.every(v=>marked.has(v.j.id)||v.j.status>=3)?'checked':''} onchange="boardMarkAll(this.checked)"></th>`+T_COLS.map(([k,label])=>`<th${k==='company'?' class="colCo"':''}><button type="button" class="thSort" onclick="trackSort('${k}')">${E(label)}${boardSort.k===k?(boardSort.asc?' ↑':' ↓'):''}</button><button type="button" class="fpBtn tFpBtn${boardFilters[k]&&boardFilters[k].length?' on':''}" data-k="${k}" title="按本列筛选" onclick="tFilterOpen(event,'${k}')">${E(tFilterLabel(k))}</button></th>`).join('')+'<th>操作</th></tr>'
  let body=filtered.map(trackTableRow).join('')||'<tr><td colspan="19" class="mini">当前筛选没有记录。点「手动加岗」录入，或到「岗位筛选」勾选岗位加入看板。</td></tr>'
- return title('投递看板','与 LYSKILL-apply-track 台账 17 列同构：单元格可直接改，保存即写入看板；进展状态留空时按「进展＋下一节点」自动派生。进展默认跟随网申队列与平台投递自动更新，手动改过后以手动为准。',B('手动加岗','detail()','','plus')+P('加入网申队列 ('+marked.size+')','enqueue([...marked])','queue')+
+ return title('投递看板','<details class="boardFold"><summary>说明</summary><span>与 LYSKILL-apply-track 台账 17 列同构：单元格可直接改，保存即写入看板；进展状态留空时按「进展＋下一节点」自动派生。进展默认跟随网申队列与平台投递自动更新，手动改过后以手动为准。表头「全部 ▾」可按列筛选。</span></details>',B('手动加岗','detail()','','plus')+P('加入网申队列 ('+marked.size+')','enqueue([...marked])','queue')+
   '<label class="upload">导入台账 CSV<input type="file" accept=".csv" hidden onchange="importTrack(this.files[0]);this.value=null"></label>')+
  '<div class="trackTop">'+
   '<div class="trackOv"><div><small>总条数</small><b>'+total+'</b></div><div class="track"><small>在跟踪（未进终态）</small><b>'+(total-term)+'</b></div><div class="act"><small>需行动（待投递/待参加/待答复等）</small><b>'+act+'</b></div><div class="term"><small>终态（挂/放弃/无回应）</small><b>'+term+'</b></div></div>'+
   '<div class="line trackTools">'+kindSelect(tabKind,'tabKind=this.value;marked.clear();refreshBoard()')+
    '<input id="boardQ" type="search" placeholder="全局搜索：单位、岗位、进展、备注…" value="'+E(boardQ)+'" onkeydown="if(event.key===\'Enter\')trackSearch(this.value)" onchange="trackSearch(this.value)">'+
-   B('搜索','trackSearch(v(\'boardQ\'))','tiny')+B('清空','boardQ=\'\';boardProg=\'\';boardSort={k:\'\',asc:true};refreshBoard()','tiny')+'<span id="boardCount" class="mini">显示 '+filtered.length+' / '+total+' 条</span></div>'+
+   B('搜索','trackSearch(v(\'boardQ\'))','tiny')+B('清空','boardQ=\'\';boardProg=\'\';boardFilters={};boardSort={k:\'\',asc:true};refreshBoard()','tiny')+B('清除列筛选','tFilterClearAll()','tiny',fCols.length?'filter':'')+'<span id="boardCount" class="mini">显示 '+filtered.length+' / '+total+' 条</span></div>'+
   '<div class="chips trackChips">'+chips+'</div>'+
 '</div>'+dupBar()+
-'<p class="mini">自动联动：网申队列自动填写完成 / 登记草稿待核 → 草稿待核；网申队列「本人已提交」或平台确认投递 → 已投递（回写投递时间与简历版本）；平台投递待核对 → 投递待核对。手动选过进展后以手动为准，行尾「恢复自动」可改回跟随记录。</p>'+
+'<details class="boardFold"><summary>自动联动规则</summary><p class="mini">网申队列自动填写完成 / 登记草稿待核 → 草稿待核；网申队列「本人已提交」或平台确认投递 → 已投递（回写投递时间与简历版本）；平台投递待核对 → 投递待核对。手动选过进展后以手动为准，行尾「恢复自动」可改回跟随记录。</p></details>'+
 '<div class="trackWrap"><table class="trackTable"><thead>'+thead+'</thead><tbody>'+body+'</tbody></table></div>'+
  (boardSort.k||boardQ||boardProg?'':'')
 }
@@ -240,5 +315,5 @@ async function importTrack(file){
   if(g('note'))j.note=g('note')
   if(g('url')&&safe(g('url')))j.url=safe(g('url'))
  }
- await save();boardProg='';boardQ='';refreshBoard();toast('已导入台账：新增 '+add+' 条，更新 '+upd+' 条'+(skip?'，跳过 '+skip+' 条不完整记录':'')+'。')
+ await save();boardProg='';boardQ='';boardFilters={};refreshBoard();toast('已导入台账：新增 '+add+' 条，更新 '+upd+' 条'+(skip?'，跳过 '+skip+' 条不完整记录':'')+'。')
 }

@@ -87,10 +87,22 @@ partial class LY {
  return ((o.Result??"")+"\n"+(e.Result??"")).Trim();}
  }catch{return "";}
  }
- static string ErrBrief(int code,string err){
+ static string ErrBrief(int code,string err,string label="stderr"){
   string s=String.IsNullOrWhiteSpace(err)?"":System.Text.RegularExpressions.Regex.Replace(err,@"\s+"," ").Trim();
   if(s.Length>220)s=s.Substring(0,220)+"…";
-  return "（退出码 "+code+(s==""?"，stderr 为空":"，stderr："+s)+"）";
+  return "（退出码 "+code+(s==""?"，stderr 为空":"，"+label+"："+s)+"）";
+ }
+ static bool SessionGone(string err){
+  if(String.IsNullOrWhiteSpace(err))return false;
+  string e=err.ToLowerInvariant();
+  return e.Contains("no conversation found")||e.Contains("session not found")||e.Contains("invalid session")||e.Contains("session id not found");
+ }
+ static string ErrHint(string err){
+  if(String.IsNullOrWhiteSpace(err))return "";
+  string e=err.ToLowerInvariant();
+  if(e.Contains("enetunreach")||e.Contains("etimedout")||e.Contains("econn")||e.Contains("fetch failed")||e.Contains("network")||e.Contains("socket")||e.Contains(" 502")||e.Contains(" 503")||e.Contains(" 504")||e.Contains("bad gateway")||e.Contains("service unavailable"))return "网络连接失败或模型服务暂时不可用，请检查网络后重试，或换一个模型再试。";
+  if(e.Contains(" 429")||e.Contains("rate limit")||e.Contains("too many requests")||e.Contains("quota")||e.Contains("额度")||e.Contains("余额")||e.Contains("insufficient"))return "模型调用受限（额度或并发），请稍后重试或换一个模型。";
+  return "";
  }
  static string LoginState(string id,string path){
  if(id=="claude"){int c;string t=RunCapture(path,"auth status",15000,out c);if(t.Contains("\"loggedIn\":true")||t.Contains("\"loggedIn\": true"))return "ok";if(t.Contains("\"loggedIn\":false")||t.Contains("\"loggedIn\": false"))return "noauth";}
@@ -223,7 +235,7 @@ partial class LY {
  string rtPy=Path.Combine(root,"runtime","python");
  if(File.Exists(Path.Combine(rtPy,"python.exe")))info.EnvironmentVariables["PATH"]=rtPy+";"+(Environment.GetEnvironmentVariable("PATH")??"");
  q.TryGetValue("token",out agentToken);stopped=false;running=true;
- var deadline=DateTime.UtcNow.AddMilliseconds(240000);string lastBrief="";
+ var deadline=DateTime.UtcNow.AddMilliseconds(240000);string lastBrief="",hint="";
  try{
  for(int attempt=0;attempt<2;attempt++){
   int wait=Math.Max(0,(int)(deadline-DateTime.UtcNow).TotalMilliseconds);
@@ -245,7 +257,10 @@ partial class LY {
   var ar=await output;var er=await err;
   string result=ar.Text,nextSession=ar.Session;
   if(stopped)throw new Exception("已停止。");if(name=="codex")result=Read(Path.Combine(dir,"reply.txt"));
-  lastBrief=ErrBrief(proc.ExitCode,String.IsNullOrWhiteSpace(er)?ar.Error:er);
+  string rawErr=String.IsNullOrWhiteSpace(er)?ar.Error:er;
+  lastBrief=ErrBrief(proc.ExitCode,rawErr,String.IsNullOrWhiteSpace(er)?"智能体返回":"stderr");
+  if(resume&&SessionGone(ar.Error))throw new Exception("会话已失效（上一次的会话 ID 已不存在），正在带入完整资料重新开始。已保留原文。");
+  hint=ErrHint(rawErr);
   if(name=="gemini"||name=="dsh"){
   if(!String.IsNullOrWhiteSpace(ar.Error)){
    if(canRetry)continue;
@@ -253,15 +268,15 @@ partial class LY {
   }
   if(proc.ExitCode!=0||String.IsNullOrWhiteSpace(result)||result.Length>42000){
    if(canRetry)continue;
-   throw new Exception(LoginState(name,path)=="noauth"?"该智能体还没有完成登录或密钥配置。请打开「选择智能体与模型」点「打开登录窗口」按提示完成（Gemini 用 GEMINI_API_KEY 或 Google 账号；DeepSeek Harness 用 DEEPSEEK_API_KEY），再点「重新检测」后重试。已保留原文。":"没有收到有效结果"+lastBrief+"。请检查登录/密钥、用量、网络与命令行版本。已保留原文。");
+   throw new Exception(LoginState(name,path)=="noauth"?"该智能体还没有完成登录或密钥配置。请打开「选择智能体与模型」点「打开登录窗口」按提示完成（Gemini 用 GEMINI_API_KEY 或 Google 账号；DeepSeek Harness 用 DEEPSEEK_API_KEY），再点「重新检测」后重试。已保留原文。":"没有收到有效结果"+lastBrief+"。"+(hint!=""?hint:"请检查登录/密钥、用量、网络与命令行版本。")+"已保留原文。");
   }
   }else if(proc.ExitCode!=0||String.IsNullOrWhiteSpace(result)||result.Length>42000){
    if(canRetry)continue;
-   throw new Exception(LoginState(name,path)=="noauth"?"该智能体还没有登录。请打开「选择智能体与模型」点「打开登录窗口」完成官方登录，再点「重新检测」后重试。已保留原文。":"没有收到有效结果"+lastBrief+"。请检查官方登录、用量、网络与命令行版本。已保留原文。");
+   throw new Exception(LoginState(name,path)=="noauth"?"该智能体还没有登录。请打开「选择智能体与模型」点「打开登录窗口」完成官方登录，再点「重新检测」后重试。已保留原文。":"没有收到有效结果"+lastBrief+"。"+(hint!=""?hint:"请检查官方登录、用量、网络与命令行版本。")+"已保留原文。");
   }
   return new{text=result.Trim(),session=name=="gemini"?sess:(String.IsNullOrEmpty(nextSession)?sess:nextSession)};}
  }
- throw new Exception("没有收到有效结果"+lastBrief+"。请检查官方登录、用量、网络与命令行版本。已保留原文。");
+ throw new Exception("没有收到有效结果"+lastBrief+"。"+(hint!=""?hint:"请检查官方登录、用量、网络与命令行版本。")+"已保留原文。");
  }finally{if(workJob!=IntPtr.Zero){TerminateJobObject(workJob,1);CloseHandle(workJob);workJob=IntPtr.Zero;}running=false;agentToken="";
  try{File.Delete(Path.Combine(dir,"reply.txt"));Directory.Delete(dir,false);}catch{}}
  }

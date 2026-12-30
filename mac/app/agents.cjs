@@ -118,7 +118,9 @@ function createAgents(){
  }
  function entry(root,name){return root&&typeof root==='object'?root[name]:undefined}
  function field(root,name){const v=entry(root,name);return typeof v==='string'?v:''}
- function errBrief(code,err){const s=(err||'').replace(/\s+/g,' ').trim().slice(0,220);return '（退出码 '+code+(s?'，stderr：'+s:'，stderr 为空')+'）'}
+ function errBrief(code,err,label='stderr'){const s=(err||'').replace(/\s+/g,' ').trim().slice(0,220);return '（退出码 '+code+(s?'，'+label+'：'+s:'，stderr 为空')+'）'}
+ function sessionGone(err){const e=(err||'').toLowerCase();return e.includes('no conversation found')||e.includes('session not found')||e.includes('invalid session')||e.includes('session id not found')}
+ function errHint(err){const e=(err||'').toLowerCase();if(!e)return '';if(e.includes('enetunreach')||e.includes('etimedout')||e.includes('econn')||e.includes('fetch failed')||e.includes('network')||e.includes('socket')||e.includes(' 502')||e.includes(' 503')||e.includes(' 504')||e.includes('bad gateway')||e.includes('service unavailable'))return '网络连接失败或模型服务暂时不可用，请检查网络后重试，或换一个模型再试。';if(e.includes(' 429')||e.includes('rate limit')||e.includes('too many requests')||e.includes('quota')||e.includes('额度')||e.includes('余额')||e.includes('insufficient'))return '模型调用受限（额度或并发），请稍后重试或换一个模型。';return ''}
 function push(onProgress,phase,text=''){if(onProgress&&agentToken)onProgress({token:agentToken,phase,content:text})}
  function streamReply(reader,buddy,onProgress){
   return new Promise(resolve=>{
@@ -136,8 +138,9 @@ function push(onProgress,phase,text=''){if(onProgress&&agentToken)onProgress({to
      return
     }
     const ev=entry(x,'event')||x
+    if(kind==='error'){let em=field(x,'error');if(!em)em=field(x,'message');if(em)res.Error=em;return}
     if(kind==='system'&&field(x,'subtype')==='init'){const sid=field(x,'session_id');if(sid)res.Session=sid}
-    if(kind==='result'){done=true;bad=entry(x,'is_error')===true;final=field(x,'result');const sid=field(x,'session_id');if(sid)res.Session=sid;return}
+    if(kind==='result'){done=true;bad=entry(x,'is_error')===true;final=field(x,'result');if(bad&&final)res.Error=final;const sid=field(x,'session_id');if(sid)res.Session=sid;return}
     if(kind==='assistant'){
      const blocks=entry(entry(x,'message'),'content')
      if(Array.isArray(blocks)){let sb='';for(const b of blocks)if(field(b,'type')==='text')sb+=field(b,'text');if(sb)full=sb}
@@ -150,7 +153,7 @@ function push(onProgress,phase,text=''){if(onProgress&&agentToken)onProgress({to
     }
    })
    rl.on('close',()=>{
-    if(bad||!done)return resolve(res)
+    if(bad||!done){if(bad&&!res.Error)res.Error='智能体返回错误结果，但没有给出原因。';return resolve(res)}
     res.Text=final.trim()?final:full
     resolve(res)
    })
@@ -255,7 +258,7 @@ function push(onProgress,phase,text=''){if(onProgress&&agentToken)onProgress({to
   const env={...process.env};for(const k of ['CODEBUDDY_API_KEY','OPENAI_API_KEY','CODEX_API_KEY','ANTHROPIC_API_KEY'])delete env[k]
   env.CODEBUDDY_SKIP_GIT_BASH_CHECK='1'
   agentToken=typeof q.token==='string'?q.token:'';stopped=false;running=true
-  let child,lastBrief=''
+  let child,lastBrief='',hint=''
   const deadline=Date.now()+240000
   try{
    for(let attempt=0;attempt<2;attempt++){
@@ -277,7 +280,9 @@ function push(onProgress,phase,text=''){if(onProgress&&agentToken)onProgress({to
     let result=ar.Text||'',nextSession=ar.Session||''
     if(stopped)throw Error('已停止。')
     if(name==='codex'){try{result=fs.readFileSync(reply,'utf8')}catch{result=''}}
-    lastBrief=errBrief(code,ar.Error)
+    lastBrief=errBrief(code,ar.Error,'错误信息')
+    hint=errHint(ar.Error)
+    if(sess&&sessionGone(ar.Error))throw Error('会话已失效（上一次的会话 ID 已不存在），正在带入完整资料重新开始。已保留原文。')
     if(name==='gemini'||name==='dsh'){
      if(ar.Error&&ar.Error.trim()){
       if(canRetry)continue
@@ -285,15 +290,15 @@ function push(onProgress,phase,text=''){if(onProgress&&agentToken)onProgress({to
      }
      if(code!==0||!result.trim()||result.length>42000){
       if(canRetry)continue
-      throw Error((await loginState(name,exe))==='noauth'?'该智能体还没有完成登录或密钥配置。请打开「选择智能体与模型」点「打开登录窗口」按提示完成（Gemini 用 GEMINI_API_KEY 或 Google 账号；DeepSeek Harness 用 DEEPSEEK_API_KEY），再点「重新检测」后重试。已保留原文。':'没有收到有效结果'+lastBrief+'。请检查登录/密钥、用量、网络与命令行版本。已保留原文。')
+      throw Error((await loginState(name,exe))==='noauth'?'该智能体还没有完成登录或密钥配置。请打开「选择智能体与模型」点「打开登录窗口」按提示完成（Gemini 用 GEMINI_API_KEY 或 Google 账号；DeepSeek Harness 用 DEEPSEEK_API_KEY），再点「重新检测」后重试。已保留原文。':'没有收到有效结果'+lastBrief+'。'+(hint||'请检查登录/密钥、用量、网络与命令行版本。')+'已保留原文。')
      }
     }else if(code!==0||!result.trim()||result.length>42000){
      if(canRetry)continue
-     throw Error((await loginState(name,exe))==='noauth'?'该智能体还没有登录。请打开「选择智能体与模型」点「打开登录窗口」完成官方登录，再点「重新检测」后重试。已保留原文。':'没有收到有效结果'+lastBrief+'。请检查官方登录、用量、网络与命令行版本。已保留原文。')
+     throw Error((await loginState(name,exe))==='noauth'?'该智能体还没有登录。请打开「选择智能体与模型」点「打开登录窗口」完成官方登录，再点「重新检测」后重试。已保留原文。':'没有收到有效结果'+lastBrief+'。'+(hint||'请检查官方登录、用量、网络与命令行版本。')+'已保留原文。')
     }
     return {text:result.trim(),session:name==='gemini'?sess:(nextSession||sess)}
    }
-   throw Error('没有收到有效结果'+lastBrief+'。请检查官方登录、用量、网络与命令行版本。已保留原文。')
+   throw Error('没有收到有效结果'+lastBrief+'。'+(hint||'请检查官方登录、用量、网络与命令行版本。')+'已保留原文。')
   }catch(e){
    if(e&&e.code==='ENOENT')throw Error('没有找到该智能体，请先完成本机安装与官方登录。')
    throw e
