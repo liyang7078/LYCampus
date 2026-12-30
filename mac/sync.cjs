@@ -40,10 +40,11 @@ if(!read(path.join(base,'style.css')).includes('@media(max-height:800px){#side b
 if(!read(path.join(app,'agents.cjs')).includes("kind==='error'")||!read(path.join(app,'agents.cjs')).includes('function sessionGone(')||!read(path.join(app,'agents.cjs')).includes('function errHint('))throw Error('缺少 0.4.52 智能体报错透出与会话失效识别')
 if(!read(path.join(path.dirname(csharpFile),'AgentStream.cs')).includes('kind=="error"')||!read(path.join(path.dirname(csharpFile),'Integration.cs')).includes('static bool SessionGone('))throw Error('缺少 0.4.52 错误解析与会话失效识别（Windows 源码）')
 if(!read(path.join(base,'jobs.js')).includes('function fpRender(')||!read(path.join(base,'match.js')).includes('data-i="__why"')||!read(path.join(base,'track.js')).includes('function tFilterOpen(')||!read(path.join(base,'style.css')).includes('.trackTable .colRole{min-width:300px}'))throw Error('缺少 0.4.52 表头筛选与看板布局')
+if(!read(path.join(base,'sheets.js')).includes('function infoRow(')||!read(path.join(path.dirname(csharpFile),'ResumeFiles.cs')).includes("info=p[0]=='i'"))throw Error('缺少 0.4.53 简历基础信息两列网格排版')
 
 
 
-if(!read(path.join(base,'app.js')).includes("APP_VER='0.4.52'"))throw Error('Review version before switching')
+if(!read(path.join(base,'app.js')).includes("APP_VER='0.4.53'"))throw Error('Review version before switching')
 fs.mkdirSync(dir,{recursive:true})
 for(let file of [...names,'reader.js','style.css','LY.png','pdf.mjs','pdf.worker.mjs','cmaps']){
  if(file==='cmaps'){
@@ -55,7 +56,7 @@ fs.copyFileSync(path.join(src,'licenses','PDFjs.txt'),path.join(dir,'PDFjs.txt')
 fs.copyFileSync(path.join(base,'platform-page.js'),path.join(app,'platform-page.js'))
 fs.copyFileSync(path.join(base,'LY.png'),path.join(app,'avatar.png')) // 打包图标与界面 Logo 同图，仓库不重复存一份
 const sha=Object.fromEntries([...names,'style.css','reader.js','LY.png','pdf.mjs','pdf.worker.mjs'].map(k=>[k,digest(path.join(base,k))]))
-fs.writeFileSync(baseline,JSON.stringify({version:'0.4.52',names,sha,platform:digest(path.join(app,'platform-page.js'))},null,2))
+fs.writeFileSync(baseline,JSON.stringify({version:'0.4.53',names,sha,platform:digest(path.join(app,'platform-page.js'))},null,2))
 fs.writeFileSync(dest,doc.replace('<script src=affields.js>','<script src="fflate.js"></script><script src=affields.js>').replace('<script>boot()','<script src="mac.js"></script><script>boot()'))
 const {sha:expected,names:mods,platform}=JSON.parse(fs.readFileSync(baseline,'utf8'))
 if(digest(path.join(app,'platform-page.js'))!==platform)throw Error('Platform adapter changed')

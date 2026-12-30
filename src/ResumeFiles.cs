@@ -28,8 +28,23 @@ partial class LY {
  XNamespace typ="http://schemas.openxmlformats.org/package/2006/content-types";
  var body=new XElement(w+"body");
  for(int i=2;i<args.Length;i++){
- string p=args[i];bool h=p[0]=='h',title=p[0]=='t',sub=p[0]=='s';
+ string p=args[i];bool h=p[0]=='h',title=p[0]=='t',sub=p[0]=='s',info=p[0]=='i';
  var prop=new XElement(w+"pPr");
+ if(info){
+  string[] kv=p.Substring(1).Split('\t');
+  prop.Add(new XElement(w+"tabs",new XElement(w+"tab",new XAttribute(w+"val","left"),new XAttribute(w+"pos","1600")),new XElement(w+"tab",new XAttribute(w+"val","left"),new XAttribute(w+"pos","5200")),new XElement(w+"tab",new XAttribute(w+"val","left"),new XAttribute(w+"pos","6700"))));
+  prop.Add(new XElement(w+"pBdr",new XElement(w+"top",new XAttribute(w+"val","single"),new XAttribute(w+"sz",4),new XAttribute(w+"space",3),new XAttribute(w+"color",accent)),new XElement(w+"bottom",new XAttribute(w+"val","single"),new XAttribute(w+"sz",4),new XAttribute(w+"space",3),new XAttribute(w+"color","D7DEE8"))));
+  prop.Add(new XElement(w+"spacing",new XAttribute(w+"before",80),new XAttribute(w+"after",80),new XAttribute(w+"line",model==1?295:350),new XAttribute(w+"lineRule","auto")));
+  var para=new XElement(w+"p",prop);
+  for(int k=0;k+1<kv.Length;k+=2){
+   if(k>0)para.Add(new XElement(w+"r",new XElement(w+"tab")));
+   var fnt=new XElement(w+"rFonts",new XAttribute(w+"ascii","Calibri"),new XAttribute(w+"hAnsi","Calibri"),new XAttribute(w+"eastAsia",font));
+   para.Add(new XElement(w+"r",new XElement(w+"rPr",fnt,new XElement(w+"b"),new XElement(w+"color",new XAttribute(w+"val",accent)),new XElement(w+"sz",new XAttribute(w+"val",model==1?20:22))),new XElement(w+"t",new XAttribute(XNamespace.Xml+"space","preserve"),kv[k])));
+   para.Add(new XElement(w+"r",new XElement(w+"tab")));
+   para.Add(new XElement(w+"r",new XElement(w+"rPr",new XElement(w+"rFonts",new XAttribute(w+"ascii","Calibri"),new XAttribute(w+"hAnsi","Calibri"),new XAttribute(w+"eastAsia",font)),new XElement(w+"color",new XAttribute(w+"val","202833")),new XElement(w+"sz",new XAttribute(w+"val",model==1?20:22))),new XElement(w+"t",new XAttribute(XNamespace.Xml+"space","preserve"),kv[k+1])));
+  }
+  body.Add(para);continue;
+ }
  if(h||title)prop.Add(new XElement(w+"keepNext"));
  if(h&&model!=1)prop.Add(new XElement(w+"pBdr",new XElement(w+"bottom",new XAttribute(w+"val","single"),new XAttribute(w+"sz",6),new XAttribute(w+"space",3),new XAttribute(w+"color",accent))));
  prop.Add(new XElement(w+"spacing",new XAttribute(w+"before",h?(model==1?120:205):0),new XAttribute(w+"after",h?106:35),new XAttribute(w+"line",model==1?295:350),new XAttribute(w+"lineRule","auto")));
