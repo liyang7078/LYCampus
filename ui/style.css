@@ -512,3 +512,12 @@ header button.obHead:hover{background:#854c13;color:#fff}
 
 /* 0.4.48 更新红点：发现新版时「连接与设置」右侧常驻红色「新」角标 */
 #side button b.updDot{background:#d93025;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;line-height:1.5;margin-left:auto;flex:none;box-shadow:0 0 0 2px #fff}
+
+/* 0.4.54 日常跟进：条件口径开关 + 截止倒计时（文字与边框双重区分，不依赖红绿） */
+.dailySw{font-size:var(--small);font-weight:600;padding:5px 12px;border-radius:8px;border:1.5px solid var(--l);background:#fff;color:#46556d;cursor:pointer}
+.dailySw.on{background:var(--v);border-color:var(--p);color:var(--p)}
+.dailyStages{flex-wrap:wrap;gap:6px}
+.dailyDue{display:inline-block;font-size:var(--small);font-weight:700;border:1.5px solid #8a5216;background:#fff8ec;color:#7a4410;border-radius:7px;padding:2px 9px;margin-left:8px;vertical-align:middle}
+.dailyDue.urgent{border-width:2px;box-shadow:0 0 0 2px #f3d9b8}
+.dailyDue.past{border-style:dashed;color:#5b6474;background:#f4f6f9;border-color:#9aa5b6}
+.dailyDue.unknown{border-style:dotted;color:#5b6474;background:#f8f9fb;border-color:#b8c0cc}

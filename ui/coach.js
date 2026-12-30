@@ -249,11 +249,60 @@ let left=coachTargetBox()+mat+
 let right=!s||s.done?coachSetup(j):'<div class="line">'+s.answers.slice(0,4).map(x=>T(x,'muted')).join('')+'</div>'+sessionIntro(s)+(s.story?storyView(s.story):'')+(s.mode===7&&s.question?'':(s.qa.length?'<details><summary>本轮已答 '+s.qa.length+' 题</summary>'+s.qa.map(historyItem).join('')+'</details>':''))+
 (s.question?'<div class="focus gap"><h2>'+(s.baseline&&!s.qa.length?'先试答一题':'追问与练习')+'</h2><div>'+E(s.question)+'</div></div>'+area('你的回答','ans',s.draft||'',4)+coachButtons(s):afterPractice(s))
 return title('面试教练','按真人教练的顺序：问情况 → 试答一题摸底 → 按诊断定练法；带入岗位详情与简历。',L('投递看板 →',`go('board')`))+'<div class="split coach">'+card(left)+card(right)+'</div>'}
+// 0.4.54 日常跟进：按资格初筛口径筛出符合报名条件的岗位，按截止日期倒计时排序
+function dailyDue(j,today){
+let s=String(j?.due||'').trim()
+if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return {days:null,text:'截止日期待核',level:'unknown'}
+let [y,m,d]=s.split('-').map(Number),dt=new Date(y,m-1,d)
+if(dt.getFullYear()!==y||dt.getMonth()!==m-1||dt.getDate()!==d)return {days:null,text:'截止日期待核',level:'unknown'}
+let [ty,tm,td]=String(today||'').split('-').map(Number)
+if(!ty||!tm||!td)return {days:null,text:'截止日期待核',level:'unknown'}
+let diff=Math.round((Date.UTC(y,m-1,d)-Date.UTC(ty,tm-1,td))/86400000)
+if(diff<0)return {days:diff,text:'已截止 '+(-diff)+' 天',level:'past'}
+if(diff===0)return {days:0,text:'今天截止',level:'urgent'}
+if(diff===1)return {days:1,text:'明天截止（剩 1 天）',level:'urgent'}
+return {days:diff,text:'剩 '+diff+' 天',level:diff<=3?'urgent':'normal'}
+}
+function dailyFit(j){return String(j?.match||'').startsWith('资格初筛通过')}
+function dailyPending(j){return String(j?.match||'').split('·').map(x=>x.trim()).filter(x=>x.includes('待核'))}
+function dailyRank(j,today){let z=dailyDue(j,today);return z.days==null?2:(z.days<0?1:0)}
+function dailyDueKey(j){let s=String(j?.due||'').trim();return /^\d{4}-\d{2}-\d{2}$/.test(s)?s:'9999-99-99'}
+function dailyList(board,today,scope,showExpired){
+let set=(board||[]).filter(j=>j&&j.status<6&&(scope!=='fit'||dailyFit(j))&&(showExpired||dailyRank(j,today)!==1))
+return set.sort((a,b)=>{
+ let ra=dailyRank(a,today),rb=dailyRank(b,today);if(ra!==rb)return ra-rb
+ let ka=dailyDueKey(a),kb=dailyDueKey(b)
+ if(ka!==kb)return ra===1?kb.localeCompare(ka):ka.localeCompare(kb)
+ let fa=String(a.follow||'9999'),fb=String(b.follow||'9999');if(fa!==fb)return fa.localeCompare(fb)
+ return String((a.company||'')+' · '+(a.role||'')).localeCompare(String((b.company||'')+' · '+(b.role||'')))
+ })
+}
 function daily(){
-let today=new Date().toLocaleDateString('sv-SE'),active=db.board.filter(j=>j.status<6).slice().sort((a,b)=>(a.follow||'9999').localeCompare(b.follow||'9999')||(a.due||'9999').localeCompare(b.due||'9999'))
-return title('日常跟进','按你登记的进度整理。日期来自原表，请以官网通知为准。',B('查看看板',`go('board')`))+
-'<div class="line">'+stage.map((s,i)=>T(s+' '+db.board.filter(j=>j.status===i).length,'muted')).join('')+'</div><div class="gap"></div>'+
-(active.map(j=>'<article>'+row('<h3>'+E(jn(j))+'</h3>'+(j.follow?T((j.follow<today?'已过跟进日 ':(j.follow===today?'今天跟进 ':'下次跟进 '))+j.follow,j.follow<=today?'gold':'green'):'')+'<p>'+E(stage[j.status]+'　·　报名截止 '+(j.due||'待核'))+'</p><div class="preview">'+E(j.note)+'</div>',B('安排跟进',`detail('${j.id}')`)+(j.status===5?P('面试练习',`coachFor('${j.id}')`):j.status<3?B('准备网申',`enqueue(['${j.id}'])`):''))+'</article>').join('')||empty('目前没有待跟进岗位','选岗加入看板后，可在这里查看。',P('去筛选',`go('jobs')`)))}
+let today=new Date().toLocaleDateString('sv-SE'),scope=db.dailyScope==='all'?'all':'fit',showExpired=db.dailyExpired===true
+let board=db.board||[],open=board.filter(j=>j&&j.status<6)
+let scoped=board.filter(j=>scope==='all'||dailyFit(j))
+let active=dailyList(board,today,scope,showExpired)
+let expired=open.filter(j=>(scope==='all'||dailyFit(j))&&dailyDue(j,today).days<0).length
+return title('日常跟进','按考生报名条件初筛，按截止时间倒计时排序；日期来自原表，请以官网通知为准。',B('查看看板',`go('board')`))+
+'<div class="line">'+
+ '<button type="button" class="dailySw'+(scope==='fit'?' on':'')+'" onclick="dailyScopeSet(\'fit\')">仅看符合条件 '+open.filter(dailyFit).length+'</button>'+
+ '<button type="button" class="dailySw'+(scope==='all'?' on':'')+'" onclick="dailyScopeSet(\'all\')">全部 '+open.length+'</button>'+
+ (expired?'<button type="button" class="dailySw'+(showExpired?' on':'')+'" onclick="dailyExpiredToggle()">'+(showExpired?'隐藏已截止':'显示已截止')+' '+expired+'</button>':'')+
+ '</div>'+
+'<div class="line dailyStages">'+stage.map((s,i)=>T(s+' '+scoped.filter(j=>j.status===i).length,'muted')).join('')+'</div><div class="gap"></div>'+
+(active.map(j=>{
+ let due=dailyDue(j,today),pend=dailyPending(j)
+ return '<article>'+row('<h3>'+E(jn(j))+'</h3>'+
+  '<span class="dailyDue '+due.level+'">'+E(due.text)+'</span>'+
+  (j.follow?T((j.follow<today?'已过跟进日 ':(j.follow===today?'今天跟进 ':'下次跟进 '))+j.follow,j.follow<=today?'gold':'green'):'')+
+  '<p>'+E(stage[j.status]+'　·　报名截止 '+String(j.due||'待核'))+'</p>'+
+  (pend.length?'<p class="mini">'+pend.map(x=>T(x,'gold')).join(' ')+'</p>':'')+
+  '<div class="preview">'+E(j.note)+'</div>',
+  B('安排跟进',`detail('${j.id}')`)+(j.status===5?P('面试练习',`coachFor('${j.id}')`):j.status<3?B('准备网申',`enqueue(['${j.id}'])`):''))+'</article>'
+}).join('')||empty('目前没有待跟进岗位','可在上方切换到「全部」查看其他在跟岗位，或去筛选符合报名条件的岗位。',P('去筛选',`go('jobs')`)))
+}
+function dailyScopeSet(s){db.dailyScope=s;save();go()}
+function dailyExpiredToggle(){db.dailyExpired=db.dailyExpired!==true;save();go()}
 
 
 function skillDestination(n){

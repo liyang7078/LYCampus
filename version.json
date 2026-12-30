@@ -1,7 +1,7 @@
 {
-  "version": "0.4.53",
-  "tag": "v0.4.53",
-  "note": "简历基础信息排版：姓名/性别/年龄/所在地/电话/邮箱/求职意向等标签值对在预览、PDF 与 Word 导出中统一排成两列网格，示例提示行转副标题，不再逐行裸文本堆叠。",
+  "version": "0.4.54",
+  "tag": "v0.4.54",
+  "note": "日常跟进按考生报名条件初筛，按截止日期倒计时排序；日期来自原表，请以官网通知为准。",
   "page": "https://github.com/liyang7078/LYCampus/releases",
   "setup": "https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe"
 }
