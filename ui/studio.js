@@ -348,7 +348,7 @@ async function cvCmdCopy(jid){
 }
 function revise(){
  let cvs=db.cvs||[]
- let heading=title('简历管理','投递材料的控制台：上面提醒哪些重点岗位还没有定制版，下面管已有版本的预览、排版导出和绑定。写简历、改内容在技能库。',B('去技能库',"go('skills')")+P('导入简历','importDoc()','plus'))
+ let heading=title('简历管理','投递材料的控制台：上面提醒哪些重点岗位还没有定制版，下面管已有版本的预览、排版导出和绑定。写简历、改内容在技能库。',syncBtn()+B('去技能库',"go('skills')")+P('导入简历','importDoc()','plus'))
  let out=heading+'<div id="cvInbox">'+cvInboxHtml()+'</div><section class="cvTodo" id="cvTodo">'+cvTodoInner()+'</section><div class="cvBar" id="cvBar">'+cvBarInner()+'</div>'
  let cnt=k=>k==='all'?cvs.length:cvs.filter(c=>cvKind(c)===k).length
  let fb=(k,text)=>B(text+' '+cnt(k),"cvFilterSet('"+k+"')",cvFilter===k?'sel':'')

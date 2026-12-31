@@ -8,12 +8,12 @@ async function applyManual(){keepIntake();closeD();go();await writeDirection();t
 // 0.4.58 · 简历定位只读考生工作目录三件套（我的画像 / 岗位方向卡 / 素材池），不读校招母库
 function position(){
 let s=(typeof syncState==='object'&&syncState)?syncState:null,wd=s?.workdir||''
-let h=title('简历定位','展示 LYSKILL 定稿后写入考生工作目录的定位成果；修改画像或求职目标会字段级写回本地文件。',B('同步定稿结果','syncPull(true)','soft')+B('绑定工作目录','syncBind()','tiny'))
+let h=title('简历定位','展示 LYSKILL 定稿后写入考生工作目录的定位成果；修改画像或求职目标会字段级写回本地文件。',syncBtn()+B('绑定工作目录','syncBind()','tiny'))
 let left=row('<h2>唯一真源根</h2>',s?.ok?T('已连接','green'):T('未绑定','gold'))+
  '<p class="mini">'+(wd?'<b>'+E(wd)+'</b>':'工作台按锚点自动查找桌面「我的工作目录」；也可点右上角绑定。')+'</p>'+
  '<div class="divider"></div>'+row('<h2>我的画像.md</h2>',L('修改并写回','editAnswers()'))+
- (s?.profile?'<div class="doc">'+E(s.profile)+'</div>':'<p class="mini">尚未同步《我的画像.md》。LYSKILL 定位定稿后点「同步定稿结果」。</p>')+
- '<div class="line gap">'+B('同步 LYSKILL','syncPull(true)','soft')+'</div>'
+ (s?.profile?'<div class="doc">'+E(s.profile)+'</div>':'<p class="mini">尚未同步《我的画像.md》。LYSKILL 定位定稿后点右上角「同步最新数据」。</p>')+
+ '<div class="line gap">'+syncBtn()+'</div>'
 let dirs=''
 try{let j=JSON.parse(s?.cards||'{}');dirs=(j.directions||[]).map(d=>'<div class="well mini"><b>'+E(d.direction)+'</b> '+T(d.tier||'待核')+(d.job_titles?.length?'<p class="mini">岗位名　'+E(d.job_titles.join('、'))+'</p>':'')+(d.evidence?'<p class="mini">依据　'+E(d.evidence)+'</p>':'')+'</div>').join('')}catch{}
 let right=card('<h2>岗位方向卡.json</h2>'+(dirs||'<p class="mini">尚未同步《岗位方向卡.json》。</p>')+

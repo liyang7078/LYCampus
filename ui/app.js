@@ -1,9 +1,11 @@
 
 'use strict';
-const APP_VER='0.4.74';
+const APP_VER='0.4.75';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],v=s=>$('#'+s).value.trim(),E=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'})[x]),id=()=>crypto.randomUUID().replaceAll('-','').slice(0,14)
 const art={jobs:'M3 4h18v16H3z M3 10h18 M10 10v10',position:'M12 2a10 10 0 1 0 .1 0 M16 8l-3 5-5 3 3-5z',edit:'M14 4H4v16h16V10 M10 14l1-4 8-8 3 3-8 8z',board:'M3 4h18v16H3z M9 4v16 M15 4v16',queue:'M3 11L21 3l-8 18-2-8z M11 13L21 3',settings:'M3 7h7m5 0h6M3 17h11m4 0h3M10 5h5v4h-5zM14 15h4v4h-4z',me:'M12 3a4 4 0 1 0 .1 0 M4 21v-2a8 6 0 0 1 16 0v2',ai:'M10 3l2.5 6.5L19 12l-6.5 2.5L10 21l-2.5-6.5L1 12l6.5-2.5zM19 2v6M16 5h6',file:'M5 2h10l4 5v15H5z M14 2v6h5M9 12h6M9 16h5',plus:'M12 4v16M4 12h16',down:'M6 10l6 6 6-6',close:'M5 5l14 14M19 5L5 19',right:'M4 12h16m-6-6 6 6-6 6'}
 const ico=k=>`<svg viewBox="0 0 24 24"><path d="${art[k]}"/></svg>`,B=(t,a,c='',i='')=>`<button class="${c}" onclick="${E(a)}">${i?ico(i):''}${E(t)}</button>`,P=(t,a,i)=>B(t,a,'primary',i),L=(t,a)=>B(t,a,'link'),T=(t,c='')=>`<span class="badge ${c}">${E(t)}</span>`,card=s=>`<div class="card">${s}</div>`,row=(a,b='')=>`<div class="row"><div>${a}</div><div class="line">${b}</div></div>`,field=(t,k,x='',ph='')=>`<label>${E(t)}<input id="${k}" placeholder="${E(ph)}" value="${E(x)}"></label>`,area=(t,k,x='',n=4)=>`<label>${E(t)}<textarea id="${k}" rows="${n}">${E(x)}</textarea></label>`,opt=(k,t,a)=>`<option value="${E(k)}" ${k===a?'selected':''}>${E(t)}</option>`,title=(t,s,b='')=>`<div class="title">${row(`<h1>${t}</h1><p>${s}</p>`,b)}</div>`,empty=(h,p,b,i='file')=>`<article class="empty"><span class="icon">${ico(i)}</span><h2>${E(h)}</h2><p>${E(p)}</p><div class="line">${b}</div></article>`,safe=s=>{try{let u=new URL(s);if(u.protocol==='https:'&&!u.username&&!u.password)return u.href}catch{}return ''}
+function syncBtn(){return B('同步最新数据','syncNow()','soft','down')}
+function syncNow(){if(demo()||host?.lab){toast('演练模式不读取考生工作目录。');return}syncPull(true)}
 let host,saved,db,page,seq=0,calls=new Map(),timer,agent='',running=false,progress='',dirty=false
 art.daily=art.file;art.lab=art.settings;art.skills=art.ai;art.interview='M21 12a8 8 0 0 1-8 8H4l3-4a8 8 0 1 1 14-4z'
 art.delivery=art.queue;art.stats='M3 3v18h18M8 16v-5M13 16V6M18 16V9';art.rules=art.settings
@@ -50,18 +52,18 @@ async function boot(){
 if(!window.chrome?.webview){$('main').textContent='请从解压目录运行 LYCampus.exe。';return}
 chrome.webview.addEventListener('message',e=>{if(e.data.update){onUpdate(e.data.update);return}if(e.data.platformAddress){addressUpdate(e.data);return}if(e.data.token){agentProgress(e.data);return}let {id,value,error}=e.data,p=calls.get(id);if(p){calls.delete(id);error?p.reject(Error(error)):p.resolve(value)}})
 host=await call('init');saved=host.state?JSON.parse(host.state):{mode:'mine',demo:fresh(),mine:blank(),agent:'',pro:false};agent=saved.agent;
-if(host.lab){saved.demo.page='delivery';saved.mode='demo';saved.agent=agent=''}else{let dlg=$('dialog');if(dlg&&!dlg._updHook){dlg._updHook=1;dlg.addEventListener('close',()=>setTimeout(flushUpdate,0));dlg.addEventListener('cancel',e=>{e.preventDefault();closeD()})}}await enter();addEventListener('focus',()=>{syncPull(false);if(page==='edit'&&typeof cvInboxLoad==='function')cvInboxLoad()});setTimeout(()=>syncPull(false),1200)}
+if(host.lab){saved.demo.page='delivery';saved.mode='demo';saved.agent=agent=''}else{let dlg=$('dialog');if(dlg&&!dlg._updHook){dlg._updHook=1;dlg.addEventListener('close',()=>setTimeout(flushUpdate,0));dlg.addEventListener('cancel',e=>{e.preventDefault();closeD()})}}await enter();addEventListener('focus',()=>{syncPull(false);if(page==='edit'&&typeof cvInboxLoad==='function')cvInboxLoad()});setTimeout(()=>syncPull(false,true),800)}
 let lastSyncSha='',syncState=null;
-async function syncPull(manual){
+async function syncPull(manual,force){
  if(demo()||host?.lab)return;
  try{let r=await call('syncPull');if(!r?.ok){if(manual)toast(r?.reason||'未找到考生工作目录');return}
  syncState=r;let sha=(r.eventsSha||'')+'|'+strFp(r.ledger)+'|'+strFp(r.profile)+'|'+strFp(r.cards)+'|'+strFp(r.materials)+'|'+strFp(r.daily)+'|'+strFp(JSON.stringify(r.coach||[]));
- if(!manual&&sha===lastSyncSha)return;lastSyncSha=sha;
+ if(!manual&&!force&&sha===lastSyncSha)return;lastSyncSha=sha;
  let n=0;
  if(r.ledger&&typeof importTrackText==='function')n=await importTrackText(r.ledger,true);
  lyNoteOf(r);
- if(manual)toast('已同步考生工作目录：'+r.workdir+(n?'（台账刷新 '+n+' 条）':''));
- if(['position','edit','daily','settings'].includes(page))go();
+ if(manual)toast('已同步最新数据：'+r.workdir+(n?'（台账刷新 '+n+' 条）':''));
+ if(!$('dialog').open&&['position','edit','board','queue','daily','interview','settings'].includes(page))go();
  }catch(e){if(manual)toast('同步失败：'+e.message)}
 }
 // 0.4.71 · 技能写文件兜底：除事件 sha 外，再比受管文件正文指纹（技能漏发事件也能刷新）
@@ -185,7 +187,7 @@ function packCard(){
   (demo()?'':'<div class="line gap">'+B('重新扫描','rescanSkills()','soft')+B('添加扫描目录','addSkillSource()','soft')+'</div>'))
 }
 function settings(){
- let mid=card('<h2>看板数据来源</h2><p class="mini">工作台只读考生工作目录里的 LYSKILL 定稿产物，不读取校招母库全量表。</p><div class="well gap"><div>真源根：<b>'+E(syncState?.workdir||'未绑定（自动查找桌面「我的工作目录」）')+'</b></div><div>投递台账：我的投递.csv（17 列）　·　校招日报：我的日报.md</div><div>定位成果：我的画像.md / 岗位方向卡.json / 素材池.md</div></div><div class="line gap">'+B('同步 LYSKILL','syncPull(true)','soft')+B('绑定考生工作目录','syncBind()','soft')+'</div>')+
+ let mid=card('<h2>看板数据来源</h2><p class="mini">工作台只读考生工作目录里的 LYSKILL 定稿产物，不读取校招母库全量表。</p><div class="well gap"><div>真源根：<b>'+E(syncState?.workdir||'未绑定（自动查找桌面「我的工作目录」）')+'</b></div><div>投递台账：我的投递.csv（17 列）　·　校招日报：我的日报.md</div><div>定位成果：我的画像.md / 岗位方向卡.json / 素材池.md</div></div><div class="line gap">'+syncBtn()+B('绑定考生工作目录','syncBind()','soft')+'</div>')+
   card('<h2>发送方式</h2><label><input type="checkbox" id="askEverySend" '+(saved.askEverySend?'checked':'')+' onchange="saved.askEverySend=this.checked;save()"> 对话发送前弹窗确认（默认关闭）</label><p class="mini">已启用原生会话续聊：对话记录保存在智能体会话里，只在首次或资料、任务说明更新时带入资料与最近对话。</p>')+
   card('<h2>版本与更新</h2><p>当前版本 <b>'+APP_VER+'</b>。启动后会自动检测 GitHub 仓库 <code>liyang7078/LYCampus</code>，发现新版会弹窗提醒；也可以手动检查。</p><div class="line gap">'+B('检查更新','checkUpdateNow(this)')+B('打开发布页',"call('go','https://github.com/liyang7078/LYCampus/releases')")+'</div><p class="mini">更新检测只读取仓库里的版本号，不上传任何个人资料。</p>')+
   card('<h2>资料和备份</h2><p>与 0.2 隔离，未额外加密。备份内可能含隐私与文档链接，请勿转发。</p><div class="well gap">'+E(host.folder)+'</div><div class="line gap">'+B('打开目录',"call('dir')")+B('备份资料',"call('backup').then(x=>x&&toast('已备份'))")+B('绑定考生工作目录','syncBind()','soft')+'</div>');
