@@ -139,20 +139,34 @@ function coachPlanHtml(plan){
 }
 function interview(){
  let files=coachFiles()
- if(!files.length)return title('面试教练','LYSKILL-interview 练完一轮后，训练结果、建议和下次训练计划会出现在这里。',P('去技能库',"go('skills')"))+
-  empty('还没有面试训练记录','到「技能库 → LYSKILL-interview」开一轮练习：练完它会写《学员卡》和《训练单》到考生工作目录的「求职材料」里，训练结果、建议与下次训练计划就会出现在这里。',P('去技能库',"go('skills')"))
+ if(!files.length)return title('面试教练','工作台只负责呈现训练结果、建议与下次训练计划；练习在 AI 大模型里做。')+
+  empty('还没有面试训练记录','练完一轮 AI 面试后，训练结果、建议与下次训练计划会出现在这里。怎么练：复制下面提示词，去 AI 大模型粘贴发送。','')+coachGuideHtml('')
  let by={},dirs=[]
  files.forEach(f=>{let d=String(f.dir||'');if(!by[d]){by[d]=[];dirs.push(d)}by[d].push(f)})
  let cur=dirs.includes(db.coachDir)?db.coachDir:dirs[0]
  let list=by[cur]||[]
  let card=list.find(f=>f.kind==='学员卡'),plan=list.find(f=>f.kind==='训练单'),ai=list.find(f=>f.kind==='AI面带练记录')
- let out=title('面试教练','展示 LYSKILL-interview 跑完后的训练结果、建议与下次训练计划；练习本身到「技能库 → LYSKILL-interview」开一轮。',P('去技能库练一轮',"go('skills')"))
+ let out=title('面试教练','展示 LYSKILL-interview 跑完后的训练结果、建议与下次训练计划；练习在 AI 大模型里做，提示词见页面底部。',P('复制提示词 · 去 AI 练下一轮','coachCopy()'))
  if(dirs.length>1)out+='<div class="line">'+dirs.map(d=>'<button type="button" class="dailySw'+(d===cur?' on':'')+'" data-d="'+E(d)+'" onclick="coachDirSet(this.getAttribute(\'data-d\'))">'+E(d||'未分方向')+'</button>').join('')+'</div>'
  if(card)out+='<h2 class="gap">训练结果</h2><div class="card gap">'+coachCardHtml(card)+'</div>'
  if(card)out+='<h2 class="gap">建议</h2><div class="card gap">'+coachAdviceHtml(card)+'</div>'
  if(plan)out+='<h2 class="gap">下次训练计划</h2><div class="card gap">'+coachPlanHtml(plan)+'</div>'
  if(ai)out+='<details class="gap"><summary>AI 面带练记录（'+E(ai.mtime||'')+'）</summary><div class="doc">'+E(String(ai.text||'').slice(0,6000))+'</div></details>'
+ out+='<h2 class="gap">去哪里继续练</h2>'+coachGuideHtml(cur)
  out+='<p class="mini gap">数据来源：'+list.map(f=>E(f.name)).join('、')+'（'+E(cur||'未分方向')+'）</p>'
  return out
 }
 function coachDirSet(d){db.coachDir=d;save();go()}
+function coachPrompt(dir){
+ let d=String(dir||'').trim()
+ let lines=['lySkill 面试教练：帮我练一轮模拟面试。']
+ if(d&&d!=='未分方向')lines.push('目标方向 / 岗位：'+d+'。')
+ lines.push('按 LYSKILL-interview 的流程来：先问我面试信息，再让我裸答一题摸底，然后定练法陪我练。')
+ lines.push('练完把结果写回我的工作目录「求职材料/」：学员卡_<方向>.md、训练单_<方向>.md、AI面带练记录_<方向>.md（文件名带方向；工作台「面试教练」页读这三份显示训练结果、建议和下次训练计划）。')
+ return lines.join('\n')
+}
+function coachCopyFallback(t,done){try{let a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.top='-999px';document.body.appendChild(a);a.select();let ok=document.execCommand('copy');document.body.removeChild(a);if(ok)done();else toast('复制失败，请手动选中提示词复制')}catch(e){toast('复制失败，请手动选中提示词复制')}}
+function coachCopy(){let el=$('#coachPrompt'),t=el?el.textContent:coachPrompt(db.coachDir||'');let done=()=>toast('已复制提示词，去 AI 大模型粘贴发送即可。');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>coachCopyFallback(t,done));else coachCopyFallback(t,done)}
+function coachGuideHtml(dir){
+ return '<div class="card gap"><b>去哪里练：AI 大模型</b><p class="mini">工作台只负责把练完的结果、建议和下次训练计划摆出来，练习本身在 AI 大模型里更顺手：打开你常用的 AI 大模型（CodeBuddy、Claude Code、Codex、WorkBuddy 等装了 lySkill 的对话窗口），把下面这段整段复制粘贴发送即可。</p><div class="well gap" id="coachPrompt">'+E(coachPrompt(dir))+'</div><div class="line gap">'+P('复制提示词','coachCopy()')+'<span class="mini">练完 AI 会把《学员卡》《训练单》写回 求职材料/，回到本页点「同步 LYSKILL」就能看到新一轮结果。</span></div></div>'
+}

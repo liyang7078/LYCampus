@@ -1,7 +1,7 @@
 {
-  "version": "0.4.73",
-  "tag": "v0.4.73",
-  "note": "0.4.73 面试教练板块 + G0 提示说人话：① 侧栏新增「面试教练」板块，读 LYSKILL-interview 落盘的学员卡 / 训练单 / AI面带练记录，展示训练结果、建议与下次训练计划；② G0 未放行提示逐项说明缺什么 / 去哪里 / 怎么做；③ 打开登录浏览器前把「我的资料」本机档案同步到考生工作目录 求职材料/本机档案.json。",
+  "version": "0.4.74",
+  "tag": "v0.4.74",
+  "note": "0.4.74 面试教练页只呈现 + 复制提示词去 AI 大模型练：① 面试教练页不再引导去技能库，空态与页尾显示「去哪里练：AI 大模型」卡片，给一段可直接复制的提示词；② 有数据时页头按钮改为「复制提示词 · 去 AI 练下一轮」，页面底部新增「去哪里继续练」区块；③ 练完 AI 把学员卡/训练单写回 求职材料/，回工作台点「同步 LYSKILL」即可看到新一轮结果。",
   "page": "https://github.com/liyang7078/LYCampus/releases",
   "setup": "https://github.com/liyang7078/LYCampus/releases/latest/download/LYCampus-Setup.exe"
 }
