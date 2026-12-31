@@ -53,7 +53,7 @@ if(!read(path.join(base,'studio.js')).includes("let j=c.job?job(c.job):null;db.t
 if(read(path.join(base,'style.css')).includes('.cvOverview{'))throw Error('0.4.70 style.css 旧概览样式应已移除')
 if(!read(path.join(base,'style.css')).includes('.cvCard{')||!read(path.join(base,'style.css')).includes('.cvTodo{'))throw Error('0.4.70 style.css 缺少待定制 / 卡片样式')
 if(!read(path.join(base,'app.js')).includes("if(k==='edit')setTimeout(()=>{if(page==='edit'&&typeof cvInboxLoad==='function')cvInboxLoad()},0);"))throw Error('0.4.70 app.js 缺少进入简历管理页时扫描新简历')
-if(!read(path.join(base,'app.js')).includes("APP_VER='0.4.75'"))throw Error('Review version before switching')
+if(!read(path.join(base,'app.js')).includes("APP_VER='0.4.76'"))throw Error('Review version before switching')
 if(!read(path.join(base,'app.js')).includes("function strFp(")||!read(path.join(base,'app.js')).includes("function lyBanner(")||!read(path.join(base,'app.js')).includes("function lyNoteOf("))throw Error('0.4.71 缺少 LYSKILL 刚写入横幅 / 受管文件指纹')
 if(!read(path.join(base,'app.js')).includes("strFp(r.ledger)")||!read(path.join(base,'app.js')).includes("lyNoteOf(r)"))throw Error('0.4.71 syncPull 缺少受管文件指纹判据 / lyskill 事件读取')
 if(!read(path.join(base,'app.js')).includes("if(typeof lyBanner==='function'){let _lb=lyBanner(k);if(_lb)$('main').insertAdjacentHTML('afterbegin',_lb)}"))throw Error('0.4.71 go() 未渲染 LYSKILL 刚写入横幅')
@@ -67,6 +67,10 @@ if(read(path.join(base,'coach.js')).includes('同步 LYSKILL')||read(path.join(b
 
 if(!read(path.join(base,'coach.js')).includes('function coachPrompt(')||!read(path.join(base,'coach.js')).includes('function coachGuideHtml(')||!read(path.join(base,'coach.js')).includes('function coachCopy('))throw Error('0.4.74 面试教练页缺少复制提示词 / AI 大模型引导')
 if(read(path.join(base,'coach.js')).includes("go('skills')"))throw Error('0.4.74 coach.js 仍在引导去技能库')
+if(!read(path.join(base,'coach.js')).includes('function coachNext(')||!read(path.join(base,'coach.js')).includes('function coachNextStep('))throw Error('0.4.76 面试教练缺少动态下一步提示词')
+if(!read(path.join(base,'coach.js')).includes('面试数据 · 复盘')||!read(path.join(base,'coach.js')).includes('下一步训练'))throw Error('0.4.76 面试教练缺少模块化分区')
+if(!read(path.join(base,'coach.js')).includes('coachNext(card,plan'))throw Error('0.4.76 coachPrompt 未接入 coachNext 动态推导')
+
 if(!read(path.join(base,'app.js')).includes("interview:'面试教练'")||!read(path.join(base,'app.js')).includes('interview:interview')||!read(path.join(base,'app.js')).includes('JSON.stringify(r.coach'))throw Error('0.4.73 app.js 缺少面试教练页注册 / coach 指纹')
 fs.mkdirSync(dir,{recursive:true})
 for(let file of [...names,'reader.js','style.css','LY.png','pdf.mjs','pdf.worker.mjs','cmaps']){
@@ -79,7 +83,7 @@ fs.copyFileSync(path.join(src,'licenses','PDFjs.txt'),path.join(dir,'PDFjs.txt')
 fs.copyFileSync(path.join(base,'platform-page.js'),path.join(app,'platform-page.js'))
 fs.copyFileSync(path.join(base,'LY.png'),path.join(app,'avatar.png')) // 打包图标与界面 Logo 同图，仓库不重复存一份
 const sha=Object.fromEntries([...names,'style.css','reader.js','LY.png','pdf.mjs','pdf.worker.mjs'].map(k=>[k,digest(path.join(base,k))]))
-fs.writeFileSync(baseline,JSON.stringify({version:'0.4.75',names,sha,platform:digest(path.join(app,'platform-page.js'))},null,2))
+fs.writeFileSync(baseline,JSON.stringify({version:'0.4.76',names,sha,platform:digest(path.join(app,'platform-page.js'))},null,2))
 fs.writeFileSync(dest,doc.replace('<script src=affields.js>','<script src="fflate.js"></script><script src=affields.js>').replace('<script>boot()','<script src="mac.js"></script><script>boot()'))
 const {sha:expected,names:mods,platform}=JSON.parse(fs.readFileSync(baseline,'utf8'))
 if(digest(path.join(app,'platform-page.js'))!==platform)throw Error('Platform adapter changed')

@@ -1,5 +1,5 @@
 {
-  "version": "0.4.75",
+  "version": "0.4.76",
   "names": [
     "affields.js",
     "app.js",
@@ -25,12 +25,12 @@
   ],
   "sha": {
     "affields.js": "4cae5785c9aae67cf480a25fe581bbd489a8b9852872ad58c19e506879da8716",
-    "app.js": "181570c5cb2843313a22c6fa1a190c2e293eb81fd395e43d5cb4c584f9ecbd89",
+    "app.js": "2a5debc2529d1d32381337ac213927abed43a17b9be4d4d6b9f1bfde9b4fd689",
     "resumes.js": "31a0a86da0be244b7bb95ca87feac952e2d75915913b86342e66eeef0ab27560",
     "jobs.js": "a796bf331a76c678b548281a3e7fa81cbf5e8698d1f6771fac754d936d322950",
     "match.js": "04276d8ac54bce0994f6e107155b8919ea2edd0969d2b293cade535fec14c04f",
     "position.js": "a77623b9c35bc7d9ed247212ae289699e692f794bb1e136eb9fcf6aa2f9e7815",
-    "coach.js": "04f85ab3330feed8b3435ec086d9a77329c133e4815d51215584bf4eea8b3edf",
+    "coach.js": "412a73e3b5c574704e80305ce8eb90714213859f15738eccaae95a1eb76f95b6",
     "chat.js": "332304c77a849989fb0cfa8c4ff57e91b02a313b1fd85c4fa23d7fa01aee042b",
     "intake.js": "15c1ad0e183843493d7b7d701c5a1c75569ae7a9e8476798a51cbf68aa42194f",
     "bots.js": "ec19c6dfc772db36d7bf3d3dfa0691a7280467a951237847ff46076b9fc910f0",

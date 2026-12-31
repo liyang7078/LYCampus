@@ -103,17 +103,64 @@ function mdSec(text,key){
  return out.join('\n')
 }
 function coachPos(t){let o={};mdTable(mdSec(t,'当前定位')).rows.forEach(r=>{let ks=Object.keys(r),k=r[ks[0]]||'',v=r[ks[1]]||'';if(k)o[k]=v});return o}
+function coachClean(v){v=String(v==null?'':v).trim();if(!v||/^[—\-]+$/.test(v)||/^<.*>$/.test(v))return '';return v}
+function coachPick(r,keys){r=r||{};for(let k of Object.keys(r)){let s=String(r[k]==null?'':r[k]).trim();if(!s)continue;for(let q of keys){if(k.indexOf(q)>=0)return s}}return ''}
+function coachMeta(t){let o={};String(t||'').split(/\n/).forEach(l=>{let m=l.match(/^\*{0,2}([^*：:]{2,14})\*{0,2}[：:]\s*(.+)$/);if(m){let k=m[1].trim();if(!o[k])o[k]=coachClean(m[2])}});return o}
+function coachLogs(card){let tr=mdTable(mdSec(card&&card.text||'','训练记录'));let rows=tr.rows.filter(r=>coachPick(r,['日期'])||coachPick(r,['练的题','题']));return {head:tr.head,rows:rows}}
+function coachLast(card){let lg=coachLogs(card);return lg.rows.length?lg.rows[lg.rows.length-1]:null}
+function coachRecurN(s){s=String(s||'');let m=s.match(/第\s*([0-9一二三四五六七八九]+)\s*次/);if(!m)m=s.match(/([0-9]+)/);if(!m)return 0;let x=m[1],map={'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};return map[x]||parseInt(x,10)||0}
+function coachFixed(v){v=String(v||'').trim();return /^(是|已|改掉|通过|✓|√|yes|y|ok)/i.test(v)||v.indexOf('改掉')>=0}
+function coachStageAct(st){
+ if(st==='S1')return '先让我裸答一题摸底，不打断，答完只指出我卡在哪一层'
+ if(st==='S2')return '讲清这一类题考什么、示范 20 秒、给我骨架或锚点，再让我脱稿复述'
+ if(st==='S3')return '你当考官追问、打断、限时、换题，练到 3 轮追问不塌'
+ if(st==='S4')return '只挑一处点评，马上让我重练一遍，然后留作业、约下次、追加学员卡'
+ return '按 LYSKILL-interview 的流程接着上次进度练'
+}
+function coachNext(card,plan,dir){
+ let t=card&&card.text||'',pos=card?coachPos(t):{},meta=card?coachMeta(t):{}
+ let last=card?coachLast(card):null
+ let stage=(pos['当前阶段']||'').match(/S[1-4]/)?.[0]||''
+ let layer=(pos['卡在哪一层']||'').match(/L[0-4]/)?.[0]||''
+ let one=coachClean(pos['这周只改一处'])
+ let reason=coachClean(pos['依据（他自己说的原句）']||pos['依据'])
+ let bg=last?coachPick(last,['卡点原句','卡点']):''
+ let fixed=last?coachPick(last,['改掉']):''
+ let recur=last?coachRecurN(coachPick(last,['复发'])):0
+ let verify=last?coachPick(last,['下次验']):''
+ let q=last?coachPick(last,['练的题','题']):''
+ let nxt=plan?mdTable(mdSec(plan.text||'','下一轮训练单')):null
+ let nxtRow=nxt&&nxt.rows.length?nxt.rows[0]:null
+ let nxtQ=nxtRow?coachPick(nxtRow,['题','题目']):''
+ let nxtReq=nxtRow?coachPick(nxtRow,['要求']):''
+ return {card:!!card,meta:meta,pos:pos,last:last,stage:stage,layer:layer,one:one,reason:reason,bg:bg,fixed:fixed,recur:recur,verify:verify,q:q,nxtQ:nxtQ,nxtReq:nxtReq,dir:dir||''}
+}
+function coachNextStep(nx){
+ if(!nx.card)return {kind:'first',label:'第一次练',why:'还没有学员卡和训练记录，先完成第一轮摸底。',action:'先问清我的面试信息（哪一轮 / 什么形式 / 还有几天 / 最卡什么），再让我裸答一题摸底，然后定练法陪我练'}
+ if(nx.fixed&&coachFixed(nx.fixed))return {kind:'fixed',label:'卡点已改掉 → 换新题验收',why:'上一轮「'+(nx.bg||'卡点')+'」改掉了没：'+nx.fixed,action:'上一轮的卡点已经改掉，这轮换一道新的题验收'+(nx.verify?'「'+nx.verify+'」':'')+'，不要重问背景；把改掉的那一项记进已过关项，再按「'+(nx.one||'下一处')+'」推进下一处'}
+ if(nx.recur>=3)return {kind:'stop',label:'同一卡点第 '+nx.recur+' 次复发 → 停练该题',why:'按学员卡硬规则：复发第 3 次停练，回 L1 重挖素材或 L2 重排骨架。',action:'同一个卡点已经复发第 '+nx.recur+' 次：按规则停练这道题，回到 L1 重新挖素材或 L2 重新搭结构，不要在同一题上硬磨；先陪我补齐素材或结构，再约下一轮'}
+ if(nx.recur===2)return {kind:'switch',label:'同一卡点第 2 次复发 → 换练法',why:'按学员卡硬规则：复发第 2 次换练法（换题 / 换问法 / 限时）。',action:'同一个卡点第 2 次复发，这轮换一种练法（换题 / 换问法 / 限时），只盯「'+(nx.one||'这一处')+'」这一处，不要重复上次的问法'}
+ let st=nx.stage||''
+ let act=coachStageAct(st)
+ if(nx.one)act+='。只盯「'+nx.one+'」这一处'+(nx.verify?'，验收「'+nx.verify+'」':'')
+ let why=[nx.stage?('当前阶段 '+nx.stage):'',nx.layer?('卡在 '+nx.layer):'',nx.recur?('复发第 '+nx.recur+' 次'):''].filter(Boolean).join('，')||'按学员卡进度接着练'
+ return {kind:'again',label:(st?'继续 '+st:'继续下一轮'),why:why,action:act}
+}
 function coachCardHtml(card){
- let t=card.text||'',pos=coachPos(t)
- let tr=mdTable(mdSec(t,'训练记录')),trend=mdTable(mdSec(t,'轮次趋势'))
+ let t=card.text||'',pos=coachPos(t),lg=coachLogs(card),trend=mdTable(mdSec(t,'轮次趋势'))
  let passed=mdSec(t,'已过关项').split(/\r?\n/).map(x=>x.replace(/^\s*[-*]\s*/,'').trim()).filter(x=>x&&!x.startsWith('>')&&!/^[—\-]+$/.test(x))
- let kv=[['卡在哪一层',pos['卡在哪一层']],['当前阶段',pos['当前阶段']],['这周只改一处',pos['这周只改一处']],['依据',pos['依据（他自己说的原句）']||pos['依据']]].filter(x=>x[1]&&!/^[—\-]+$/.test(x[1]))
+ let kv=[['当前阶段',coachClean(pos['当前阶段'])],['卡在哪一层',coachClean(pos['卡在哪一层'])],['这周只改一处',coachClean(pos['这周只改一处'])],['依据',coachClean(pos['依据（他自己说的原句）']||pos['依据'])]].filter(x=>x[1])
  let h=''
  if(kv.length)h+='<div class="line">'+kv.map(([k,v])=>T(k+'：'+v,k==='卡在哪一层'?'gold':(k==='这周只改一处'?'green':'muted'))).join('')+'</div>'
- if(tr.rows.length)h+='<div class="gap"><b>训练记录（'+tr.rows.length+' 次）</b><div class="scroll gap"><table><thead><tr>'+tr.head.map(x=>'<th>'+E(x)+'</th>').join('')+'</tr></thead><tbody>'+tr.rows.slice(-10).reverse().map(r=>'<tr>'+tr.head.map(x=>'<td>'+E(r[x]||'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>'
- if(trend.rows.length)h+='<div class="gap"><b>轮次趋势</b><div class="scroll gap"><table><thead><tr>'+trend.head.map(x=>'<th>'+E(x)+'</th>').join('')+'</tr></thead><tbody>'+trend.rows.map(r=>'<tr>'+trend.head.map(x=>'<td>'+E(r[x]||'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>'
+ let last=lg.rows.length?lg.rows[lg.rows.length-1]:null
+ if(last){
+  let rv=[['日期',coachPick(last,['日期'])],['练的题',coachPick(last,['练的题','题'])],['卡点原句',coachPick(last,['卡点'])],['本次只改一处',coachPick(last,['只改'])],['改掉了没',coachPick(last,['改掉'])],['复发',coachPick(last,['复发'])],['下次验什么',coachPick(last,['下次验'])]].filter(x=>x[1])
+  h+='<div class="gap"><b>最近一次复盘</b>'+rv.map(([k,v])=>'<div class="gap mini"><span class="mini">'+E(k)+'</span>　'+E(v)+'</div>').join('')+'</div>'
+ }
+ if(lg.rows.length)h+='<details class="gap"><summary>全部训练记录（'+lg.rows.length+' 次）</summary><div class="scroll gap"><table><thead><tr>'+lg.head.map(x=>'<th>'+E(x)+'</th>').join('')+'</tr></thead><tbody>'+lg.rows.slice(-10).reverse().map(r=>'<tr>'+lg.head.map(x=>'<td>'+E(r[x]||'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>'
+ if(trend.rows.length)h+='<details class="gap"><summary>轮次趋势（'+trend.rows.length+' 行）</summary><div class="scroll gap"><table><thead><tr>'+trend.head.map(x=>'<th>'+E(x)+'</th>').join('')+'</tr></thead><tbody>'+trend.rows.map(r=>'<tr>'+trend.head.map(x=>'<td>'+E(r[x]||'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>'
  if(passed.length)h+='<div class="gap"><b>已过关项（不再练）</b><div class="line gap">'+passed.slice(0,10).map(x=>T(x,'green')).join('')+'</div></div>'
- return h||'<p class="mini">学员卡里还没有可显示的内容。</p>'
+ return h||'<p class="mini">学员卡里还没有可复盘的内容。</p>'
 }
 function coachAdviceHtml(card){
  let t=card.text||'',pos=coachPos(t)
@@ -122,7 +169,7 @@ function coachAdviceHtml(card){
  if(mm)weak=mm[0].replace(/```[^\n]*\n?/g,'').replace(/```/g,'').trim()
  if(!weak)weak=sec.split(/\r?\n/).filter(x=>/【第/.test(x)).join('\n').trim()
  let h=''
- if(pos['这周只改一处']&&!/^[—\-]+$/.test(pos['这周只改一处']))h+='<div class="notice">这周只改一处：'+E(pos['这周只改一处'])+'</div>'
+ if(coachClean(pos['这周只改一处']))h+='<div class="notice">这周只改一处：'+E(coachClean(pos['这周只改一处']))+'</div>'
  if(weak)h+='<div class="well gap">'+E(weak)+'</div>'
  return h||'<p class="mini">学员卡里还没有惯性弱点清单。</p>'
 }
@@ -139,34 +186,75 @@ function coachPlanHtml(plan){
 }
 function interview(){
  let files=coachFiles()
- if(!files.length)return title('面试教练','工作台只负责呈现训练结果、建议与下次训练计划；练习在 AI 大模型里做。',syncBtn())+
-  empty('还没有面试训练记录','练完一轮 AI 面试后，训练结果、建议与下次训练计划会出现在这里。怎么练：复制下面提示词，去 AI 大模型粘贴发送。','')+coachGuideHtml('')
+ if(!files.length){
+  let h=title('面试教练','把面试记录整理成复盘，并按进度生成下一步训练提示词；练习在 AI 大模型里做。',syncBtn())
+  h+=empty('还没有面试训练记录','练完一轮 AI 面试后，面试复盘、下一步训练和下次训练计划会出现在这里。怎么练：复制下面提示词，去 AI 大模型粘贴发送。','')
+  h+='<h2 class="gap">下一步训练</h2>'+coachGuideHtml('')
+  return h
+ }
  let by={},dirs=[]
  files.forEach(f=>{let d=String(f.dir||'');if(!by[d]){by[d]=[];dirs.push(d)}by[d].push(f)})
  let cur=dirs.includes(db.coachDir)?db.coachDir:dirs[0]
  let list=by[cur]||[]
  let card=list.find(f=>f.kind==='学员卡'),plan=list.find(f=>f.kind==='训练单'),ai=list.find(f=>f.kind==='AI面带练记录')
- let out=title('面试教练','展示 LYSKILL-interview 跑完后的训练结果、建议与下次训练计划；练习在 AI 大模型里做，提示词见页面底部。',syncBtn()+P('复制提示词 · 去 AI 练下一轮','coachCopy()'))
+ let out=title('面试教练','把面试记录整理成复盘，并按进度生成下一步训练提示词；练习在 AI 大模型里做。',syncBtn()+P('复制下一步提示词','coachCopy()'))
  if(dirs.length>1)out+='<div class="line">'+dirs.map(d=>'<button type="button" class="dailySw'+(d===cur?' on':'')+'" data-d="'+E(d)+'" onclick="coachDirSet(this.getAttribute(\'data-d\'))">'+E(d||'未分方向')+'</button>').join('')+'</div>'
- if(card)out+='<h2 class="gap">训练结果</h2><div class="card gap">'+coachCardHtml(card)+'</div>'
+ if(card)out+='<h2 class="gap">面试数据 · 复盘</h2><div class="card gap">'+coachCardHtml(card)+'</div>'
  if(card)out+='<h2 class="gap">建议</h2><div class="card gap">'+coachAdviceHtml(card)+'</div>'
+ out+='<h2 class="gap">下一步训练</h2>'+coachGuideHtml(cur)
  if(plan)out+='<h2 class="gap">下次训练计划</h2><div class="card gap">'+coachPlanHtml(plan)+'</div>'
- if(ai)out+='<details class="gap"><summary>AI 面带练记录（'+E(ai.mtime||'')+'）</summary><div class="doc">'+E(String(ai.text||'').slice(0,6000))+'</div></details>'
- out+='<h2 class="gap">去哪里继续练</h2>'+coachGuideHtml(cur)
+ if(ai)out+='<h2 class="gap">AI 面带练记录</h2><details class="card gap"><summary>展开记录（'+E(ai.mtime||'')+'）</summary><div class="doc">'+E(String(ai.text||'').slice(0,6000))+'</div></details>'
  out+='<p class="mini gap">数据来源：'+list.map(f=>E(f.name)).join('、')+'（'+E(cur||'未分方向')+'）</p>'
  return out
 }
 function coachDirSet(d){db.coachDir=d;save();go()}
 function coachPrompt(dir){
- let d=String(dir||'').trim()
- let lines=['lySkill 面试教练：帮我练一轮模拟面试。']
+ let files=coachFiles(),d=String(dir||'').trim()
+ let list=d?files.filter(f=>String(f.dir||'')===d):files
+ let card=list.find(f=>f.kind==='学员卡'),plan=list.find(f=>f.kind==='训练单')
+ let nx=coachNext(card,plan,d),step=coachNextStep(nx)
+ let name=d&&d!=='未分方向'?d:'<方向>'
+ if(!card){
+  let lines=['lySkill 面试教练：帮我练一轮模拟面试。']
+  if(d&&d!=='未分方向')lines.push('目标方向 / 岗位：'+d+'。')
+  lines.push('按 LYSKILL-interview 的流程来：先问我面试信息，再让我裸答一题摸底，然后定练法陪我练。')
+  lines.push('练完把结果写回我的工作目录「求职材料/」：学员卡_'+name+'.md、训练单_'+name+'.md、AI面带练记录_'+name+'.md（文件名带方向；工作台「面试教练」页读这三份显示面试复盘、下一步训练与下次训练计划）。')
+  return lines.join('\n')
+ }
+ let lines=['lySkill 面试教练：接着上一轮练，不要从头问背景。']
  if(d&&d!=='未分方向')lines.push('目标方向 / 岗位：'+d+'。')
- lines.push('按 LYSKILL-interview 的流程来：先问我面试信息，再让我裸答一题摸底，然后定练法陪我练。')
- lines.push('练完把结果写回我的工作目录「求职材料/」：学员卡_<方向>.md、训练单_<方向>.md、AI面带练记录_<方向>.md（文件名带方向；工作台「面试教练」页读这三份显示训练结果、建议和下次训练计划）。')
+ let src=[card.name].concat(plan?[plan.name]:[])
+ lines.push('先读我「求职材料/」里的 '+src.join('、')+'，按上次进度接着来。')
+ let a=[]
+ if(nx.stage)a.push('当前阶段 '+nx.stage)
+ if(nx.layer)a.push('卡在 '+nx.layer)
+ if(nx.one)a.push('这周只改一处：'+nx.one)
+ if(a.length)lines.push('上次停在：'+a.join('；')+'。')
+ if(nx.last){
+  let date=coachPick(nx.last,['日期']),q=coachPick(nx.last,['练的题','题'])
+  let s=[date,q].filter(Boolean).join(' · ')
+  let tail=[]
+  if(nx.bg)tail.push('卡点原句「'+nx.bg+'」')
+  if(nx.fixed)tail.push('改掉了没：'+nx.fixed)
+  if(nx.recur)tail.push('复发第 '+nx.recur+' 次')
+  if(nx.verify)tail.push('下次验：'+nx.verify)
+  if(s||tail.length)lines.push('上一轮：'+(s? s+'（'+tail.join('；')+'）' : tail.join('；'))+'。')
+ }
+ if(nx.nxtQ&&nx.nxtQ!==nx.q)lines.push('本轮按训练单：'+nx.nxtQ+(nx.nxtReq?'（要求：'+nx.nxtReq+'）':'')+'。')
+ lines.push('这一轮怎么做：'+step.action+'。')
+ lines.push('练完把结果写回我的工作目录「求职材料/」：'+card.name+'（训练记录追加一行：日期 / 练的题 / 卡点原句 / 本次只改的一处 / 改掉了没 / 复发第几次 / 下次验什么）、训练单_'+name+'.md（更新下一轮训练单）、AI面带练记录_'+name+'.md。')
  return lines.join('\n')
 }
 function coachCopyFallback(t,done){try{let a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.top='-999px';document.body.appendChild(a);a.select();let ok=document.execCommand('copy');document.body.removeChild(a);if(ok)done();else toast('复制失败，请手动选中提示词复制')}catch(e){toast('复制失败，请手动选中提示词复制')}}
 function coachCopy(){let el=$('#coachPrompt'),t=el?el.textContent:coachPrompt(db.coachDir||'');let done=()=>toast('已复制提示词，去 AI 大模型粘贴发送即可。');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>coachCopyFallback(t,done));else coachCopyFallback(t,done)}
 function coachGuideHtml(dir){
- return '<div class="card gap"><b>去哪里练：AI 大模型</b><p class="mini">工作台只负责把练完的结果、建议和下次训练计划摆出来，练习本身在 AI 大模型里更顺手：打开你常用的 AI 大模型（CodeBuddy、Claude Code、Codex、WorkBuddy 等装了 lySkill 的对话窗口），把下面这段整段复制粘贴发送即可。</p><div class="well gap" id="coachPrompt">'+E(coachPrompt(dir))+'</div><div class="line gap">'+P('复制提示词','coachCopy()')+'<span class="mini">练完 AI 会把《学员卡》《训练单》写回 求职材料/，回到本页点右上角「同步最新数据」就能看到新一轮结果。</span></div></div>'
+ let files=coachFiles(),d=String(dir||'').trim()
+ let list=d?files.filter(f=>String(f.dir||'')===d):files
+ let card=list.find(f=>f.kind==='学员卡'),plan=list.find(f=>f.kind==='训练单')
+ let nx=coachNext(card,plan,d),step=coachNextStep(nx)
+ return '<div class="card gap"><b>下一步训练</b>'+
+  '<div class="line gap">'+T(step.label,step.kind==='stop'?'gold':(step.kind==='fixed'?'green':'muted'))+'<span class="mini">'+E(step.why)+'</span></div>'+
+  '<p class="mini"><b>去哪里练：AI 大模型</b>　打开你常用的 AI 大模型（CodeBuddy / Claude Code / Codex / WorkBuddy 等装了 lySkill 的对话窗口），把下面这段整段复制粘贴发送即可。</p>'+
+  '<div class="well gap" id="coachPrompt">'+E(coachPrompt(dir))+'</div>'+
+  '<div class="line gap">'+P('复制提示词','coachCopy()')+'<span class="mini">练完 AI 会把《学员卡》《训练单》写回 求职材料/，回到本页点右上角「同步最新数据」就能看到新一轮复盘和下一步。</span></div></div>'
 }
