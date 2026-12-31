@@ -1,5 +1,5 @@
 {
-  "version": "0.4.71",
+  "version": "0.4.72",
   "names": [
     "affields.js",
     "app.js",
@@ -25,7 +25,7 @@
   ],
   "sha": {
     "affields.js": "4cae5785c9aae67cf480a25fe581bbd489a8b9852872ad58c19e506879da8716",
-    "app.js": "2121138b8a414a436942d56aac0e2c7a70fdc1a52249395937f22c362e8e7c54",
+    "app.js": "7a33bfa95b32c09c575c69940120b3dd1bcc7508f11107eac9774f7e0ce944d2",
     "resumes.js": "31a0a86da0be244b7bb95ca87feac952e2d75915913b86342e66eeef0ab27560",
     "jobs.js": "f1d5d146fe87aeb0c81d80a907262f6393f4fd78e9e2229b04d4d4ff2fa84e94",
     "match.js": "04276d8ac54bce0994f6e107155b8919ea2edd0969d2b293cade535fec14c04f",
@@ -37,7 +37,7 @@
     "delivery.js": "f63ce42b7d80ee941b88a553a1024a901a77a6b460c460cd1d79e86cc1676245",
     "modules.js": "c557f50104e0c7843f69273e5cda22009f7da8dcab422be073ad4a1541e1f747",
     "sheets.js": "0c81b3b7a639fbf9f6217c913bd7f8d16b5ae731d0f0d17d1a2d27263125e20f",
-    "studio.js": "17b25a6331b0c3d4823e1b2c68faea7617082d2309b78a4b08042e4b4ed47d8b",
+    "studio.js": "ef940f0d60b30569fbe8125a4f94427a87a5b4f98b7f29d85d6ed158dd8ff046",
     "track.js": "61c3385901a731d66886ab81d76c77f82bb04b601a7c365a246e313083730727",
     "platforms.js": "90438e942d70b0706a0c54af4d3dc192ec53f1ccc1bd9d7dba8f12d3d76dafcd",
     "autofill.js": "565d77a33cd1f1c3e45a012a9b914261870a7327893731265cbbaee65cc85490",
