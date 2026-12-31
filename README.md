@@ -27,9 +27,9 @@
 ### macOS
 
 - 固定下载地址会自动匹配最新发布里对应芯片的 `.dmg`（`arm64` / `x64` / `universal`），按芯片给出两个按钮。
-- 最近已发布的 macOS 安装包为 0.4.75（2026-12-31，追加在 Release `v0.4.75`）：
-  - Apple 芯片（M 系列）：`…/releases/download/v0.4.75/LYCampus-0.4.75-arm64.dmg`（135,253,382 B，sha256 `78ee853a…045779`）
-  - Intel 芯片：`…/releases/download/v0.4.75/LYCampus-0.4.75-x64.dmg`（143,543,593 B，sha256 `28050165…41e1c7`）
+- 最近已发布的 macOS 安装包为 0.4.76（2026-12-31，追加在 Release `v0.4.76`）：
+  - Apple 芯片（M 系列）：`…/releases/download/v0.4.76/LYCampus-0.4.76-arm64.dmg`（135,257,719 B，sha256 `f538eff0…b30c2d`）
+  - Intel 芯片：`…/releases/download/v0.4.76/LYCampus-0.4.76-x64.dmg`（143,436,285 B，sha256 `ff5e8f02…506329`）
 - 安装包由 GitHub Actions `macos-dmg` 工作流在 macOS 运行器上打包，追加到对应 Release；新版本发布后固定下载页会自动换成新版按钮。
 - 安装包为 **ad-hoc 签名、未做 Apple 开发者签名与公证**：首次打开若提示「无法验证开发者 / 已损坏」，请在 App 上右键选「打开」，或到「系统设置 → 隐私与安全性」点「仍要打开」。源码与构建说明见 [`mac/README.md`](mac/README.md)。
 
