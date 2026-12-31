@@ -1,6 +1,6 @@
 
 'use strict';
-const APP_VER='0.4.76';
+const APP_VER='0.4.77';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],v=s=>$('#'+s).value.trim(),E=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'})[x]),id=()=>crypto.randomUUID().replaceAll('-','').slice(0,14)
 const art={jobs:'M3 4h18v16H3z M3 10h18 M10 10v10',position:'M12 2a10 10 0 1 0 .1 0 M16 8l-3 5-5 3 3-5z',edit:'M14 4H4v16h16V10 M10 14l1-4 8-8 3 3-8 8z',board:'M3 4h18v16H3z M9 4v16 M15 4v16',queue:'M3 11L21 3l-8 18-2-8z M11 13L21 3',settings:'M3 7h7m5 0h6M3 17h11m4 0h3M10 5h5v4h-5zM14 15h4v4h-4z',me:'M12 3a4 4 0 1 0 .1 0 M4 21v-2a8 6 0 0 1 16 0v2',ai:'M10 3l2.5 6.5L19 12l-6.5 2.5L10 21l-2.5-6.5L1 12l6.5-2.5zM19 2v6M16 5h6',file:'M5 2h10l4 5v15H5z M14 2v6h5M9 12h6M9 16h5',plus:'M12 4v16M4 12h16',down:'M6 10l6 6 6-6',close:'M5 5l14 14M19 5L5 19',right:'M4 12h16m-6-6 6 6-6 6'}
 const ico=k=>`<svg viewBox="0 0 24 24"><path d="${art[k]}"/></svg>`,B=(t,a,c='',i='')=>`<button class="${c}" onclick="${E(a)}">${i?ico(i):''}${E(t)}</button>`,P=(t,a,i)=>B(t,a,'primary',i),L=(t,a)=>B(t,a,'link'),T=(t,c='')=>`<span class="badge ${c}">${E(t)}</span>`,card=s=>`<div class="card">${s}</div>`,row=(a,b='')=>`<div class="row"><div>${a}</div><div class="line">${b}</div></div>`,field=(t,k,x='',ph='')=>`<label>${E(t)}<input id="${k}" placeholder="${E(ph)}" value="${E(x)}"></label>`,area=(t,k,x='',n=4)=>`<label>${E(t)}<textarea id="${k}" rows="${n}">${E(x)}</textarea></label>`,opt=(k,t,a)=>`<option value="${E(k)}" ${k===a?'selected':''}>${E(t)}</option>`,title=(t,s,b='')=>`<div class="title">${row(`<h1>${t}</h1><p>${s}</p>`,b)}</div>`,empty=(h,p,b,i='file')=>`<article class="empty"><span class="icon">${ico(i)}</span><h2>${E(h)}</h2><p>${E(p)}</p><div class="line">${b}</div></article>`,safe=s=>{try{let u=new URL(s);if(u.protocol==='https:'&&!u.username&&!u.password)return u.href}catch{}return ''}
@@ -191,14 +191,12 @@ function settings(){
   card('<h2>发送方式</h2><label><input type="checkbox" id="askEverySend" '+(saved.askEverySend?'checked':'')+' onchange="saved.askEverySend=this.checked;save()"> 对话发送前弹窗确认（默认关闭）</label><p class="mini">已启用原生会话续聊：对话记录保存在智能体会话里，只在首次或资料、任务说明更新时带入资料与最近对话。</p>')+
   card('<h2>版本与更新</h2><p>当前版本 <b>'+APP_VER+'</b>。启动后会自动检测 GitHub 仓库 <code>liyang7078/LYCampus</code>，发现新版会弹窗提醒；也可以手动检查。</p><div class="line gap">'+B('检查更新','checkUpdateNow(this)')+B('打开发布页',"call('go','https://github.com/liyang7078/LYCampus/releases')")+'</div><p class="mini">更新检测只读取仓库里的版本号，不上传任何个人资料。</p>')+
   card('<h2>资料和备份</h2><p>与 0.2 隔离，未额外加密。备份内可能含隐私与文档链接，请勿转发。</p><div class="well gap">'+E(host.folder)+'</div><div class="line gap">'+B('打开目录',"call('dir')")+B('备份资料',"call('backup').then(x=>x&&toast('已备份'))")+B('绑定考生工作目录','syncBind()','soft')+'</div>');
- let map=(typeof skillMapCard==='function'?skillMapCard():'')+moduleCard();
  let legacy='<details class="gap"><summary>兼容旧版 JSON 适配包</summary>'+card(row('<h2>LYSKILL 工作台适配包</h2>',T(host.pack?'已连接':'选用','muted'))+'<p>由作者单独提供定位和改稿指令。选定后仅在个人空间发起时使用。请选择可信来源，指令会随授权材料交给所选智能体。旧版 Skill 目录无需移入。</p><div class="well gap">'+E(host.pack||'未加载，仍可使用通用 AI 指令')+'</div><div class="line gap">'+B('选择适配包','pack(false)')+(host.pack?L('断开','pack(true)'):'')+'</div>')+'</details>';
  return title('连接与设置','接好智能体、技能包和 API；只用本地功能时可以跳过连接。',B('新手引导','onboardHub()','soft')+B('环境自检','openCheckup()','soft')+B('功能用不了？','whyUnavailable()','soft')+B('查看功能分工','showFlow()','soft')+B('测试区',"go('lab')",'soft'))+
   '<div class="setTop">'+agentCard()+packCard()+'</div>'+
   '<div class="gap">'+apiCard()+'</div>'+
   '<div class="setGrid gap">'+mid+'</div>'+
-  '<div class="setGrid2 gap">'+map+'</div>'+
-  legacy+
+   legacy+
   '<div class="gap">'+(typeof serviceCard==='function'?serviceCard():'')+'</div>';
 }
 async function pack(off){host.pack=off?(await call('eject'),''):await call('pack');host.terms=await call('terms');dropRank();go()}

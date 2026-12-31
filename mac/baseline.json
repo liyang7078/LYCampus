@@ -1,5 +1,5 @@
 {
-  "version": "0.4.76",
+  "version": "0.4.77",
   "names": [
     "affields.js",
     "app.js",
@@ -25,7 +25,7 @@
   ],
   "sha": {
     "affields.js": "4cae5785c9aae67cf480a25fe581bbd489a8b9852872ad58c19e506879da8716",
-    "app.js": "2a5debc2529d1d32381337ac213927abed43a17b9be4d4d6b9f1bfde9b4fd689",
+    "app.js": "d9317f071ebafa75a153c49052c9b127df02bd35d606bdbeddced3485be6499f",
     "resumes.js": "31a0a86da0be244b7bb95ca87feac952e2d75915913b86342e66eeef0ab27560",
     "jobs.js": "a796bf331a76c678b548281a3e7fa81cbf5e8698d1f6771fac754d936d322950",
     "match.js": "04276d8ac54bce0994f6e107155b8919ea2edd0969d2b293cade535fec14c04f",
