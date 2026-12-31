@@ -299,11 +299,12 @@ partial class LY{
  static object SyncPull(){
   string wd=SyncLocate();if(!Directory.Exists(wd))return new{ok=false,workdir=wd,reason="未找到考生工作目录"};
   string prof=Path.Combine(wd,"我的画像.md"),cards=Path.Combine(wd,"岗位方向卡.json"),ledger=Path.Combine(wd,"我的投递.csv"),mats=Path.Combine(wd,"素材池.md"),ev=SyncEventFile(wd);
+  string dailyP=Path.Combine(wd,"我的日报.md");if(!File.Exists(dailyP)){string altP=Path.Combine(wd,"每日校招汇总.md");if(File.Exists(altP))dailyP=altP;}
   var cvs=new List<object>();
   try{string cd=Path.Combine(wd,"求职材料");if(Directory.Exists(cd))foreach(var f in Directory.GetFiles(cd).OrderByDescending(x=>File.GetLastWriteTimeUtc(x)).Take(30))cvs.Add(new{name=Path.GetFileName(f),path=f,sha256=SyncSha(f)});}catch{}
   var events=new List<object>();
   try{if(File.Exists(ev))foreach(string line in File.ReadAllLines(ev,utf).Reverse().Take(40).Reverse())if(line.Trim().Length>0)events.Add(json.DeserializeObject(line));}catch{}
-  return new{ok=true,workdir=wd,profile=File.Exists(prof)?Read(prof):"",cards=File.Exists(cards)?Read(cards):"",materials=File.Exists(mats)?Read(mats):"",ledger=File.Exists(ledger)?Read(ledger):"",cvs=cvs,events=events,eventsSha=File.Exists(ev)?SyncSha(ev):""};
+  return new{ok=true,workdir=wd,profile=File.Exists(prof)?Read(prof):"",cards=File.Exists(cards)?Read(cards):"",materials=File.Exists(mats)?Read(mats):"",ledger=File.Exists(ledger)?Read(ledger):"",daily=File.Exists(dailyP)?Read(dailyP):"",cvs=cvs,events=events,eventsSha=File.Exists(ev)?SyncSha(ev):""};
  }
  static object SyncPush(string body){
   string wd=SyncLocate();if(!Directory.Exists(wd))return new{ok=false,workdir=wd,reason="未找到考生工作目录，请先绑定"};

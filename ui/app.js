@@ -1,6 +1,6 @@
 
 'use strict';
-const APP_VER='0.4.71';
+const APP_VER='0.4.72';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],v=s=>$('#'+s).value.trim(),E=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'})[x]),id=()=>crypto.randomUUID().replaceAll('-','').slice(0,14)
 const art={jobs:'M3 4h18v16H3z M3 10h18 M10 10v10',position:'M12 2a10 10 0 1 0 .1 0 M16 8l-3 5-5 3 3-5z',edit:'M14 4H4v16h16V10 M10 14l1-4 8-8 3 3-8 8z',board:'M3 4h18v16H3z M9 4v16 M15 4v16',queue:'M3 11L21 3l-8 18-2-8z M11 13L21 3',settings:'M3 7h7m5 0h6M3 17h11m4 0h3M10 5h5v4h-5zM14 15h4v4h-4z',me:'M12 3a4 4 0 1 0 .1 0 M4 21v-2a8 6 0 0 1 16 0v2',ai:'M10 3l2.5 6.5L19 12l-6.5 2.5L10 21l-2.5-6.5L1 12l6.5-2.5zM19 2v6M16 5h6',file:'M5 2h10l4 5v15H5z M14 2v6h5M9 12h6M9 16h5',plus:'M12 4v16M4 12h16',down:'M6 10l6 6 6-6',close:'M5 5l14 14M19 5L5 19',right:'M4 12h16m-6-6 6 6-6 6'}
 const ico=k=>`<svg viewBox="0 0 24 24"><path d="${art[k]}"/></svg>`,B=(t,a,c='',i='')=>`<button class="${c}" onclick="${E(a)}">${i?ico(i):''}${E(t)}</button>`,P=(t,a,i)=>B(t,a,'primary',i),L=(t,a)=>B(t,a,'link'),T=(t,c='')=>`<span class="badge ${c}">${E(t)}</span>`,card=s=>`<div class="card">${s}</div>`,row=(a,b='')=>`<div class="row"><div>${a}</div><div class="line">${b}</div></div>`,field=(t,k,x='',ph='')=>`<label>${E(t)}<input id="${k}" placeholder="${E(ph)}" value="${E(x)}"></label>`,area=(t,k,x='',n=4)=>`<label>${E(t)}<textarea id="${k}" rows="${n}">${E(x)}</textarea></label>`,opt=(k,t,a)=>`<option value="${E(k)}" ${k===a?'selected':''}>${E(t)}</option>`,title=(t,s,b='')=>`<div class="title">${row(`<h1>${t}</h1><p>${s}</p>`,b)}</div>`,empty=(h,p,b,i='file')=>`<article class="empty"><span class="icon">${ico(i)}</span><h2>${E(h)}</h2><p>${E(p)}</p><div class="line">${b}</div></article>`,safe=s=>{try{let u=new URL(s);if(u.protocol==='https:'&&!u.username&&!u.password)return u.href}catch{}return ''}
@@ -55,7 +55,7 @@ let lastSyncSha='',syncState=null;
 async function syncPull(manual){
  if(demo()||host?.lab)return;
  try{let r=await call('syncPull');if(!r?.ok){if(manual)toast(r?.reason||'未找到考生工作目录');return}
- syncState=r;let sha=(r.eventsSha||'')+'|'+strFp(r.ledger)+'|'+strFp(r.profile)+'|'+strFp(r.cards)+'|'+strFp(r.materials);
+ syncState=r;let sha=(r.eventsSha||'')+'|'+strFp(r.ledger)+'|'+strFp(r.profile)+'|'+strFp(r.cards)+'|'+strFp(r.materials)+'|'+strFp(r.daily);
  if(!manual&&sha===lastSyncSha)return;lastSyncSha=sha;
  let n=0;
  if(r.ledger&&typeof importTrackText==='function')n=await importTrackText(r.ledger,true);
@@ -69,18 +69,23 @@ let lyNote=null;
 function strFp(s){s=String(s||'');let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return s.length.toString(36)+'.'+(h>>>0).toString(36)}
 // 0.4.71 · 读 origin=lyskill 的同步事件，出「LYSKILL 刚写入」横幅（点知道了才记已读）
 function lyNoteOf(r){
- let ev=((r&&r.events)||[]).filter(x=>x&&x.origin==='lyskill');if(!ev.length)return
- let ts=String(ev[ev.length-1].ts||'');if(!ts)return
- if(ts<=((db&&db.lySeen)||'')){lyNote=null;return}
- if(lyNote&&lyNote.ts===ts)return
- let seen={},items=[];ev.slice(-12).reverse().forEach(x=>{let a=String(x.artifact||'');if(a&&!seen[a]){seen[a]=1;items.push({artifact:a,skill:String(x.skill||''),ts:String(x.ts||'')})}})
- if(items.length)lyNote={ts,items:items.slice(0,5)}
+ let ev=((r&&r.events)||[]).filter(x=>x&&x.origin==='lyskill'),items=[],seen={},ts='';
+ if(ev.length){let t=String(ev[ev.length-1].ts||'');if(t&&t>((db&&db.lySeen)||'')){ts=t;ev.slice(-12).reverse().forEach(x=>{let a=String(x.artifact||'');if(a&&!seen[a]){seen[a]=1;items.push({artifact:a,skill:String(x.skill||''),ts:String(x.ts||'')})}})}}
+ let cur={profile:strFp(r.profile),cards:strFp(r.cards),materials:strFp(r.materials),daily:strFp(r.daily)};
+ let old=db&&db.lyFp;
+ if(db&&!old){db.lyFp=cur;save()}
+ else if(old){let nm={profile:'我的画像.md',cards:'岗位方向卡.json',materials:'素材池.md',daily:'我的日报.md'};['profile','cards','materials','daily'].forEach(k=>{if(cur[k]!==old[k]&&!seen[nm[k]])items.push({artifact:nm[k],skill:'',ts:'',det:1})})}
+ if(!items.length){lyNote=null;return}
+ let key=(ts||'det')+'|'+JSON.stringify(cur);
+ if(lyNote&&lyNote.key===key)return
+ lyNote={ts:ts,key:key,cur:cur,items:items.slice(0,5)}
 }
 function lyBanner(pg){
  if(demo()||host.lab||!lyNote)return ''
  if(!['position','edit','board','queue','daily','me','stats','afprofile'].includes(pg))return ''
+ let det=lyNote.items.some(x=>x.det)
  let its=lyNote.items.map(x=>E(x.artifact)).join('、'),sk=lyNote.items.map(x=>x.skill).filter((v,i,a)=>v&&a.indexOf(v)===i).join(' / ')
- return '<div class="staleBar lyBar"><div class="staleRow"><b>LYSKILL 刚写入</b>：'+its+(sk?'（'+E(sk)+'）':'')+' '+B('查看','lyNoteGo()')+B('知道了','lyNoteOk()')+'</div></div>'
+ return '<div class="staleBar lyBar"><div class="staleRow"><b>'+(det?'检测到文件更新':'LYSKILL 刚写入')+'</b>：'+its+(sk?'（'+E(sk)+'）':'')+' '+B('查看','lyNoteGo()')+B('知道了','lyNoteOk()')+'</div></div>'
 }
 function lyNoteGo(){
  let a=String((lyNote&&lyNote.items[0]||{}).artifact||'')
@@ -90,7 +95,7 @@ function lyNoteGo(){
  else if(/画像|方向卡|素材|定位/.test(a))go('position')
  else{toast('已同步。');lyNoteOk()}
 }
-function lyNoteOk(){if(lyNote&&db){db.lySeen=lyNote.ts||'';lyNote=null;save();go()}}
+function lyNoteOk(){if(lyNote&&db){if(lyNote.ts)db.lySeen=lyNote.ts;if(lyNote.cur)db.lyFp=lyNote.cur;lyNote=null;save();go()}}
 
 async function syncBind(){
  try{let r=await call('syncBind');if(r?.ok){lastSyncSha='';syncState=r;await syncPull(true);toast('已绑定考生工作目录：'+r.workdir)}}

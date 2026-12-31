@@ -1,5 +1,5 @@
 'use strict'
-let cvFilter='all',cvQuery='',cvTodoMore=false,cvInboxItems=[],cvInboxPick='';
+let cvFilter='all',cvDir='',cvUse='',cvQuery='',cvTodoMore=false,cvInboxItems=[],cvInboxPick='';
 function listFor(j){
  let words=[...new Set([...(j?.role||'').match(/[\u4e00-\u9fa5]{2,}|[a-zA-Z]{2,}/g)||[],...(j?.jd||'').match(/Excel|Python|SQL|CAD|Java|财务|运营|审计|核算|会计|成本|报销|金融|设计|开发|数据|分析|采购|测试|电气|机械|研究|营销|销售|材料|策划|沟通/gi)||[]])]
  if(j?.role)for(let word of j.role.match(/财务|会计|审计|核算|运营|数据|分析|营销|开发|测试|销售|产品|技术|法务|人事|银行|管理|市场|行政/g)||[])words.push(word)
@@ -213,6 +213,9 @@ function cvFiltered(){
  let q=String(cvQuery||'').trim().toLowerCase()
  return (db.cvs||[]).filter(c=>{
   if(cvFilter!=='all'&&cvKind(c)!==cvFilter)return false
+  if(cvDir&&String(c.dir||'')!==cvDir)return false
+  if(cvUse==='used'&&!cvUsedJobs(c).length)return false
+  if(cvUse==='unused'&&cvUsedJobs(c).length)return false
   if(q&&!((c.name||'')+' '+(c.text||'')).toLowerCase().includes(q))return false
   return true
  })
@@ -221,7 +224,7 @@ function cvCardHtml(c){
  let kind=cvKind(c),used=cvUsedJobs(c),out=cvOutState(c),warn=cvContactWarn(c)
  let bind=used.length?('绑定 '+used.length+' 个岗位：'+E(used.map(j=>jn(j)).join('、'))):'<span class="cvUnbound">未绑定岗位 · 去投递看板选版</span>'
  let acts=L('预览',"detached(cv('"+c.id+"').name,cv('"+c.id+"').text,"+(c.layout||0)+")")+B('排版与导出',"seeCV('"+c.id+"')",'tiny')+B('改字',"cvEditText('"+c.id+"')",'tiny')+B('删除',"delCVVersion('"+c.id+"')",'tiny')
- return '<article class="cvCard"><div class="row cvCardHead"><b class="cvName">'+E(c.name)+'</b>'+T(cvKindName(c),kind==='job'?'green':kind==='dir'?'gold':'muted')+'</div>'+
+ return '<article class="cvCard"><div class="row cvCardHead"><b class="cvName">'+E(c.name)+'</b>'+T(cvKindName(c)+(c.dir?' · '+c.dir:''),kind==='job'?'green':kind==='dir'?'gold':'muted')+'</div>'+
   '<p class="cvBind">'+bind+'</p>'+
   '<p class="mini cvInfo">'+String(c.text||'').length+' 字 · 约 '+cvPages(c)+' 页 · '+E(stylesCV[c.layout||0]||stylesCV[0])+' · 更新 '+cvTime(c.updatedAt)+'</p>'+
   '<p class="mini cvOut'+(out.warn?' stale':'')+'">'+E(out.text)+(out.warn?'（早于最近修改，建议重新导出）':'')+(warn?'　·　联系方式与网申档案不一致（'+E(warn)+'）':'')+'</p>'+
@@ -234,6 +237,8 @@ function cvCardsInner(){
 }
 function cvEditText(id){let c=cv(id);if(!c)return toast('找不到该版本。');if(busy())return;let j=c.job?job(c.job):null;db.target=(j&&j.status<3)?j.id:'';db.dir='';db.base=id;studioLaunch(false,true)}
 function cvFilterSet(k){cvFilter=k;if(typeof busy==='function'&&busy())return;go()}
+function cvDirSet(k){cvDir=String(k||'');if(typeof busy==='function'&&busy())return;go()}
+function cvUseSet(k){cvUse=String(k||'');if(typeof busy==='function'&&busy())return;go()}
 function cvSearchSet(val){cvQuery=val;if(!(db.cvs||[]).length)return;let el=$('#cvList');if(el)el.innerHTML=cvCardsInner()}
 function cvInboxJob(name){
  let key=String(name||'').replace(/\.\w+$/,'').replace(/^定制简历[_-]?/,'').split(/[_-]/)[0]||''
@@ -347,7 +352,10 @@ function revise(){
  let out=heading+'<div id="cvInbox">'+cvInboxHtml()+'</div><section class="cvTodo" id="cvTodo">'+cvTodoInner()+'</section><div class="cvBar" id="cvBar">'+cvBarInner()+'</div>'
  let cnt=k=>k==='all'?cvs.length:cvs.filter(c=>cvKind(c)===k).length
  let fb=(k,text)=>B(text+' '+cnt(k),"cvFilterSet('"+k+"')",cvFilter===k?'sel':'')
- out+='<div class="cvFilters"><div class="line">'+fb('all','全部')+fb('job','岗位专版')+fb('dir','方向版')+fb('general','通用版')+'</div><div class="line"><input id="cvSearch" placeholder="搜索名称或正文" value="'+E(cvQuery)+'" oninput="cvSearchSet(this.value)"></div></div>'
+ let dirs=[];cvs.forEach(c=>{if(c.dir&&dirs.indexOf(c.dir)<0)dirs.push(c.dir)})
+ let dsel=dirs.length?'<select id="cvDirSel" aria-label="按方向筛选" onchange="cvDirSet(this.value)"><option value="">全部方向</option>'+dirs.map(d=>'<option value="'+E(d)+'"'+(cvDir===d?' selected':'')+'>'+E(d)+'</option>').join('')+'</select>':''
+ let usel='<select id="cvUseSel" aria-label="按使用状态筛选" onchange="cvUseSet(this.value)"><option value="">全部状态</option><option value="used"'+(cvUse==='used'?' selected':'')+'>看板在用</option><option value="unused"'+(cvUse==='unused'?' selected':'')+'>未使用</option></select>'
+ out+='<div class="cvFilters"><div class="line">'+fb('all','全部')+fb('job','岗位专版')+fb('dir','方向版')+fb('general','通用版')+'</div><div class="line">'+dsel+usel+'</div><div class="line"><input id="cvSearch" placeholder="搜索名称或正文" value="'+E(cvQuery)+'" oninput="cvSearchSet(this.value)"></div></div>'
  if(!cvs.length)return out+'<div id="cvList"><p class="cvEmptyLine">还没有简历。简历由技能库（LYSKILL）生成，或在这里导入 PDF / DOCX；有基础版后，上面的「待定制」会帮你盯重点岗位的定制版。</p></div>'
  out+='<div id="cvList">'+cvCardsInner()+'</div>'
  return out
