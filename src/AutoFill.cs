@@ -304,7 +304,16 @@ partial class LY{
   try{string cd=Path.Combine(wd,"求职材料");if(Directory.Exists(cd))foreach(var f in Directory.GetFiles(cd).OrderByDescending(x=>File.GetLastWriteTimeUtc(x)).Take(30))cvs.Add(new{name=Path.GetFileName(f),path=f,sha256=SyncSha(f)});}catch{}
   var events=new List<object>();
   try{if(File.Exists(ev))foreach(string line in File.ReadAllLines(ev,utf).Reverse().Take(40).Reverse())if(line.Trim().Length>0)events.Add(json.DeserializeObject(line));}catch{}
-  return new{ok=true,workdir=wd,profile=File.Exists(prof)?Read(prof):"",cards=File.Exists(cards)?Read(cards):"",materials=File.Exists(mats)?Read(mats):"",ledger=File.Exists(ledger)?Read(ledger):"",daily=File.Exists(dailyP)?Read(dailyP):"",cvs=cvs,events=events,eventsSha=File.Exists(ev)?SyncSha(ev):""};
+  var coach=new List<object>();
+  try{string cd=Path.Combine(wd,"求职材料");if(Directory.Exists(cd))foreach(var f in Directory.GetFiles(cd)){
+   string nm=Path.GetFileName(f);
+   if(nm.StartsWith("学员卡_")||nm.StartsWith("训练单_")||nm.StartsWith("AI面带练记录_")){
+    string tx=Read(f);if(tx.Length>24000)tx=tx.Substring(0,24000);
+    string stem=Path.GetFileNameWithoutExtension(nm);int us=stem.IndexOf('_');
+    coach.Add(new{name=nm,kind=us>=0?stem.Substring(0,us):stem,dir=us>=0?stem.Substring(us+1):"",text=tx,sha256=SyncSha(f),mtime=File.GetLastWriteTime(f).ToString("yyyy-MM-dd HH:mm")});
+   }
+  }}catch{}
+  return new{ok=true,workdir=wd,profile=File.Exists(prof)?Read(prof):"",cards=File.Exists(cards)?Read(cards):"",materials=File.Exists(mats)?Read(mats):"",ledger=File.Exists(ledger)?Read(ledger):"",daily=File.Exists(dailyP)?Read(dailyP):"",cvs=cvs,coach=coach,events=events,eventsSha=File.Exists(ev)?SyncSha(ev):""};
  }
  static object SyncPush(string body){
   string wd=SyncLocate();if(!Directory.Exists(wd))return new{ok=false,workdir=wd,reason="未找到考生工作目录，请先绑定"};
@@ -674,6 +683,20 @@ partial class LY{
  }
  static string AfBridge(){try{string ra=SkillFind("resume-autofill-agent")??Path.Combine(SkillRoot(),"resume-autofill-agent");return Path.Combine(ra,"scripts","browser-bridge","browser_bridge.js");}catch{return "";}}
  static string AfGates(){return Path.Combine(AfSkillDir(),"scripts","apply_gates.py");}
+ // 0.4.73 · G0 未放行时的人话提示：缺什么 / 去哪里 / 怎么做（读 apply_gates.py 输出里的硬闸行）
+ static string AfGateHint(string go){
+  string s=go??"";var items=new List<string>();
+  if(s.IndexOf("硬闸Ⅰ")>=0||s.IndexOf("无可选简历")>=0)items.Add("缺简历 —— 考生工作目录「求职材料」里没有简历（也没有 版本清单.md）。\n   去哪做：工作台「技能库 → LYSKILL-resume」跑一版简历定稿（会写进 求职材料/），或把已有简历（PDF / DOCX / MD）放进 求职材料/");
+  if(s.IndexOf("硬闸Ⅲ")>=0||s.IndexOf("本机档案未建")>=0)items.Add("缺本机档案 —— 求职材料/本机档案.json 不存在或没填值。\n   去哪做：工作台「我的资料」把必填项填好并保存（工作台会自动同步到 求职材料/本机档案.json）");
+  if(s.IndexOf("硬闸Ⅳ")>=0||s.IndexOf("数字核对回执")>=0)items.Add("缺数字核对回执 —— 求职材料/数字核对清单_回执.md 没有。\n   去哪做：到 LYSKILL-resume 的数字核对环节逐条核对并导出回执，把 数字核对清单_回执.md 放进 求职材料/");
+  if(s.IndexOf("硬闸Ⅱ")>=0||s.IndexOf("志愿额度")>=0)items.Add("志愿额度不够 —— 该企业投递次数已到上限。\n   去哪做：换一个岗位，或核对简章里的限投说明");
+  if(items.Count==0)return "G0 未放行（上方关卡卡写了原因）。补齐后重试。";
+  var sb=new StringBuilder();
+  sb.Append("G0 未放行，缺 ").Append(items.Count).Append(" 项：");
+  for(int i=0;i<items.Count;i++)sb.Append("\n").Append(i+1).Append(". ").Append(items[i]);
+  sb.Append("\n补齐后点「① 打开登录浏览器」重试。");
+  return sb.ToString();
+ }
  // 0.4.56 · G3/G4 回写 apply_gates.py（G0 仍只由 --prep 产出，禁止 --mark G0）
  static object AfGateMark(string s){
   string[] p=(s??"").Split('|');if(p.Length<3)return new{ok=false,reason="参数不足"};
@@ -746,6 +769,8 @@ partial class LY{
    // 0.4.56 · G0 静默预备：apply_gates.py --prep 产出放行，拦下则真停（禁止 --mark G0 伪造放行）
    string wd=SyncLocate();
    if(!Directory.Exists(wd))throw new Exception("未找到考生工作目录，请先在「连接与设置 → 绑定考生工作目录」绑定。");
+   // 0.4.73 · G0 查的是考生工作目录 求职材料/本机档案.json；把工作台「我的资料」的档案先同步过去（较新才覆盖）
+   try{string ap=AfProfileFile();if(File.Exists(ap)){string wp=Path.Combine(wd,"求职材料","本机档案.json");Directory.CreateDirectory(Path.GetDirectoryName(wp));if(!File.Exists(wp)||File.GetLastWriteTimeUtc(ap)>File.GetLastWriteTimeUtc(wp))File.Copy(ap,wp,true);}}catch{}
    string gates=AfGates();
    if(File.Exists(gates)){
     AfSet("正在做 G0 静默预备（简历版本 / 志愿额度 / 数字核对回执 / 资格预筛）…");
@@ -755,7 +780,7 @@ partial class LY{
     if(gc!=0){
      lock(afSync){afCode=gc.ToString();}
      AfSay(go.Length>4000?go.Substring(go.Length-4000):go);
-     AfSet(gc==3?"G0 硬闸拦下：未放行，不进入填表。按上方关卡卡补齐后重试。":"G0 静默预备未完成（退出码 "+gc+"）。");
+     AfSet(gc==3?AfGateHint(go):"G0 静默预备未完成（退出码 "+gc+"）。");
      return;
     }
     AfSay("G0 静默预备放行。");

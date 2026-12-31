@@ -76,3 +76,83 @@ card('<h2>'+(host.lab?'导入考生版 ZIP':'隔离测试')+'</h2><p class="gap"
 async function importZip(){host.index=await call('inspectZip');go()}
 
 
+
+// 0.4.73 · 面试教练板块：展示 LYSKILL-interview 落盘的 学员卡 / 训练单 / AI面带练记录
+function coachFiles(){return (typeof syncState!=='undefined'&&syncState&&Array.isArray(syncState.coach))?syncState.coach:[]}
+function mdCells(l){return String(l||'').trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim())}
+function mdTable(text){
+ let lines=String(text||'').split(/\r?\n/),on=false,head=[],rows=[]
+ for(let i=0;i<lines.length;i++){
+  let l=lines[i].trim()
+  if(!on){
+   if(l.startsWith('|')&&l.endsWith('|')&&lines[i+1]&&/^\|[\s:\-|]+\|$/.test(lines[i+1].trim())){head=mdCells(l);on=true;i++;continue}
+   continue
+  }
+  if(!l.startsWith('|'))break
+  if(/^\|[\s:\-|]+\|$/.test(l))continue
+  let c=mdCells(l),r={};head.forEach((h,j)=>r[h]=c[j]||'');rows.push(r)
+ }
+ return {head:head,rows:rows}
+}
+function mdSec(text,key){
+ let lines=String(text||'').split(/\r?\n/),on=false,out=[]
+ for(let l of lines){
+  if(/^#{1,3}\s/.test(l)){if(on)break;if(l.includes(key)){on=true;continue}}
+  if(on)out.push(l)
+ }
+ return out.join('\n')
+}
+function coachPos(t){let o={};mdTable(mdSec(t,'当前定位')).rows.forEach(r=>{let ks=Object.keys(r),k=r[ks[0]]||'',v=r[ks[1]]||'';if(k)o[k]=v});return o}
+function coachCardHtml(card){
+ let t=card.text||'',pos=coachPos(t)
+ let tr=mdTable(mdSec(t,'训练记录')),trend=mdTable(mdSec(t,'轮次趋势'))
+ let passed=mdSec(t,'已过关项').split(/\r?\n/).map(x=>x.replace(/^\s*[-*]\s*/,'').trim()).filter(x=>x&&!x.startsWith('>')&&!/^[—\-]+$/.test(x))
+ let kv=[['卡在哪一层',pos['卡在哪一层']],['当前阶段',pos['当前阶段']],['这周只改一处',pos['这周只改一处']],['依据',pos['依据（他自己说的原句）']||pos['依据']]].filter(x=>x[1]&&!/^[—\-]+$/.test(x[1]))
+ let h=''
+ if(kv.length)h+='<div class="line">'+kv.map(([k,v])=>T(k+'：'+v,k==='卡在哪一层'?'gold':(k==='这周只改一处'?'green':'muted'))).join('')+'</div>'
+ if(tr.rows.length)h+='<div class="gap"><b>训练记录（'+tr.rows.length+' 次）</b><div class="scroll gap"><table><thead><tr>'+tr.head.map(x=>'<th>'+E(x)+'</th>').join('')+'</tr></thead><tbody>'+tr.rows.slice(-10).reverse().map(r=>'<tr>'+tr.head.map(x=>'<td>'+E(r[x]||'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>'
+ if(trend.rows.length)h+='<div class="gap"><b>轮次趋势</b><div class="scroll gap"><table><thead><tr>'+trend.head.map(x=>'<th>'+E(x)+'</th>').join('')+'</tr></thead><tbody>'+trend.rows.map(r=>'<tr>'+trend.head.map(x=>'<td>'+E(r[x]||'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>'
+ if(passed.length)h+='<div class="gap"><b>已过关项（不再练）</b><div class="line gap">'+passed.slice(0,10).map(x=>T(x,'green')).join('')+'</div></div>'
+ return h||'<p class="mini">学员卡里还没有可显示的内容。</p>'
+}
+function coachAdviceHtml(card){
+ let t=card.text||'',pos=coachPos(t)
+ let sec=mdSec(t,'惯性弱点'),weak=''
+ let mm=sec.match(/```[\s\S]*?```/)
+ if(mm)weak=mm[0].replace(/```[^\n]*\n?/g,'').replace(/```/g,'').trim()
+ if(!weak)weak=sec.split(/\r?\n/).filter(x=>/【第/.test(x)).join('\n').trim()
+ let h=''
+ if(pos['这周只改一处']&&!/^[—\-]+$/.test(pos['这周只改一处']))h+='<div class="notice">这周只改一处：'+E(pos['这周只改一处'])+'</div>'
+ if(weak)h+='<div class="well gap">'+E(weak)+'</div>'
+ return h||'<p class="mini">学员卡里还没有惯性弱点清单。</p>'
+}
+function coachPlanHtml(plan){
+ let t=plan.text||'',head={}
+ mdTable(mdSec(t,'单头')).rows.forEach(r=>{let ks=Object.keys(r),k=r[ks[0]]||'',v=r[ks[1]]||'';if(k)head[k]=v})
+ let main=mdTable(mdSec(t,'下一轮训练单'))
+ let kv=[['方向 / 岗位',head['方向 / 岗位']],['面试日期',head['面试日期']],['剩余天数',head['剩余天数']],['当前阶段 / 卡在哪层',head['当前阶段 / 卡在哪层']]].filter(x=>x[1]&&!/^[—\-]+$/.test(x[1]))
+ let h=''
+ if(kv.length)h+='<div class="line">'+kv.map(([k,v])=>T(k+'：'+v,k==='剩余天数'?'gold':'muted')).join('')+'</div>'
+ if(main.rows.length)h+='<div class="scroll gap"><table><thead><tr>'+main.head.map(x=>'<th>'+E(x)+'</th>').join('')+'</tr></thead><tbody>'+main.rows.map(r=>'<tr>'+main.head.map(x=>'<td>'+E(r[x]||'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+ else h+='<p class="mini">训练单里没有读到「下一轮训练单」主表。</p>'
+ return h
+}
+function interview(){
+ let files=coachFiles()
+ if(!files.length)return title('面试教练','LYSKILL-interview 练完一轮后，训练结果、建议和下次训练计划会出现在这里。',P('去技能库',"go('skills')"))+
+  empty('还没有面试训练记录','到「技能库 → LYSKILL-interview」开一轮练习：练完它会写《学员卡》和《训练单》到考生工作目录的「求职材料」里，训练结果、建议与下次训练计划就会出现在这里。',P('去技能库',"go('skills')"))
+ let by={},dirs=[]
+ files.forEach(f=>{let d=String(f.dir||'');if(!by[d]){by[d]=[];dirs.push(d)}by[d].push(f)})
+ let cur=dirs.includes(db.coachDir)?db.coachDir:dirs[0]
+ let list=by[cur]||[]
+ let card=list.find(f=>f.kind==='学员卡'),plan=list.find(f=>f.kind==='训练单'),ai=list.find(f=>f.kind==='AI面带练记录')
+ let out=title('面试教练','展示 LYSKILL-interview 跑完后的训练结果、建议与下次训练计划；练习本身到「技能库 → LYSKILL-interview」开一轮。',P('去技能库练一轮',"go('skills')"))
+ if(dirs.length>1)out+='<div class="line">'+dirs.map(d=>'<button type="button" class="dailySw'+(d===cur?' on':'')+'" data-d="'+E(d)+'" onclick="coachDirSet(this.getAttribute(\'data-d\'))">'+E(d||'未分方向')+'</button>').join('')+'</div>'
+ if(card)out+='<h2 class="gap">训练结果</h2><div class="card gap">'+coachCardHtml(card)+'</div>'
+ if(card)out+='<h2 class="gap">建议</h2><div class="card gap">'+coachAdviceHtml(card)+'</div>'
+ if(plan)out+='<h2 class="gap">下次训练计划</h2><div class="card gap">'+coachPlanHtml(plan)+'</div>'
+ if(ai)out+='<details class="gap"><summary>AI 面带练记录（'+E(ai.mtime||'')+'）</summary><div class="doc">'+E(String(ai.text||'').slice(0,6000))+'</div></details>'
+ out+='<p class="mini gap">数据来源：'+list.map(f=>E(f.name)).join('、')+'（'+E(cur||'未分方向')+'）</p>'
+ return out
+}
+function coachDirSet(d){db.coachDir=d;save();go()}
